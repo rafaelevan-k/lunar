@@ -23,7 +23,8 @@ administrator rights needed.
 - **It has a personality.** Instead of another toolbar, Lunar is a pair of vector eyes that blink, look around and smile
   when something good happens. It feels alive without ever getting in the way.
 - **Invisible in screen shares, visible to you.** Every Lunar window is left out of Teams, Zoom and Meet screen sharing,
-  screenshots and screen recordings. You see your controls, notes and timer; your audience never does.
+  screenshots and screen recordings. You see your controls, notes and timer; your audience never does. Presenting on
+  a projector in Duplicate mode? Lunar steps aside there too.
 - **Focus mode that really focuses.** Start a Pomodoro session and Lunar turns on Windows **Do Not Disturb** for you. It
   turns it off while you pause, and puts everything back exactly as it was when you finish.
 - **A recorder that lives in the island.** Press Record and close the island. It shows live red sound lines, the time,
@@ -59,15 +60,16 @@ Click the eyes, then swipe or use the arrow keys to move between six pages:
 | **Notes & Records** | Quick plain-text notes that save as you type, with Undo after a delete. The voice recorder: pick a microphone or let Windows choose, and get MP3 files in `Music\Lunar Recordings` or any folder you like |
 | **Usage** *(optional)* | Your Claude 5-hour and weekly limits at a glance, with a small notice when a limit resets. Off until you turn it on |
 
-### New in 1.1.1
+### New in 1.1.2
 
-- **Music in the island:** the track's picture and live sound bars in the closed island while music or video plays
-- **Island style:** the floating Pill, or a Notch at the top edge that opens into a wide panel with tabs
-- **Screen translation:** read the active screen and see it in English, Indonesian or Japanese, over the original text
-  (Ctrl+Alt+T; needs your own free Azure Translator key)
-- A softer look for the Settings window
+- **Hidden on a projector in Duplicate mode.** A projector on a cable is a second display, not screen sharing, and in
+  Duplicate mode (Win+P) Windows shows the same picture on both screens. Lunar now hides the island while the screen is
+  duplicated and brings it back, closed, when you switch to Extend or unplug. Recordings, the timer and music keep going.
+  To keep Lunar for yourself while presenting, use **Extend** and choose your laptop screen in Settings → Display. You
+  can turn this off in Settings → Privacy.
 
-Earlier: the Pomodoro timer with Do Not Disturb, the voice recorder and the automatic update check (1.0.6).
+Earlier: music in the island, the Pill or Notch style and screen translation (1.1.1); the Pomodoro timer with Do Not
+Disturb, the voice recorder and the automatic update check (1.0.6).
 
 ## Install
 
@@ -112,6 +114,8 @@ to the app.
 - Lunar turns on Do Not Disturb through a Windows feature Microsoft doesn't document. If Windows says no, the timer
   still runs and tells you.
 - Being invisible to screen capture means you can't screenshot Lunar either.
+- While the screen is duplicated to a projector, the island hides from your own screen too, because Windows shows one
+  picture on both. This has not been tried yet with docking stations or DisplayLink adapters.
 - Screen translation needs your own Azure Translator key (Microsoft's free tier) and an internet connection. Japanese
   needs Windows' Japanese language for reading. It is machine translation and can be wrong.
 - The Usage page uses an Anthropic address that isn't officially documented, so it may stop working. Lunar is not
@@ -163,8 +167,8 @@ dotnet run --project src/Lunar.Desktop -c Release
 Build and check the installer. You must first review and accept the WiX OSMF EULA:
 
 ```powershell
-./scripts/package-installer.ps1 -Version 1.1.1 -OutputDirectory artifacts/installer-1.1.1 -WixTermsReviewedByOwner -AcceptWixEula
-./scripts/Test-ReleasePackage.ps1 -MsiPath artifacts/installer-1.1.1/Lunar.msi -ExpectedVersion 1.1.1
+./scripts/package-installer.ps1 -Version 1.1.2 -OutputDirectory artifacts/installer-1.1.2 -WixTermsReviewedByOwner -AcceptWixEula
+./scripts/Test-ReleasePackage.ps1 -MsiPath artifacts/installer-1.1.2/Lunar.msi -ExpectedVersion 1.1.2
 ```
 
 **Publishing a release that Lunar can offer as an update:**

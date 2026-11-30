@@ -51,6 +51,10 @@ public sealed class ConverterPageTests
 
         Assert.True(task.IsCompleted, "The check did not finish in time.");
         task.GetAwaiter().GetResult();
+        // The check posts its answer to the dispatcher just before its task completes. When the task completed during the sleep above,
+        // that answer is still queued, and the page would still say it is checking (Convert disabled, so pressing it does nothing; the
+        // CI flake "Rows: []"). One more pass at Background priority runs everything queued at a higher priority, the answer included.
+        Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.Background, new Action(() => { }));
     }
 
     private static void RunOnSta(Action action)
@@ -367,7 +371,10 @@ public sealed class ConverterPageTests
         rig.Page.Options.SetChosenFolder(folder);
         Pump(rig.Page.WhenCheckedAsync());
 
-        ((Button)page.FindName("ConvertButton")).Command.Execute(null);
+        var convert = ((Button)page.FindName("ConvertButton")).Command;
+        Assert.False(rig.Page.IsChecking);
+        Assert.True(convert.CanExecute(null), "Convert is not available: " + rig.Page.StartHint);
+        convert.Execute(null);
         PumpUntil(() => rig.Queue.Rows.Count == 1 && rig.Queue.Rows[0].IsFinal, () => Rows(rig));
         Settle(window);
 
