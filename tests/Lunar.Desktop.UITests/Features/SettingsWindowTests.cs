@@ -248,6 +248,26 @@ public sealed class SettingsWindowTests
         Assert.False(rig.Repository.Stored.Appearance.EyeAnimationEnabled);
     });
 
+    // FE-42, ADR-0029: on by default, saved when pressed, and a screen reader hears its name and what it does.
+    [Fact]
+    public void TheHideWhenDuplicatedSwitchIsOnByDefaultSavesAndIsNamed() => RunOnSta(() =>
+    {
+        using var rig = new Rig();
+        var hide = rig.Named<Button>("HideWhenDuplicatedSwitch");
+
+        Assert.True(SwitchState.GetIsOn(hide));
+        Assert.Equal("Hide Lunar while the screen is duplicated", AutomationProperties.GetName(hide));
+        Assert.Contains("Duplicate", AutomationProperties.GetHelpText(hide), StringComparison.Ordinal);
+        Assert.True(hide.Focusable);
+        Assert.True(hide.IsTabStop);
+
+        hide.Command.Execute(null);
+        Pump();
+
+        Assert.False(SwitchState.GetIsOn(hide));
+        Assert.False(rig.Repository.Stored.Privacy.HideWhenDuplicated);
+    });
+
     [Fact]
     public void AFailedSaveLeavesTheSwitchWhereItWasAndShowsWhy() => RunOnSta(() =>
     {
@@ -454,7 +474,7 @@ public sealed class SettingsWindowTests
         });
 
         Assert.Equal(SettingsText.ReadOnly, rig.Named<TextBlock>("NoticeText").Text);
-        foreach (var name in new[] { "ReduceMotionSwitch", "EyesSwitch", "DiagnosticsSwitch", "OffsetUpButton", "OffsetDownButton", "ChooseFolderButton", "AskResetButton" })
+        foreach (var name in new[] { "ReduceMotionSwitch", "EyesSwitch", "DiagnosticsSwitch", "HideWhenDuplicatedSwitch", "OffsetUpButton", "OffsetDownButton", "ChooseFolderButton", "AskResetButton" })
             Assert.False(rig.Named<Button>(name).IsEnabled, name);
         Assert.All(Descendants<RadioButton>(rig.Window), r => Assert.False(r.IsEnabled));
     });
@@ -595,7 +615,9 @@ public sealed class SettingsWindowTests
         Assert.Equal("Lunar is hidden from screen sharing, screenshots and recordings. This is always on.", line.Text);
         Assert.False(rig.Model.ScreenSharingRefused);
         Assert.DoesNotContain(Descendants<ButtonBase>(rig.Window), b =>
-            (NameOf(b).Contains("screen", StringComparison.OrdinalIgnoreCase) && !NameOf(b).Contains("translat", StringComparison.OrdinalIgnoreCase)) // ADR-0028's switch is not about sharing
+            // ADR-0028's translation switch and ADR-0029's Duplicate-mode switch are not about capture; nothing turns ADR-0019 off.
+            (NameOf(b).Contains("screen", StringComparison.OrdinalIgnoreCase) && !NameOf(b).Contains("translat", StringComparison.OrdinalIgnoreCase)
+                && !NameOf(b).Contains("duplicated", StringComparison.OrdinalIgnoreCase))
             || NameOf(b).Contains("capture", StringComparison.OrdinalIgnoreCase));
     });
 

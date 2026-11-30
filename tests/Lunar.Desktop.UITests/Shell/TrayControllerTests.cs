@@ -44,6 +44,25 @@ public sealed class TrayControllerTests
         Assert.Equal(new[] { "&Open", "&Settings", "Start with &Windows", "", "E&xit" }, texts);
     });
 
+    // FE-42, ADR-0029: the icon says why the island is not on screen, and Open says how to get it back.
+    [Fact]
+    public void WhileHiddenForADuplicatedScreenTheIconSaysSo() => RunOnSta(() =>
+    {
+        using var tray = new TrayController(() => { }, () => { }, visible: false);
+        Assert.Equal("Lunar", tray.IconText);
+
+        tray.SetHiddenForDuplicate(true);
+
+        Assert.Equal("Lunar is hidden while the screen is duplicated", tray.IconText);
+        Assert.True(tray.IconText.Length <= 127);
+        Assert.False(string.IsNullOrWhiteSpace(tray.OpenItem.ToolTipText));
+
+        tray.SetHiddenForDuplicate(false);
+
+        Assert.Equal("Lunar", tray.IconText);
+        Assert.Null(tray.OpenItem.ToolTipText);
+    });
+
     [Fact]
     public void FeaturesThatDoNotExistYetAreDisabledAndExplained() => RunOnSta(() =>
     {

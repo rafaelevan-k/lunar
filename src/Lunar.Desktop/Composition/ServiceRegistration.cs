@@ -192,6 +192,8 @@ public static class ServiceRegistration
         services.AddSingleton<ISystemSettingsLauncher>(sp => new WindowsSettingsLauncher(sp.GetRequiredService<IDiagnosticLog>()));
         // Every Lunar window is hidden from screen sharing, screenshots and recordings, always (ADR-0019, BE-35, FE-30).
         services.AddSingleton<ICaptureExclusion>(sp => new WindowsCaptureExclusion(sp.GetRequiredService<IDiagnosticLog>()));
+        // ADR-0029: is Windows duplicating the screen (a projector in Duplicate mode); the island hides itself while it is.
+        services.AddSingleton<IDisplayDuplication>(sp => new Lunar.Windows.Display.WindowsDisplayDuplication(sp.GetRequiredService<IDiagnosticLog>()));
         // Display brightness (ADR-0021, BE-37): built-in panels through WMI, external monitors through DDC/CI. Idle until a screen asks.
         services.AddSingleton<IBrightnessService>(sp => new WindowsBrightnessService(sp.GetRequiredService<IDiagnosticLog>()));
         // Start with Windows (BE-29): the current user's Run entry for the running executable; nothing is registered until the user turns it on.

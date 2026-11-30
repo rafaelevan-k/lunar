@@ -572,4 +572,8 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Translate.ShortcutRefused" xml:space="preserve"><value>Windows did not accept this shortcut.</value></data>
   <data name="Translate.ShortcutInvalid" xml:space="preserve"><value>Write a shortcut like Ctrl+Alt+T, with Ctrl, Alt or Win.</value></data>
   <data name="Translate.PrivacyNote" xml:space="preserve"><value>Only the recognised text is sent, only when you ask, and only after you allowed it once. Lunar keeps no picture, text or translation.</value></data>
+  <data name="Tray.HiddenWhileDuplicated" xml:space="preserve"><value>Lunar is hidden while the screen is duplicated</value></data>
+  <data name="Tray.OpenHiddenTip" xml:space="preserve"><value>The island stays hidden while the screen is duplicated. Use Extend, or turn the setting off in Settings.</value></data>
+  <data name="Settings.HideWhenDuplicated" xml:space="preserve"><value>Hide Lunar while the screen is duplicated</value></data>
+  <data name="Settings.HideWhenDuplicatedHint" xml:space="preserve"><value>For a projector or second display in Duplicate mode (Win+P). Windows shows the same picture on both, so the island also disappears from your own screen. In Extend mode it stays on the display you chose.</value></data>
 </root>

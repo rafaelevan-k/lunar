@@ -86,6 +86,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         ToggleDiagnosticsCommand = Save(s => s with { Privacy = s.Privacy with { DiagnosticsEnabled = !s.Privacy.DiagnosticsEnabled } }, lifetime);
         ToggleUpdatesCommand = Save(s => s with { Updates = s.Updates with { Check = !s.Updates.Check } }, lifetime);
         ToggleMediaPillCommand = Save(s => s with { Media = s.Media with { ShowInPill = !s.Media.ShowInPill } }, lifetime);
+        ToggleHideWhenDuplicatedCommand = Save(s => s with { Privacy = s.Privacy with { HideWhenDuplicated = !s.Privacy.HideWhenDuplicated } }, lifetime);
         OffsetUpCommand = Save(
             s => s with { Island = s.Island with { TopOffsetDip = Math.Min(SettingsRules.MaxTopOffsetDip, s.Island.TopOffsetDip + OffsetStep) } },
             lifetime,
@@ -152,6 +153,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>The collapsed island shows the playing track (ADR-0026).</summary>
     public bool MediaPillEnabled => _settings.Current.Media.ShowInPill;
+
+    /// <summary>The island hides itself while the screen is duplicated (ADR-0029). On by default.</summary>
+    public bool HideWhenDuplicated => _settings.Current.Privacy.HideWhenDuplicated;
 
     /// <summary>The update line and its buttons (FE-38), shared with the pop-up; null in tests that do not need it.</summary>
     public UpdatePromptViewModel? Updates => _updates;
@@ -226,6 +230,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ToggleUpdatesCommand { get; }
 
     public ICommand ToggleMediaPillCommand { get; }
+
+    public ICommand ToggleHideWhenDuplicatedCommand { get; }
 
     public ICommand OffsetUpCommand { get; }
 
@@ -430,7 +436,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private void Changed()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty)); // every property: the window is small
-        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand })
+        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
             ((AsyncRelayCommand)command).NotifyCanExecuteChanged();
 
         ((RelayCommand)AskResetCommand).NotifyCanExecuteChanged();

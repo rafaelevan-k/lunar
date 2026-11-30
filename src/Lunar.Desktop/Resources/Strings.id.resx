@@ -572,4 +572,8 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Translate.ShortcutRefused" xml:space="preserve"><value>Windows tidak menerima pintasan ini.</value></data>
   <data name="Translate.ShortcutInvalid" xml:space="preserve"><value>Tulis pintasan seperti Ctrl+Alt+T, dengan Ctrl, Alt, atau Win.</value></data>
   <data name="Translate.PrivacyNote" xml:space="preserve"><value>Hanya teks yang terbaca yang dikirim, hanya saat Anda meminta, dan hanya setelah Anda mengizinkan sekali. Lunar tidak menyimpan gambar, teks, atau terjemahan.</value></data>
+  <data name="Tray.HiddenWhileDuplicated" xml:space="preserve"><value>Lunar disembunyikan saat layar di-duplicate</value></data>
+  <data name="Tray.OpenHiddenTip" xml:space="preserve"><value>Island tetap tersembunyi selama layar di-duplicate. Gunakan Extend, atau matikan pengaturannya di Settings.</value></data>
+  <data name="Settings.HideWhenDuplicated" xml:space="preserve"><value>Sembunyikan Lunar saat layar di-duplicate</value></data>
+  <data name="Settings.HideWhenDuplicatedHint" xml:space="preserve"><value>Untuk proyektor atau layar kedua dalam mode Duplicate (Win+P). Windows menampilkan gambar yang sama di keduanya, jadi island juga hilang dari layar Anda sendiri. Dalam mode Extend, island tetap di layar yang Anda pilih.</value></data>
 </root>

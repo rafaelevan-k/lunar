@@ -82,6 +82,22 @@ internal sealed class TrayController : IDisposable
 
     internal Forms.ContextMenuStrip Menu => _menu;
 
+    /// <summary>The icon's hover text: "Lunar", or why the island is not on screen (ADR-0029).</summary>
+    internal string IconText => _icon.Text;
+
+    /// <summary>
+    /// The island is hidden because the screen is duplicated (ADR-0029): the icon's hover text says so, and Open says it cannot show the island
+    /// until duplication ends or the setting is off.
+    /// </summary>
+    internal void SetHiddenForDuplicate(bool hidden)
+    {
+        if (IsDisposed)
+            return;
+        var text = hidden ? Strings.Get("Tray.HiddenWhileDuplicated") : "Lunar";
+        _icon.Text = text.Length <= 127 ? text : text[..127]; // Windows' limit for the hover text
+        OpenItem.ToolTipText = hidden ? Strings.Get("Tray.OpenHiddenTip") : null;
+    }
+
     public void Dispose()
     {
         if (IsDisposed)
