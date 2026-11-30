@@ -69,7 +69,7 @@ public sealed class SettingsSecretsTests
                 "island", "island.preferredMonitorId", "island.topOffsetDip",
                 "launchAtStartup", "locale",
                 "media", "media.preferredSessionId", "media.showInPill", // ADR-0026: a yes/no switch, nothing private
-                "privacy", "privacy.diagnosticsEnabled",
+                "privacy", "privacy.diagnosticsEnabled", "privacy.hideWhenDuplicated", // ADR-0029: a yes/no switch, nothing private
                 "recorder", "recorder.inputDeviceId", "recorder.outputDirectory",
                 "schemaVersion",
                 // ADR-0028: switches, a language, a shortcut, the service's name and its data-centre region. The key is never in settings.

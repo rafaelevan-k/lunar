@@ -635,4 +635,34 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
         Assert.True(wrong.Value.Settings.Media.ShowInPill);
         Assert.Equal(SettingsRecovery.ValuesReset, wrong.Value.Recovery);
     }
+
+    // Sprint 11 (ADR-0029): privacy.hideWhenDuplicated is additive and on by default. An older file loads with it on;
+    // turning it off is saved and comes back; a value of the wrong type is the default (on) and reported.
+    [Fact]
+    public async Task TheSprintElevenHideWhenDuplicatedFieldIsAdditiveAndOnByDefault()
+    {
+        Assert.True(LunarSettings.Defaults.Privacy.HideWhenDuplicated);
+
+        WriteRaw(MainPath, ValidJson());
+        var older = await Create().LoadAsync(Token);
+        Assert.True(older.Value.Settings.Privacy.HideWhenDuplicated);
+        Assert.Equal(SettingsRecovery.None, older.Value.Recovery);
+
+        WriteRaw(MainPath, """{ "schemaVersion": 1, "privacy": { "diagnosticsEnabled": true } }""");
+        var withoutKey = await Create().LoadAsync(Token);
+        Assert.True(withoutKey.Value.Settings.Privacy.HideWhenDuplicated);
+        Assert.True(withoutKey.Value.Settings.Privacy.DiagnosticsEnabled);
+
+        var off = Custom() with { Privacy = Custom().Privacy with { HideWhenDuplicated = false } };
+        var repository = Create();
+        Assert.True((await repository.SaveAsync(off, Token)).IsSuccess);
+        var root = (JsonObject)JsonNode.Parse(await File.ReadAllBytesAsync(MainPath, Token))!;
+        Assert.False((bool)root["privacy"]!["hideWhenDuplicated"]!);
+        Assert.Equal(off, (await repository.LoadAsync(Token)).Value.Settings);
+
+        WriteRaw(MainPath, """{ "schemaVersion": 1, "privacy": { "hideWhenDuplicated": "no" } }""");
+        var wrong = await Create().LoadAsync(Token);
+        Assert.True(wrong.Value.Settings.Privacy.HideWhenDuplicated);
+        Assert.Equal(SettingsRecovery.ValuesReset, wrong.Value.Recovery);
+    }
 }

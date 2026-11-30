@@ -54,7 +54,8 @@ internal static class SettingsSerializer
             Conversion = new ConversionSettings { OutputDirectory = Text(conversion, "outputDirectory", ref reset) },
             Privacy = new PrivacySettings
             {
-                DiagnosticsEnabled = Bool(privacy, "diagnosticsEnabled", defaults.Privacy.DiagnosticsEnabled, ref reset)
+                DiagnosticsEnabled = Bool(privacy, "diagnosticsEnabled", defaults.Privacy.DiagnosticsEnabled, ref reset),
+                HideWhenDuplicated = Bool(privacy, "hideWhenDuplicated", defaults.Privacy.HideWhenDuplicated, ref reset)
             },
             Usage = new UsageSettings { Enabled = Bool(usage, "enabled", defaults.Usage.Enabled, ref reset) },
             Recorder = new RecorderSettings
@@ -106,7 +107,11 @@ internal static class SettingsSerializer
                 ["showInPill"] = settings.Media.ShowInPill
             },
             ["conversion"] = new JsonObject { ["outputDirectory"] = settings.Conversion.OutputDirectory },
-            ["privacy"] = new JsonObject { ["diagnosticsEnabled"] = settings.Privacy.DiagnosticsEnabled },
+            ["privacy"] = new JsonObject
+            {
+                ["diagnosticsEnabled"] = settings.Privacy.DiagnosticsEnabled,
+                ["hideWhenDuplicated"] = settings.Privacy.HideWhenDuplicated
+            },
             ["usage"] = new JsonObject { ["enabled"] = settings.Usage.Enabled },
             ["recorder"] = new JsonObject
             {

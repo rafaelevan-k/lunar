@@ -58,6 +58,12 @@ public sealed record PrivacySettings
 {
     /// <summary>Opt-in verbose diagnostics (ADR-0009). Off by default.</summary>
     public bool DiagnosticsEnabled { get; init; }
+
+    /// <summary>
+    /// Hide the island while Windows duplicates the screen, for example to an HDMI projector (ADR-0029). On by
+    /// default. In Duplicate mode the island then disappears from the user's own screen too.
+    /// </summary>
+    public bool HideWhenDuplicated { get; init; } = true;
 }
 
 public sealed record UsageSettings
