@@ -1,6 +1,6 @@
 # Lunar privacy and diagnostics
 
-This notice describes what Lunar 1.0.x does with your data, and it is installed next to the app. It is based on ADR-0009 (logging), ADR-0014 and ADR-0015 (Usage page), ADR-0019 (screen sharing), ADR-0020 (notes), ADR-0021 (brightness), ADR-0022 (recordings), ADR-0023 (Pomodoro and Do Not Disturb), ADR-0025 (update check), ADR-0026 (music in the island) and ADR-0028 (screen translation).
+This notice describes what Lunar 1.x does with your data, and it is installed next to the app. It is based on ADR-0009 (logging), ADR-0014 and ADR-0015 (Usage page), ADR-0019 (screen sharing), ADR-0020 (notes), ADR-0021 (brightness), ADR-0022 (recordings), ADR-0023 (Pomodoro and Do Not Disturb), ADR-0025 (update check), ADR-0026 (music in the island), ADR-0028 (screen translation) and ADR-0029 (Duplicate mode).
 
 ## Summary
 
@@ -13,6 +13,7 @@ This notice describes what Lunar 1.0.x does with your data, and it is installed 
 - Diagnostics (extra detail) are **off** unless you turn them on.
 - Your **notes** and **recordings** stay on this PC and are never logged or sent anywhere.
 - Every Lunar window is **kept out of screen sharing, screenshots and recordings**, always.
+- A projector in Duplicate mode is a display, not a capture: by default the island **hides itself while the screen is duplicated** (ADR-0029).
 
 ## What is logged
 
@@ -60,6 +61,10 @@ The Notes page (ADR-0020) stores your notes in `%LocalAppData%\Lunar\notes.json`
 ## Hidden from screen sharing
 
 Lunar asks Windows to leave every one of its windows out of screen capture (ADR-0019): the island, the Settings window, the reset notice, tooltips, the tray menu and Lunar's dialogs. You still see them; screen sharing, screenshots and recordings that use Windows' capture features do not. This is always on. It is a privacy convenience, not a security boundary: a phone camera, or software built to ignore this Windows setting, can still see Lunar, and the tray icon (part of the Windows taskbar) stays visible. If Windows refuses, **Settings → Privacy** says that Lunar may be visible, and the log records only an error code.
+
+## Projectors in Duplicate mode (ADR-0029)
+
+A projector or monitor on a cable is a display, not a capture, so the setting above cannot keep Lunar off it. In Duplicate mode Windows shows the same picture on every screen. With **Settings → Privacy → Hide Lunar while the screen is duplicated** on (the default), the island hides itself from every screen while Windows duplicates the screen, and comes back when it stops. To know this, Lunar asks Windows only which outputs show the same desktop picture. It reads no display names or serial numbers, keeps nothing, and logs only that hiding started or ended, or an error code. Windows you open yourself (Settings, the tray menu, a screen translation) still appear on the projector.
 
 ## Recordings (ADR-0022)
 

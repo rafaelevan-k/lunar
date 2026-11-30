@@ -75,6 +75,20 @@ Good to know:
 - The tray icon belongs to the Windows taskbar, so it stays visible in a shared screen.
 - **Settings → Privacy** shows whether Windows allowed it. If Windows refused, it says that Lunar may be visible.
 
+### Projectors and second displays (Duplicate mode)
+
+A projector or monitor on a cable (HDMI, DisplayPort, USB-C) is not screen sharing. It is a second display, so the protection above does not apply to it. In **Duplicate** mode (Win+P → Duplicate), Windows shows exactly the same picture on both screens and cannot leave one window off one of them.
+
+So, by default, **Lunar hides the island while the screen is duplicated**. It then disappears from your own screen too:
+- The island comes back by itself, closed, when you switch to **Extend** or unplug the projector.
+- While it is hidden, recordings, the focus timer and music keep going.
+- Lunar's own pop-ups (the reset notice and the update prompt) wait until the island is back.
+- The tray icon's hover text says "Lunar is hidden while the screen is duplicated". The tray's **Open** does not bring it back.
+- Windows you open yourself (Settings, the tray menu, a screen translation) still appear, on the projector too.
+- If Windows cannot say how the screens are set up, the island stays visible.
+
+**To keep Lunar for yourself while presenting:** use **Extend** (Win+P → Extend), choose your laptop screen in **Settings → Display**, and show your presentation on the projector. The switch is in **Settings → Privacy → Hide Lunar while the screen is duplicated**. Turn it off if you duplicate to a desk monitor and want the island there.
+
 ## 3. System page
 
 - **Clock:** the date and time in your Windows region format.
@@ -231,7 +245,7 @@ Open it from the tray icon → **Settings**. Changes apply at once, except where
 | Start with Windows | On or off (the same switch as in the tray menu) |
 | Conversions | The default folder for converted files |
 | Language | Match Windows, English or Bahasa Indonesia (applies the next time Lunar starts) |
-| Privacy | **Detailed diagnostics**: more detail in the local log files (applies the next time Lunar starts). A line says whether Lunar is hidden from screen sharing (always on, no switch) |
+| Privacy | **Detailed diagnostics**: more detail in the local log files (applies the next time Lunar starts). A line says whether Lunar is hidden from screen sharing (always on, no switch). **Hide Lunar while the screen is duplicated** (on by default, see 2) |
 | Screen translation | On or off; translate into the other language (English ↔ Indonesian), English, Indonesian or Japanese; your Azure Translator key (Save, Test, Remove) and region; the shortcut (see 8a) |
 | Updates | **Check for updates** (on by default): once a day Lunar asks GitHub for the newest release. The line below says which version you have, or offers **Install now** when a newer one is out |
 | Reset all settings | Every setting goes back to its default. This also turns the Usage page off |
@@ -261,7 +275,8 @@ Settings are saved only on this PC, in `%LocalAppData%\Lunar\settings.json`. If 
   - a second monitor with a different scaling;
   - Narrator (the screen reader) reading every control;
   - how the island behaves over fullscreen games and videos;
-  - Remote Desktop.
+  - Remote Desktop;
+  - hiding in Duplicate mode with a real projector, a docking station or a DisplayLink adapter.
 - **Screen translation** needs your own free Azure Translator key and an internet connection, and depends on Microsoft's free allowance. It was not yet checked with a real key.
 - **Music bars** follow everything Windows plays on the default speakers, including notification sounds.
 - **Languages:** English and Bahasa Indonesia.

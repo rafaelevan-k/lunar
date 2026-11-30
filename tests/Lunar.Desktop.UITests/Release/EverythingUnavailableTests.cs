@@ -126,6 +126,18 @@ public sealed class EverythingUnavailableTests
         }
     }
 
+    // Sprint 11 (BE-52, ADR-0029): Windows cannot report how the screens are set up.
+    private sealed class NoLayout : IDisplayDuplication
+    {
+        public int Calls { get; private set; }
+
+        public Result<bool> IsDuplicating()
+        {
+            Calls++;
+            return Result.Failure<bool>(new OperationError(ErrorCode.DeviceUnavailable, "Layout unreadable."));
+        }
+    }
+
     private sealed class NoFocusMode : IFocusModeControl
     {
         private static readonly OperationError Error = new(ErrorCode.Unsupported, "No quiet-hours service.");
@@ -285,6 +297,7 @@ public sealed class EverythingUnavailableTests
                 Next = Result.Failure<ReleaseInfo?>(new OperationError(ErrorCode.DeviceUnavailable, "GitHub could not be reached.", retryable: true))
             });
             s.AddSingleton<IUpdateInstaller>(new UpdatePromptTests.FakeInstaller());
+            s.AddSingleton<IDisplayDuplication>(new NoLayout());
         });
 
         var settingsService = services.GetRequiredService<SettingsService>();
@@ -347,11 +360,20 @@ public sealed class EverythingUnavailableTests
         var exits = 0;
         using var updates = new Lunar.Desktop.Features.Updates.UpdatePromptViewModel(updateService, toUi,
             () => activity.Current != IslandActivity.Eyes, () => exits++, log);
+        // Sprint 11 (BE-52): the duplicate hider asks before the first show, as App does; an unreadable layout must never hide the island.
+        var noLayout = (NoLayout)services.GetRequiredService<IDisplayDuplication>();
+        using var duplicates = new DuplicateDisplayHider(noLayout, services.GetRequiredService<IWindowEnvironment>(), settingsService,
+            new IslandWindowVisibility(window, viewModel), toUi, log);
         try
         {
             position.Start();
+            duplicates.Start();
+            Assert.True(settingsService.Current.Privacy.HideWhenDuplicated); // the setting is on, and still nothing is hidden
+            Assert.Equal(1, noLayout.Calls);
+            Assert.False(duplicates.IsHidden);
             window.ShowActivated = false;
             window.Show();
+            Assert.True(window.IsVisible);
             using var clockLifetime = new ClockLifetime(viewModel, system);
             using var mediaLifetime = new MediaLifetime(viewModel, media);
             using var usageLifetime = new UsageLifetime(viewModel, usagePage);
