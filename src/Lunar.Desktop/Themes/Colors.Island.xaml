@@ -1,0 +1,9 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    What the island changes in the dark palette (ADR-0033): pure black, in the Pill and the Notch, whatever the theme setting. It is loaded over
+    Colors.Dark.xaml inside the island window only, so Settings, the toasts and the other windows keep their colours. Not used in High Contrast.
+  -->
+  <Color x:Key="Lunar.Color.Background">#000000</Color>
+  <Color x:Key="Lunar.Color.OnAccent">#000000</Color>
+</ResourceDictionary>

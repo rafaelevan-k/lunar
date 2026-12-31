@@ -3,6 +3,8 @@
   <!-- Light palette: derived for this task (not in the PRD); contrast is enforced by ThemeContrastTests. -->
   <Color x:Key="Lunar.Color.Background">#F6F7FB</Color>
   <Color x:Key="Lunar.Color.Surface">#FFFFFF</Color>
+  <Color x:Key="Lunar.Color.Control">#E6E8EE</Color>
+  <Color x:Key="Lunar.Color.ControlHover">#D6D9E2</Color>
   <Color x:Key="Lunar.Color.TextPrimary">#0B0C10</Color>
   <Color x:Key="Lunar.Color.TextSecondary">#4A4F63</Color>
   <Color x:Key="Lunar.Color.TextDisabled">#8A8FA3</Color>

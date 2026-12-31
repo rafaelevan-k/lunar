@@ -403,12 +403,17 @@ public sealed class PomodoroPageTests
     });
 
     [Fact]
-    public void ButtonOutlinesAreThickerOnThisPage() => RunOnSta(() =>
+    public void TheChosenLengthIsFilledAndTheOthersAreSoft() => RunOnSta(() =>
     {
         using var rig = new Rig();
-
-        Assert.Equal(new Thickness(2.4), (Thickness)rig.Page.FindResource("Lunar.Thickness.Outline"));
-        Assert.Equal(new Thickness(1.6), (Thickness)rig.Window.FindResource("Lunar.Thickness.Outline")); // the rest of Lunar keeps the usual outline
+        var presets = (ItemsControl)rig.Page.FindName("Presets");
+        for (var i = 0; i < presets.Items.Count; i++)
+        {
+            var button = (Button)System.Windows.Media.VisualTreeHelper.GetChild(presets.ItemContainerGenerator.ContainerFromIndex(i), 0);
+            var chosen = rig.Model.Presets[i].IsSelected;
+            Assert.Same(rig.Page.FindResource(chosen ? "Lunar.Brush.Accent" : "Lunar.Brush.Control"), button.Background);
+            Assert.Same(rig.Page.FindResource(chosen ? "Lunar.Brush.OnAccent" : "Lunar.Brush.TextPrimary"), button.Foreground);
+        }
     });
 
     internal sealed class MovableClock : IClock

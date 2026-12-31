@@ -9,10 +9,11 @@
   <!-- FE-36, ADR-0023: the focus timer. It only binds to PomodoroPageViewModel. Like the other pages it keeps 40 DIP clear on both sides for the arrows. -->
   <UserControl.Resources>
     <BooleanToVisibilityConverter x:Key="BoolToVisible" />
-    <!-- Thicker outlines on this page, at the owner's request (2026-11-11): every button here that draws Lunar.Thickness.Outline follows it. -->
-    <Thickness x:Key="Lunar.Thickness.Outline">2.4</Thickness>
 
+    <!-- The small version of Lunar.Style.SoftButton: a soft grey fill, and an outline only in High Contrast (ADR-0033). -->
     <Style x:Key="SmallButton" TargetType="Button">
+      <Setter Property="Background" Value="{DynamicResource Lunar.Brush.Control}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Lunar.Brush.Border}" />
       <Setter Property="c:Squish.Enabled" Value="True" />
       <Setter Property="Focusable" Value="True" />
       <Setter Property="IsTabStop" Value="True" />
@@ -27,14 +28,14 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Face" CornerRadius="12" Padding="{TemplateBinding Padding}" Background="{DynamicResource Lunar.Brush.Surface}"
-                    BorderBrush="{DynamicResource Lunar.Brush.TextSecondary}" BorderThickness="{DynamicResource Lunar.Thickness.Outline}">
+            <Border x:Name="Face" CornerRadius="12" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="0">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Lunar.Brush.Accent}" />
-              </Trigger>
+              <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
+                <Setter TargetName="Face" Property="BorderThickness" Value="{DynamicResource Lunar.Thickness.Outline}" />
+              </DataTrigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="Face" Property="Opacity" Value="0.4" />
               </Trigger>
@@ -42,6 +43,12 @@
           </ControlTemplate>
         </Setter.Value>
       </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Background" Value="{DynamicResource Lunar.Brush.ControlHover}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource Lunar.Brush.Accent}" />
+        </Trigger>
+      </Style.Triggers>
     </Style>
 
     <Style x:Key="PresetButton" TargetType="Button" BasedOn="{StaticResource SmallButton}">
@@ -81,7 +88,8 @@
           </Button>
           <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding IsSelected}" Value="True">
-              <Setter TargetName="PresetButton" Property="Foreground" Value="{DynamicResource Lunar.Brush.Accent}" />
+              <Setter TargetName="PresetButton" Property="Background" Value="{DynamicResource Lunar.Brush.Accent}" />
+              <Setter TargetName="PresetButton" Property="Foreground" Value="{DynamicResource Lunar.Brush.OnAccent}" />
               <Setter TargetName="PresetButton" Property="FontWeight" Value="SemiBold" />
             </DataTrigger>
           </DataTemplate.Triggers>
@@ -96,21 +104,21 @@
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <c:IconButton x:Name="LessButton" Grid.Column="0" Glyph="&#xE738;" Label="{res:Text Pomodoro.Less}" Command="{Binding LessCommand}" VerticalAlignment="Center"
+      <c:IconButton x:Name="LessButton" Style="{DynamicResource Lunar.Style.SoftIconButton}" Grid.Column="0" Glyph="&#xE738;" Label="{res:Text Pomodoro.Less}" Command="{Binding LessCommand}" VerticalAlignment="Center"
                     Visibility="{Binding CanChooseMinutes, Converter={StaticResource BoolToVisible}}" />
       <TextBlock x:Name="TimeText" Grid.Column="1" Text="{Binding TimeText}" Style="{DynamicResource Lunar.Text.Display}" HorizontalAlignment="Center" VerticalAlignment="Center"
                  automation:AutomationProperties.Name="{Binding TimeName}" />
-      <c:IconButton x:Name="MoreButton" Grid.Column="2" Glyph="&#xE710;" Label="{res:Text Pomodoro.More}" Command="{Binding MoreCommand}" VerticalAlignment="Center"
+      <c:IconButton x:Name="MoreButton" Style="{DynamicResource Lunar.Style.SoftIconButton}" Grid.Column="2" Glyph="&#xE710;" Label="{res:Text Pomodoro.More}" Command="{Binding MoreCommand}" VerticalAlignment="Center"
                     Visibility="{Binding CanChooseMinutes, Converter={StaticResource BoolToVisible}}" />
     </Grid>
 
     <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,6">
-      <Button x:Name="StartButton" Style="{DynamicResource Lunar.Style.ActionButton}" Content="{res:Text Pomodoro.Start}" Command="{Binding StartCommand}"
+      <Button x:Name="StartButton" Style="{DynamicResource Lunar.Style.SoftButton}" Content="{res:Text Pomodoro.Start}" Command="{Binding StartCommand}"
               automation:AutomationProperties.Name="{res:Text Pomodoro.StartName}"
               Visibility="{Binding CanStart, Converter={StaticResource BoolToVisible}}" />
-      <Button x:Name="PauseButton" Style="{DynamicResource Lunar.Style.ActionButton}" Content="{Binding PauseResumeText}" Command="{Binding PauseResumeCommand}" Margin="0,0,8,0"
+      <Button x:Name="PauseButton" Style="{DynamicResource Lunar.Style.SoftButton}" Content="{Binding PauseResumeText}" Command="{Binding PauseResumeCommand}" Margin="0,0,8,0"
               Visibility="{Binding IsActive, Converter={StaticResource BoolToVisible}}" />
-      <Button x:Name="StopButton" Style="{DynamicResource Lunar.Style.ActionButton}" Content="{res:Text Pomodoro.Stop}" Command="{Binding StopCommand}"
+      <Button x:Name="StopButton" Style="{DynamicResource Lunar.Style.SoftButton}" Content="{res:Text Pomodoro.Stop}" Command="{Binding StopCommand}"
               automation:AutomationProperties.Name="{res:Text Pomodoro.StopName}"
               Visibility="{Binding IsActive, Converter={StaticResource BoolToVisible}}" />
     </StackPanel>

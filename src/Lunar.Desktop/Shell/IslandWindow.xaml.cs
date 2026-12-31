@@ -31,23 +31,11 @@ public partial class IslandWindow : Window
     /// and rounded at the bottom; it has no border, because it is meant to look like part of the screen's edge. In High Contrast the Notch keeps a border
     /// on the sides and bottom and has no shoulders, so its outline stays visible. Sizes and content do not change. UI thread only.
     /// </summary>
-    /// <summary>
-    /// Loads the dark palette and the brushes that use it (set by the app). The Notch is always dark, like the notch-style islands it follows, so its
-    /// pages read the same whatever the theme; High Contrast keeps Windows' colours.
-    /// </summary>
-    internal Func<IReadOnlyList<ResourceDictionary>>? NotchPalette { get; set; }
-
-    private IReadOnlyList<ResourceDictionary> _notchPalette = [];
-
     internal void ApplyStyle(Lunar.Application.Settings.Models.IslandStyle style)
     {
         _style = style;
         var notch = style == Lunar.Application.Settings.Models.IslandStyle.Notch;
-        foreach (var dictionary in _notchPalette)
-            Resources.MergedDictionaries.Remove(dictionary);
-        _notchPalette = notch && !SystemParameters.HighContrast && NotchPalette is { } load ? load() : [];
-        foreach (var dictionary in _notchPalette)
-            Resources.MergedDictionaries.Add(dictionary);
+        ApplyPalette();
         Pill.BorderThickness = IslandOutline.Border(style);
         System.Windows.Data.BindingOperations.SetBinding(Pill, System.Windows.Controls.Border.CornerRadiusProperty,
             new System.Windows.Data.Binding(nameof(ActualHeight))
@@ -56,6 +44,50 @@ public partial class IslandWindow : Window
                 Converter = notch ? new NotchRadiusConverter() : new StadiumRadiusConverter()
             });
         UpdateClip();
+    }
+
+    /// <summary>
+    /// Loads the island's own palette and the brushes that use it (set by the app). The island is always black in both styles, whatever the theme
+    /// (ADR-0033 §2); High Contrast keeps Windows' colours.
+    /// </summary>
+    internal Func<IReadOnlyList<ResourceDictionary>>? IslandPalette { get; set; }
+
+    private IReadOnlyList<ResourceDictionary> _palette = [];
+
+    /// <summary>Puts the island's palette over the application's, or takes it away in High Contrast. Safe in any state, also while open. UI thread only.</summary>
+    internal void ApplyPalette()
+    {
+        foreach (var dictionary in _palette)
+            Resources.MergedDictionaries.Remove(dictionary);
+        _palette = !SystemParameters.HighContrast && IslandPalette is { } load ? load() : [];
+        foreach (var dictionary in _palette)
+            Resources.MergedDictionaries.Add(dictionary);
+        ApplyLine();
+    }
+
+    private IslandActivity _lineActivity;
+    private System.Windows.Media.Color? _lineMedia;
+
+    /// <summary>What the thin line around the Pill follows (ADR-0033 §4): the activity, and for media the picture's main colour. UI thread only.</summary>
+    internal void SetLine(IslandActivity activity, System.Windows.Media.Color? media)
+    {
+        _lineActivity = activity;
+        _lineMedia = media;
+        ApplyLine();
+    }
+
+    private void ApplyLine()
+    {
+        if (_palette.Count == 0)
+        {
+            Pill.SetResourceReference(System.Windows.Controls.Border.BorderBrushProperty, "Lunar.Brush.Border"); // High Contrast: the system's own outline
+            return;
+        }
+
+        var brush = new System.Windows.Media.SolidColorBrush(IslandLine.For(_lineActivity,
+            TryFindResource("Lunar.Color.Recording") as System.Windows.Media.Color?, TryFindResource("Lunar.Color.Accent") as System.Windows.Media.Color?, _lineMedia));
+        brush.Freeze();
+        Pill.BorderBrush = brush;
     }
 
     // The Border draws rounded corners but does not cut its content, so the content is cut to the same outline at every size the pill passes through (FE-33).

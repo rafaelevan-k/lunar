@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Lunar.Application.Settings.Models;
 
 namespace Lunar.Desktop.Features.MediaControls;
 
@@ -14,6 +15,7 @@ namespace Lunar.Desktop.Features.MediaControls;
 public partial class MediaPillView : UserControl
 {
     private INotifyPropertyChanged? _source;
+    private IslandStyle _style;
 
     public MediaPillView()
     {
@@ -25,13 +27,22 @@ public partial class MediaPillView : UserControl
         SizeChanged += (_, e) => FitToHeight(e.NewSize.Height);
     }
 
-    // The picture is 24 DIP in the 44 DIP Pill, kept clear of the Pill's round end, and 22 DIP in the 32 DIP Notch, whose shell already keeps it clear of
+    /// <summary>The island style changed: the Pill and the Notch place the picture and the bars differently. UI thread only.</summary>
+    internal void SetStyle(IslandStyle style)
+    {
+        if (_style == style)
+            return;
+        _style = style;
+        FitToHeight(ActualHeight);
+    }
+
+    // The picture is 24 DIP in the 36 DIP Pill, kept clear of the Pill's round end, and 22 DIP in the 32 DIP Notch, whose shell already keeps it clear of
     // the shoulders (2026-11-18, the owner: the picture was too big and too close to the Pill's left end).
     private void FitToHeight(double height)
     {
         if (!double.IsFinite(height) || height <= 0)
             return;
-        var pill = height >= 40;
+        var pill = _style != IslandStyle.Notch; // the style, not the height: the Pill is only 4 DIP taller (ADR-0033)
         var size = pill ? 24 : Math.Clamp(height - 10, 18, 22);
         Root.Margin = pill ? new Thickness(16, 0, 18, 0) : new Thickness(4, 0, 6, 0);
         Thumbnail.Width = Thumbnail.Height = size;
@@ -53,6 +64,12 @@ public partial class MediaPillView : UserControl
     /// <summary>The brush the bars use now; for tests.</summary>
     internal Brush? BarBrush => Bars.BarBrush;
 
+    /// <summary>The picture's main colour, or null without a colourful picture. The line around the pill uses it (ADR-0033 §4).</summary>
+    internal Color? Tint { get; private set; }
+
+    /// <summary><see cref="Tint"/> changed.</summary>
+    internal event EventHandler? TintChanged;
+
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (_source is not null)
@@ -71,6 +88,13 @@ public partial class MediaPillView : UserControl
 
     private void UpdateBarBrush()
     {
+        var tint = ArtworkTint.Dominant((DataContext as MediaPillViewModel)?.Artwork as BitmapSource);
+        if (tint != Tint)
+        {
+            Tint = tint;
+            TintChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         var text = TryFindResource("Lunar.Brush.TextPrimary") as Brush ?? Brushes.White;
         if (SystemParameters.HighContrast || TryFindResource("Lunar.Color.Background") is not Color background)
         {
@@ -78,7 +102,6 @@ public partial class MediaPillView : UserControl
             return;
         }
 
-        var tint = ArtworkTint.Dominant(ThumbnailImage.Source as BitmapSource);
         if (tint is not { } color)
         {
             Bars.BarBrush = text;

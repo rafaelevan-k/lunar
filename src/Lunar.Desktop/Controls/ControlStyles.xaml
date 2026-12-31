@@ -265,6 +265,69 @@
   </Style>
 
   <!--
+    ===== Soft buttons (ADR-0033 §5) =====
+    A soft grey fill without an outline, used on the Media and Pomodoro pages. The pointer brightens the fill and the keyboard keeps its focus ring.
+    High Contrast has no soft grey, so there the buttons get the system-coloured outline back.
+  -->
+  <Style x:Key="Lunar.Style.SoftButton" TargetType="Button" BasedOn="{StaticResource Lunar.Style.ActionButton}">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Face" CornerRadius="14" Padding="{TemplateBinding Padding}" Background="{DynamicResource Lunar.Brush.Control}"
+                  BorderBrush="{DynamicResource Lunar.Brush.Border}" BorderThickness="0">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
+              <Setter TargetName="Face" Property="BorderThickness" Value="{DynamicResource Lunar.Thickness.Outline}" />
+            </DataTrigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Face" Property="Background" Value="{DynamicResource Lunar.Brush.ControlHover}" />
+              <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Lunar.Brush.Accent}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Face" Property="Opacity" Value="0.4" />
+              <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.TextDisabled}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="Lunar.Style.SoftIconButton" TargetType="c:IconButton" BasedOn="{StaticResource {x:Type c:IconButton}}">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="c:IconButton">
+          <Border x:Name="Face" Background="{DynamicResource Lunar.Brush.Control}" BorderBrush="{DynamicResource Lunar.Brush.Border}" BorderThickness="0"
+                  CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={StaticResource Lunar.Converter.Stadium}}">
+            <TextBlock x:Name="Icon" Text="{TemplateBinding Glyph}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{TemplateBinding Foreground}" FontSize="14"
+                       FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets, Segoe UI Symbol, Segoe UI" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
+              <Setter TargetName="Face" Property="BorderThickness" Value="{DynamicResource Lunar.Thickness.Outline}" />
+            </DataTrigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Face" Property="Background" Value="{DynamicResource Lunar.Brush.ControlHover}" />
+              <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Lunar.Brush.Accent}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="Face" Property="Background" Value="{DynamicResource Lunar.Brush.Accent}" />
+              <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Lunar.Brush.OnAccent}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Face" Property="Opacity" Value="0.4" />
+              <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Lunar.Brush.TextDisabled}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!--
     ===== Primary actions and slim scroll bars (the UI revision) =====
     PrimaryButton is the one big filled action of a page (Convert): the page's gradient, white-on-accent text, a soft glow on hover. IconButtonPrimary is
     the round filled version for the main media control. Both squish when pressed and keep the shared focus ring and disabled look.

@@ -8,14 +8,14 @@ public sealed record IslandLayoutLimits(double MinWidth, double MinHeight, doubl
 
 /// <summary>
 /// Pure sizing rules for the island window (PRD §3.1, FE-03), in device-independent units (DIPs), so one rule set
-/// holds at every DPI scale. The idle pill is a fixed 160×44. The expanded layout is at least 380×320 and grows to
+/// holds at every DPI scale. The idle pill is a fixed 160×36 (ADR-0033). The expanded layout is at least 380×320 and grows to
 /// fit its content, but never beyond the display's work area minus an edge margin (and the top offset), so it is
 /// not clipped at any scale. If the work area is smaller than the default expanded size, the minimum shrinks to fit.
 /// </summary>
 public static class IslandLayout
 {
     public const double IdleWidth = 160;
-    public const double IdleHeight = 44;
+    public const double IdleHeight = 36;
 
     /// <summary>The collapsed island while recording (ADR-0024): the lines, the time and two buttons do not fit the normal pill.</summary>
     public const double RecordingIdleWidth = 232;

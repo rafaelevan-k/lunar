@@ -23,6 +23,7 @@ public sealed class IslandActivityController : IDisposable
     private readonly FrameworkElement _focusView;
     private readonly MediaPillViewModel? _media;
     private readonly FrameworkElement? _mediaView;
+    private IslandWindow? _window;
     private Lunar.Desktop.Features.Translate.TranslateCoordinator? _translate;
     private FrameworkElement? _translateView;
     private bool _wasShown;
@@ -59,6 +60,8 @@ public sealed class IslandActivityController : IDisposable
             _mediaView = mediaView;
             _media.PropertyChanged += OnMediaChanged;
             _media.TrackStarted += OnTrackStarted;
+            if (mediaView is MediaPillView pill)
+                pill.TintChanged += OnTintChanged;
         }
 
         _island.PropertyChanged += OnIslandChanged;
@@ -91,6 +94,8 @@ public sealed class IslandActivityController : IDisposable
         {
             _media.PropertyChanged -= OnMediaChanged;
             _media.TrackStarted -= OnTrackStarted;
+            if (_mediaView is MediaPillView pill)
+                pill.TintChanged -= OnTintChanged;
             _media.SetVisible(false);
         }
 
@@ -126,6 +131,22 @@ public sealed class IslandActivityController : IDisposable
         translate.PropertyChanged += OnTranslateChanged;
         Update();
     }
+
+    /// <summary>The thin line around the pill follows the activity from now on (ADR-0033 §4). Call once, on the UI thread.</summary>
+    public void AttachWindow(IslandWindow window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        _window = window;
+        FollowLine();
+    }
+
+    private void OnTintChanged(object? sender, EventArgs e)
+    {
+        if (!_disposed)
+            FollowLine();
+    }
+
+    private void FollowLine() => _window?.SetLine(Current, (_mediaView as MediaPillView)?.Tint);
 
     private void OnTranslateChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -165,6 +186,8 @@ public sealed class IslandActivityController : IDisposable
         var previous = Current;
         Current = IslandActivitySelector.Choose(_records.ShowsInIsland, _translate?.ShowsInIsland == true, _focus.IsActive, _media?.ShowsInIsland == true);
         _island.IdleWidth = IslandLayout.IdleWidthFor(Current, _island.Style);
+        (_mediaView as MediaPillView)?.SetStyle(_island.Style);
+        FollowLine();
         _shell.SetIdleActivity(Current switch
         {
             IslandActivity.Recording => _recordingView,

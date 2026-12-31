@@ -8,6 +8,8 @@
   -->
   <x:Static x:Key="Lunar.Color.Background" Member="SystemColors.WindowColor" />
   <x:Static x:Key="Lunar.Color.Surface" Member="SystemColors.WindowColor" />
+  <x:Static x:Key="Lunar.Color.Control" Member="SystemColors.WindowColor" />
+  <x:Static x:Key="Lunar.Color.ControlHover" Member="SystemColors.WindowColor" />
   <x:Static x:Key="Lunar.Color.TextPrimary" Member="SystemColors.WindowTextColor" />
   <x:Static x:Key="Lunar.Color.TextSecondary" Member="SystemColors.WindowTextColor" />
   <x:Static x:Key="Lunar.Color.TextDisabled" Member="SystemColors.GrayTextColor" />

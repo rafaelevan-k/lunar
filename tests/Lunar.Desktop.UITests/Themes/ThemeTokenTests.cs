@@ -18,11 +18,51 @@ public sealed class ThemeTokenTests
 
     private static string Key(XElement element) => (string)element.Attribute(Xaml + "Key")!;
 
-    private static Dictionary<string, string> ColorTokens(string theme) =>
-        Load(Path.Combine("Themes", $"Colors.{theme}.xaml")).Root!.Elements()
-            .ToDictionary(Key, element => element.Value.Trim());
+    private static Dictionary<string, string> ColorTokens(string theme)
+    {
+        if (theme != "Island")
+            return Load(Path.Combine("Themes", $"Colors.{theme}.xaml")).Root!.Elements().ToDictionary(Key, element => element.Value.Trim());
 
-    public static TheoryData<string> Palettes => new() { "Dark", "Light" };
+        // The island's own colours lie over the dark palette (ADR-0033).
+        var colors = ColorTokens("Dark");
+        foreach (var element in Load(Path.Combine("Themes", "Colors.Island.xaml")).Root!.Elements())
+        {
+            Assert.True(colors.ContainsKey(Key(element)), $"{Key(element)} is not a colour of the dark palette.");
+            colors[Key(element)] = element.Value.Trim();
+        }
+
+        return colors;
+    }
+
+    public static TheoryData<string> Palettes => new() { "Dark", "Light", "Island" };
+
+    [Fact]
+    public void TheIslandIsPureBlackAndNoOtherWindowLoadsItsPalette()
+    {
+        Assert.Equal("#000000", ColorTokens("Island")["Lunar.Color.Background"]);
+        Assert.Equal("#000000", ColorTokens("Island")["Lunar.Color.OnAccent"]);
+        Assert.DoesNotContain("Colors.Island", File.ReadAllText(Path.Combine(DesktopDirectory, "App.xaml")), StringComparison.Ordinal);
+        var users = Directory.EnumerateFiles(DesktopDirectory, "*.cs", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(path => File.ReadAllText(path).Contains("ThemeApplier.Island", StringComparison.Ordinal))
+            .Select(Path.GetFileName);
+        Assert.Equal(["App.xaml.cs"], users);
+    }
+
+    [Theory]
+    [MemberData(nameof(Palettes))]
+    public void TextOnTheSoftButtonsIsReadable(string theme)
+    {
+        var colors = ColorTokens(theme);
+        foreach (var fill in new[] { "Control", "ControlHover" })
+        {
+            foreach (var text in new[] { "TextPrimary", "Accent" })
+            {
+                var ratio = Contrast(colors["Lunar.Color." + text], colors["Lunar.Color." + fill]);
+                Assert.True(ratio >= 4.5, $"{theme}: {text} on {fill} is {ratio:0.00}:1, needs 4.5:1.");
+            }
+        }
+    }
 
     [Fact]
     public void AllThemesDefineTheSameColorTokens()

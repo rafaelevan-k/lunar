@@ -16,10 +16,6 @@
   -->
   <UserControl.Resources>
     <BooleanToVisibilityConverter x:Key="BoolToVisible" />
-    <!-- Thicker outlines on this page, at the owner's request (2026-11-12): the buttons and the artwork frame follow it. -->
-    <Thickness x:Key="Lunar.Thickness.Outline">2.4</Thickness>
-
-
   </UserControl.Resources>
 
   <Grid Margin="40,4,40,0">
@@ -49,7 +45,7 @@
       <TextBlock x:Name="UnavailableText" Text="{Binding UnavailableText}" Style="{DynamicResource Lunar.Text.Secondary}"
                  TextWrapping="Wrap" TextAlignment="Center" />
       <Button x:Name="RetryButton" Content="{res:Text X.Retry}" Command="{Binding RetryCommand}" HorizontalAlignment="Center" Margin="0,8,0,0"
-              Style="{DynamicResource Lunar.Style.ActionButton}" automation:AutomationProperties.Name="{res:Text X.RetryReadingMedia}" />
+              Style="{DynamicResource Lunar.Style.SoftButton}" automation:AutomationProperties.Name="{res:Text X.RetryReadingMedia}" />
     </StackPanel>
 
     <!-- A session. -->
@@ -70,11 +66,11 @@
 
         <!-- Fixed square: the image when there is one, otherwise a music note on the surface colour. -->
         <Border x:Name="ArtworkFrame" Grid.Column="0" Width="72" Height="72" CornerRadius="18" ClipToBounds="True"
-                Background="{DynamicResource Lunar.Brush.Surface}" BorderBrush="{DynamicResource Lunar.Brush.Accent}" BorderThickness="{DynamicResource Lunar.Thickness.Outline}">
-          <!-- The picture is cut to the rounded inside of the frame (72 less the 2.4 DIP outline on each side, corner 18 less 2.4), so no corner sticks out. -->
+                Background="{DynamicResource Lunar.Brush.Surface}">
+          <!-- The picture is cut to the frame's rounded square, so no corner sticks out. -->
           <Grid x:Name="ArtworkClip">
             <Grid.Clip>
-              <RectangleGeometry Rect="0,0,67.2,67.2" RadiusX="15.6" RadiusY="15.6" />
+              <RectangleGeometry Rect="0,0,72,72" RadiusX="18" RadiusY="18" />
             </Grid.Clip>
             <TextBlock x:Name="ArtworkPlaceholder" Text="&#xE8D6;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="28"
                        HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Lunar.Brush.Accent}">
@@ -150,17 +146,17 @@
 
       <!-- Transport. A button is enabled only when the player offers that command. -->
       <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
-        <c:IconButton x:Name="PreviousButton" Margin="6,0" Glyph="&#xE892;" Label="{res:Text Media.Previous}" Command="{Binding PreviousCommand}" />
+        <c:IconButton x:Name="PreviousButton" Style="{DynamicResource Lunar.Style.SoftIconButton}" Margin="6,0" Glyph="&#xE892;" Label="{res:Text Media.Previous}" Command="{Binding PreviousCommand}" />
         <c:IconButton x:Name="PlayPauseButton" Margin="6,0" Glyph="{Binding PlayPauseGlyph}" Label="{Binding PlayPauseLabel}" Command="{Binding PlayPauseCommand}"
                       Style="{DynamicResource Lunar.Style.IconButtonPrimary}" />
-        <c:IconButton x:Name="NextButton" Margin="6,0" Glyph="&#xE893;" Label="{res:Text Media.Next}" Command="{Binding NextCommand}" />
+        <c:IconButton x:Name="NextButton" Style="{DynamicResource Lunar.Style.SoftIconButton}" Margin="6,0" Glyph="&#xE893;" Label="{res:Text Media.Next}" Command="{Binding NextCommand}" />
 
         <!-- Only with several players open: switch to the next one, see which one this is, and give the choice back to the page. -->
         <StackPanel x:Name="SessionSwitcher" Orientation="Horizontal" Margin="10,0,0,0"
                     Visibility="{Binding HasMultipleSessions, Converter={StaticResource BoolToVisible}}">
-          <c:IconButton x:Name="SwitchButton" Margin="6,0" Glyph="&#xE8AB;" Label="{Binding SwitchLabel}" Command="{Binding SwitchSessionCommand}" />
+          <c:IconButton x:Name="SwitchButton" Style="{DynamicResource Lunar.Style.SoftIconButton}" Margin="6,0" Glyph="&#xE8AB;" Label="{Binding SwitchLabel}" Command="{Binding SwitchSessionCommand}" />
           <TextBlock x:Name="SessionPositionTextBlock" Text="{Binding SessionPositionText}" Style="{DynamicResource Lunar.Text.Caption}" VerticalAlignment="Center" />
-          <c:IconButton x:Name="AutomaticButton" Margin="6,0" Glyph="&#xE895;" Label="{res:Text Media.ChooseAutomatically}" Command="{Binding UseAutomaticCommand}"
+          <c:IconButton x:Name="AutomaticButton" Style="{DynamicResource Lunar.Style.SoftIconButton}" Margin="6,0" Glyph="&#xE895;" Label="{res:Text Media.ChooseAutomatically}" Command="{Binding UseAutomaticCommand}"
                         Visibility="{Binding ShowAutomatic, Converter={StaticResource BoolToVisible}}" />
         </StackPanel>
       </StackPanel>

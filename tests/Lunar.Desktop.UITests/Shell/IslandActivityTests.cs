@@ -694,7 +694,7 @@ public sealed class IslandActivityTests
         Assert.InRange(rig.Window.Top, floating - 0.5, floating + 0.5); // one physical pixel of rounding at most
         rig.WaitForPillSize(IslandLayout.IdleWidth, IslandLayout.IdleHeight);
         Assert.Null(rig.PillBorder.Clip);
-        Assert.Equal(22, rig.PillBorder.CornerRadius.TopLeft);
+        Assert.Equal(IslandLayout.IdleHeight / 2, rig.PillBorder.CornerRadius.TopLeft);
     });
 
     [Fact]

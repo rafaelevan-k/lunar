@@ -56,7 +56,7 @@ public sealed class IslandWindowTests
         Assert.False(window.ShowInTaskbar);
         Assert.False(window.ShowActivated);
         Assert.Equal(160d, window.Width);
-        Assert.Equal(44d, window.Height);
+        Assert.Equal(36d, window.Height);
         Assert.Equal("Lunar", System.Windows.Automation.AutomationProperties.GetName(window));
     });
 

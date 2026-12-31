@@ -3,6 +3,8 @@
   <!-- Dark palette: PRD §3.5 values. Every Colors.*.xaml defines exactly the same keys. -->
   <Color x:Key="Lunar.Color.Background">#0B0C10</Color>
   <Color x:Key="Lunar.Color.Surface">#181A22</Color>
+  <Color x:Key="Lunar.Color.Control">#26282F</Color>
+  <Color x:Key="Lunar.Color.ControlHover">#363942</Color>
   <Color x:Key="Lunar.Color.TextPrimary">#F6F7FB</Color>
   <Color x:Key="Lunar.Color.TextSecondary">#A8ADBE</Color>
   <Color x:Key="Lunar.Color.TextDisabled">#6F7488</Color>

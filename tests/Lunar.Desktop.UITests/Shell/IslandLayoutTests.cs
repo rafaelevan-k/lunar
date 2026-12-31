@@ -24,9 +24,9 @@ public sealed class IslandLayoutTests
     {
         var limits = IslandLayout.LimitsFor(false, Display(1920, 1080, 96), 8);
 
-        Assert.Equal(new IslandLayoutLimits(160, 44, 160, 44), limits);
-        Assert.Equal((160d, 44d), IslandLayout.Fit(limits, 500, 500));
-        Assert.Equal((160d, 44d), IslandLayout.Fit(limits, 0, 0));
+        Assert.Equal(new IslandLayoutLimits(160, 36, 160, 36), limits);
+        Assert.Equal((160d, 36d), IslandLayout.Fit(limits, 500, 500));
+        Assert.Equal((160d, 36d), IslandLayout.Fit(limits, 0, 0));
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class IslandLayoutTests
         Assert.Equal(tiny.MaxWidth, tiny.MinWidth); // 284 < 380: the minimum follows the maximum
         Assert.True(tiny.MaxHeight >= IslandLayout.IdleHeight);
 
-        var absurd = IslandLayout.LimitsFor(true, Display(100, 60, 96, taskbar: 0), 8);
+        var absurd = IslandLayout.LimitsFor(true, Display(100, 50, 96, taskbar: 0), 8);
 
         Assert.Equal(IslandLayout.IdleWidth, absurd.MaxWidth);
         Assert.Equal(IslandLayout.IdleHeight, absurd.MaxHeight);
@@ -180,7 +180,7 @@ public sealed class IslandLayoutTests
             try
             {
                 Assert.Equal(380d, window.Width);
-                Assert.Equal(44d, window.Height);
+                Assert.Equal(36d, window.Height);
 
                 viewModel.Toggle(); // Expanding uses the expanded layout
                 Assert.Equal(380d, window.Width);
@@ -195,8 +195,8 @@ public sealed class IslandLayoutTests
                 Assert.Equal(380d, window.Width); // the width never changes (FE-33)
                 viewModel.CompleteCollapse();
                 Assert.Equal(380d, window.Width);
-                Assert.Equal(44d, window.Height);
-                Assert.Equal(44d, window.MaxHeight);
+                Assert.Equal(36d, window.Height);
+                Assert.Equal(36d, window.MaxHeight);
             }
             finally
             {
@@ -275,7 +275,7 @@ public sealed class IslandLayoutTests
                 window.ViewContent = new Border { Width = 900, Height = 900 };
 
                 Assert.Equal(160d, Assert.IsType<Border>(window.Content).Width); // the pill keeps its size; only the window beside it follows the content
-                Assert.Equal(44d, window.Height);
+                Assert.Equal(36d, window.Height);
             }
             finally
             {

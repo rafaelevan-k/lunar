@@ -350,12 +350,14 @@ public partial class App : System.Windows.Application
         _position = new IslandPositionController(_window, viewModel, _services.GetRequiredService<IWindowEnvironment>(), _log, settings.Island);
         _transition = new IslandTransitionController(_window, viewModel, motionOff);
         // ADR-0027: the outline before the first placement, so the Notch is never seen floating; it follows the setting and High Contrast after that.
-        _window.NotchPalette = () =>
+        _window.IslandPalette = () =>
         [
             new ResourceDictionary { Source = new Uri("Themes/" + ThemeApplier.Dark, UriKind.Relative) },
+            new ResourceDictionary { Source = new Uri("Themes/" + ThemeApplier.Island, UriKind.Relative) },
             new ResourceDictionary { Source = new Uri("Themes/Components.xaml", UriKind.Relative) }
         ];
         IslandStyleApplier.Apply(settings.Appearance.IslandStyle, viewModel, _shell, _window, _position, place: false);
+        _activity.AttachWindow(_window); // the line around the Pill follows the activity (ADR-0033)
         _settingsService.Changed += (_, e) => toUi(() => ApplyIslandStyle(e.Current.Appearance.IslandStyle));
         SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
         _position.Start(); // placed before it is shown; a listener failure is logged inside and the window stays placed
@@ -527,12 +529,13 @@ public partial class App : System.Windows.Application
             IslandStyleApplier.Apply(style, _islandViewModel, _shell, _window, _position);
     }
 
-    // High Contrast switched: the Notch takes or drops its border (ADR-0027 §7).
+    // High Contrast switched: the colours change at once, also while the island is open (ADR-0033 §2); the Notch takes or drops its border (ADR-0027 §7).
     private void OnSystemParameterChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(SystemParameters.HighContrast) && _window is not null)
             Dispatcher.BeginInvoke(() =>
             {
+                _window?.ApplyPalette();
                 if (_window is not null && _position is not null && _shell is not null && _islandViewModel is not null && _islandViewModel.State == IslandVisualState.Idle)
                     IslandStyleApplier.Apply(_window.OutlineStyle, _islandViewModel, _shell, _window, _position);
             });

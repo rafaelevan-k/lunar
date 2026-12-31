@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:Lunar.Desktop.Shell"
         xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
         Title="Lunar"
-        Width="160" Height="44"
+        Width="160" Height="36"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" ShowActivated="False"
         WindowStartupLocation="Manual" UseLayoutRounding="True"

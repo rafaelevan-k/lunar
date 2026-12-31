@@ -105,12 +105,12 @@ public sealed class IslandTransitionControllerTests
 
         rig.ViewModel.Toggle();
         Assert.Equal(160d, rig.Pill.Width);
-        Assert.Equal(44d, rig.Pill.Height);
+        Assert.Equal(36d, rig.Pill.Height);
         Pump(() => rig.ViewModel.State == IslandVisualState.Idle, 1000);
         Assert.Equal(IslandVisualState.Idle, rig.ViewModel.State);
         Assert.True(PillIsAtRest(rig.Pill, idle: true));
         Assert.Equal(380d, rig.Window.Width);
-        Assert.Equal(44d, rig.Window.Height);
+        Assert.Equal(36d, rig.Window.Height);
     });
 
     [Fact]
@@ -166,7 +166,7 @@ public sealed class IslandTransitionControllerTests
         Assert.Equal(IslandVisualState.Idle, rig.ViewModel.State);
         Assert.True(PillIsAtRest(rig.Pill, idle: true));
         Assert.Equal(380d, rig.Window.Width);
-        Assert.Equal(44d, rig.Window.Height);
+        Assert.Equal(36d, rig.Window.Height);
     });
 
     [Fact]

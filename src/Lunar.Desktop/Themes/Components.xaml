@@ -7,6 +7,8 @@
   -->
   <SolidColorBrush x:Key="Lunar.Brush.Background" Color="{DynamicResource Lunar.Color.Background}" />
   <SolidColorBrush x:Key="Lunar.Brush.Surface" Color="{DynamicResource Lunar.Color.Surface}" />
+  <SolidColorBrush x:Key="Lunar.Brush.Control" Color="{DynamicResource Lunar.Color.Control}" />
+  <SolidColorBrush x:Key="Lunar.Brush.ControlHover" Color="{DynamicResource Lunar.Color.ControlHover}" />
   <SolidColorBrush x:Key="Lunar.Brush.TextPrimary" Color="{DynamicResource Lunar.Color.TextPrimary}" />
   <SolidColorBrush x:Key="Lunar.Brush.TextSecondary" Color="{DynamicResource Lunar.Color.TextSecondary}" />
   <SolidColorBrush x:Key="Lunar.Brush.TextDisabled" Color="{DynamicResource Lunar.Color.TextDisabled}" />

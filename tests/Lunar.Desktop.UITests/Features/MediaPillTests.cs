@@ -182,6 +182,7 @@ public sealed class MediaPillTests
     }
 
     [Theory]
+    [InlineData("#000000")] // the island
     [InlineData("#0B0C10")] // dark palette
     [InlineData("#F6F7FB")] // light palette
     public void TheTintIsLiftedToThreeToOneAgainstThePill(string background)
@@ -270,6 +271,7 @@ public sealed class MediaPillTests
     {
         using var rig = new Rig().Started(S(status: MediaPlaybackStatus.Playing, artwork: SolidPng(Color.FromRgb(200, 60, 120))));
         var view = new MediaPillView { DataContext = rig.Pill, Width = Lunar.Desktop.Shell.IslandLayout.NotchMediaIdleWidth - 24, Height = Lunar.Desktop.Shell.IslandLayout.NotchIdleHeight };
+        view.SetStyle(Lunar.Application.Settings.Models.IslandStyle.Notch);
         view.Resources["Lunar.Color.Background"] = (Color)ColorConverter.ConvertFromString("#0B0C10");
         view.Resources["Lunar.Brush.TextPrimary"] = Brushes.White;
         var host = new System.Windows.Controls.Border { Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0B0C10")), Child = view };
@@ -302,6 +304,27 @@ public sealed class MediaPillTests
         finally
         {
             window.Close();
+        }
+    });
+
+    // FE-46: the Pill is only 4 DIP taller than the Notch, so the view goes by the style it is told and never guesses from the height.
+    [Fact]
+    public void TheLayoutFollowsTheStyleAtTheSameHeight() => RunOnSta(() =>
+    {
+        using var rig = new Rig().Started(S(status: MediaPlaybackStatus.Playing));
+        var view = new MediaPillView { DataContext = rig.Pill };
+        foreach (var height in new[] { IslandLayout.NotchIdleHeight, IslandLayout.IdleHeight - 2 })
+        {
+            view.Measure(new Size(158, height));
+            view.Arrange(new Rect(0, 0, 158, height));
+            var thumbnail = (FrameworkElement)view.FindName("Thumbnail");
+            view.SetStyle(Lunar.Application.Settings.Models.IslandStyle.Notch);
+            Assert.Equal(22, thumbnail.Width);
+            Assert.Equal(4, ((FrameworkElement)view.FindName("Root")).Margin.Left);
+
+            view.SetStyle(Lunar.Application.Settings.Models.IslandStyle.Pill);
+            Assert.Equal(24, thumbnail.Width);
+            Assert.Equal(16, ((FrameworkElement)view.FindName("Root")).Margin.Left);
         }
     });
 
@@ -458,7 +481,7 @@ public sealed class MediaPillTests
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
-    private sealed class FakeTimer : IOneShotTimer
+    internal sealed class FakeTimer : IOneShotTimer
     {
         private Action? _callback;
 

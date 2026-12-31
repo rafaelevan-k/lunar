@@ -14,6 +14,9 @@ internal sealed class ThemeApplier : IDisposable
 {
     internal const string Dark = "Colors.Dark.xaml";
     internal const string Light = "Colors.Light.xaml";
+
+    /// <summary>What the island window adds over <see cref="Dark"/> (ADR-0033); never the application's palette.</summary>
+    internal const string Island = "Colors.Island.xaml";
     internal const string HighContrast = "Colors.HighContrast.xaml";
 
     private readonly ResourceDictionary _resources;
