@@ -36,7 +36,8 @@ internal static class SettingsSerializer
             Island = new IslandSettings
             {
                 PreferredMonitorId = Text(island, "preferredMonitorId", ref reset),
-                TopOffsetDip = Int(island, "topOffsetDip", defaults.Island.TopOffsetDip, ref reset)
+                TopOffsetDip = Int(island, "topOffsetDip", defaults.Island.TopOffsetDip, ref reset),
+                HideInFullscreen = Bool(island, "hideInFullscreen", defaults.Island.HideInFullscreen, ref reset)
             },
             Appearance = new AppearanceSettings
             {
@@ -91,7 +92,8 @@ internal static class SettingsSerializer
             ["island"] = new JsonObject
             {
                 ["preferredMonitorId"] = settings.Island.PreferredMonitorId,
-                ["topOffsetDip"] = settings.Island.TopOffsetDip
+                ["topOffsetDip"] = settings.Island.TopOffsetDip,
+                ["hideInFullscreen"] = settings.Island.HideInFullscreen
             },
             ["appearance"] = new JsonObject
             {

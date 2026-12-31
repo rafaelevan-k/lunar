@@ -665,4 +665,28 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
         Assert.True(wrong.Value.Settings.Privacy.HideWhenDuplicated);
         Assert.Equal(SettingsRecovery.ValuesReset, wrong.Value.Recovery);
     }
+    // Sprint 12 (ADR-0031): island.hideInFullscreen, added the same way.
+    [Fact]
+    public async Task TheHideInFullscreenFieldIsAdditiveAndOnByDefault()
+    {
+        Assert.True(LunarSettings.Defaults.Island.HideInFullscreen);
+
+        WriteRaw(MainPath, """{ "schemaVersion": 1, "island": { "topOffsetDip": 12 } }""");
+        var withoutKey = await Create().LoadAsync(Token);
+        Assert.True(withoutKey.Value.Settings.Island.HideInFullscreen);
+        Assert.Equal(12, withoutKey.Value.Settings.Island.TopOffsetDip);
+        Assert.Equal(SettingsRecovery.None, withoutKey.Value.Recovery);
+
+        var off = Custom() with { Island = Custom().Island with { HideInFullscreen = false } };
+        var repository = Create();
+        Assert.True((await repository.SaveAsync(off, Token)).IsSuccess);
+        var root = (JsonObject)JsonNode.Parse(await File.ReadAllBytesAsync(MainPath, Token))!;
+        Assert.False((bool)root["island"]!["hideInFullscreen"]!);
+        Assert.Equal(off, (await repository.LoadAsync(Token)).Value.Settings);
+
+        WriteRaw(MainPath, """{ "schemaVersion": 1, "island": { "hideInFullscreen": 1 } }""");
+        var wrong = await Create().LoadAsync(Token);
+        Assert.True(wrong.Value.Settings.Island.HideInFullscreen);
+        Assert.Equal(SettingsRecovery.ValuesReset, wrong.Value.Recovery);
+    }
 }

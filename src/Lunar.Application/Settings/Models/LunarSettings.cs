@@ -23,6 +23,9 @@ public sealed record IslandSettings
     public string? PreferredMonitorId { get; init; }
 
     public int TopOffsetDip { get; init; } = SettingsRules.DefaultTopOffsetDip;
+
+    /// <summary>Hide the island while an app fills the display it is on, such as a film or a slide show (ADR-0031). On by default.</summary>
+    public bool HideInFullscreen { get; init; } = true;
 }
 
 public sealed record AppearanceSettings
