@@ -85,6 +85,19 @@ public sealed record IslandGuards
 
     /// <summary>An outside click is the weakest request, so every guard stops it.</summary>
     public bool BlocksOutsideClick => DialogOpen || DragActive || FocusInside || ConfirmationPending;
+
+    /// <summary>Every condition that holds in this value or in <paramref name="other"/>.</summary>
+    public IslandGuards Union(IslandGuards other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return new IslandGuards
+        {
+            DialogOpen = DialogOpen || other.DialogOpen,
+            DragActive = DragActive || other.DragActive,
+            FocusInside = FocusInside || other.FocusInside,
+            ConfirmationPending = ConfirmationPending || other.ConfirmationPending
+        };
+    }
 }
 
 /// <summary>An accepted change of <see cref="IslandState"/>.</summary>

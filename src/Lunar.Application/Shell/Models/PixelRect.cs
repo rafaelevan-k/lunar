@@ -30,4 +30,7 @@ public sealed record PixelRect
         ArgumentNullException.ThrowIfNull(other);
         return other.X >= X && other.Y >= Y && other.Right <= Right && other.Bottom <= Bottom;
     }
+
+    /// <summary>The right and bottom edges are outside, as in Windows.</summary>
+    public bool Contains(PixelPoint point) => point.X >= X && point.X < Right && point.Y >= Y && point.Y < Bottom;
 }
