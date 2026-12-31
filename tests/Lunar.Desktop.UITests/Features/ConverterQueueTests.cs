@@ -394,7 +394,7 @@ public sealed class ConverterQueueTests : IDisposable
         Page.Options.Collisions.Select(CollisionPolicy.Overwrite);
         await Page.WhenCheckedAsync();
         var island = new TransitionIsland(SystemClock.Instance);
-        using var guards = new ConverterGuardLink(new IslandViewModel(island), Page);
+        using var guards = new ConverterGuardLink(new Lunar.Application.Shell.IslandGuardSet(new IslandViewModel(island).SetGuards), Page);
 
         ((AsyncRelayCommand)Page.StartCommand).Execute(null);
         await WaitUntil(() => Page.IsConfirmingOverwrite);

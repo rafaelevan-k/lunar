@@ -379,7 +379,7 @@ public sealed class EverythingUnavailableTests
             using var usageLifetime = new UsageLifetime(viewModel, usagePage);
             using var notesLifetime = new NotesLifetime(viewModel, notes);
             using var brightnessLifetime = new BrightnessLifetime(viewModel, navigation, brightness);
-            using var guards = new ConverterGuardLink(viewModel, converter);
+            using var guards = new ConverterGuardLink(new Lunar.Application.Shell.IslandGuardSet(viewModel.SetGuards), converter);
             using var busy = new ConverterBusyLink(viewModel, queue);
             Wait(Task.WhenAll(system.InitializeAsync(), media.InitializeAsync(), usagePage.InitializeAsync(), notes.InitializeAsync(), brightness.InitializeAsync(),
                 records.RefreshInputsAsync(CancellationToken.None)));

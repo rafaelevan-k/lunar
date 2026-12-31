@@ -481,7 +481,7 @@ public sealed class ConverterPageViewModelTests : IDisposable
         var island = new TransitionIsland(SystemClock.Instance);
         var viewModel = new IslandViewModel(island);
         var model = Model();
-        using var link = new ConverterGuardLink(viewModel, model);
+        using var link = new ConverterGuardLink(new Lunar.Application.Shell.IslandGuardSet(viewModel.SetGuards), model);
         _picker.WhileOpen = () => island.Guards.DialogOpen;
         _picker.Answer = null;
 

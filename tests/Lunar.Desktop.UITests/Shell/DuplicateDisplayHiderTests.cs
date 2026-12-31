@@ -14,7 +14,7 @@ namespace Lunar.Desktop.UITests.Shell;
 // island replaced. Whether a real projector in Duplicate mode is reported is the owner's manual check (see the FE-42 evidence).
 public sealed class DuplicateDisplayHiderTests : IDisposable
 {
-    private sealed class Repository : ISettingsRepository
+    internal sealed class Repository : ISettingsRepository
     {
         public LunarSettings Stored { get; set; } = LunarSettings.Defaults;
 

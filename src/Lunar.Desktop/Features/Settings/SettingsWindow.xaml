@@ -144,6 +144,22 @@
           </StackPanel>
           <TextBlock x:Name="OffsetIgnoredHint" Text="{res:Text Settings.OffsetIgnoredInNotch}" Style="{StaticResource Hint}"
                      Visibility="{Binding OffsetIgnored, Converter={StaticResource BoolToVisible}}" />
+
+          <!-- ADR-0030: on by default. Off keeps the island open while the user works elsewhere. -->
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="{res:Text Settings.AutoCollapse}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
+              <TextBlock Text="{res:Text Settings.AutoCollapseHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button x:Name="AutoCollapseSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center"
+                    c:SwitchState.IsOn="{Binding AutoCollapse}" Command="{Binding ToggleAutoCollapseCommand}"
+                    automation:AutomationProperties.Name="{res:Text Settings.AutoCollapse}"
+                    automation:AutomationProperties.HelpText="{res:Text Settings.AutoCollapseHint}" />
+          </Grid>
         </StackPanel>
       </Border>
 

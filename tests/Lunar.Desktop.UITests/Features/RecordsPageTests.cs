@@ -78,7 +78,7 @@ public sealed class RecordsPageTests
 
     private static void Pump() => Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ContextIdle, new Action(() => { }));
 
-    private sealed class Rig : IDisposable
+    internal sealed class Rig : IDisposable
     {
         public Rig()
         {
@@ -505,7 +505,14 @@ public sealed class RecordsPageTests
     {
         public string? Next { get; set; }
 
-        public string? PickFolder() => Next;
+        /// <summary>Runs while the dialog would be open.</summary>
+        public Action? WhileOpen { get; set; }
+
+        public string? PickFolder()
+        {
+            WhileOpen?.Invoke();
+            return Next;
+        }
     }
 
     internal sealed class FakeRevealer : IOutputRevealer

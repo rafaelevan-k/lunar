@@ -80,7 +80,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>How tall the collapsed pill is: 44 DIP for the Pill, 32 for the Notch.</summary>
+    /// <summary>How tall the collapsed pill is: 36 DIP for the Pill, 32 for the Notch.</summary>
     public double IdleHeight => IslandLayout.IdleHeightFor(_style);
 
     /// <summary>True while fully expanded (Expanded or Busy); false during both animations.</summary>
@@ -158,6 +158,18 @@ public sealed class IslandViewModel : INotifyPropertyChanged
             RaiseStateChanged();
         return true;
     }
+
+    /// <summary>The user clicked outside the open island (ADR-0030): a collapse is due after the state machine's delay. False when it is not open.</summary>
+    public bool OutsideClick() => _island.OutsideClick().Accepted;
+
+    /// <summary>A collapse from an outside click is waiting for its delay.</summary>
+    public bool IsAutoCollapsePending => _island.AutoCollapseDueAt is not null;
+
+    /// <summary>Drops a waiting collapse, for example because the user pressed inside again.</summary>
+    public void CancelAutoCollapse() => _island.CancelAutoCollapse();
+
+    /// <summary>Collapses if a waiting collapse is due and no guard holds; a guard drops it. False when nothing collapsed.</summary>
+    public bool CollapseIfDue() => Apply(_island.Tick());
 
     /// <summary>
     /// Says which things must keep the island open (a dialog, a drag, focus inside, a confirmation). They are read when a collapse is

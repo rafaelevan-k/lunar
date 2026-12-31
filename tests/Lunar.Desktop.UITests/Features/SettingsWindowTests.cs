@@ -268,6 +268,26 @@ public sealed class SettingsWindowTests
         Assert.False(rig.Repository.Stored.Privacy.HideWhenDuplicated);
     });
 
+    // FE-43, ADR-0030: the same for closing on a click somewhere else.
+    [Fact]
+    public void TheCloseOnOutsideClickSwitchIsOnByDefaultSavesAndIsNamed() => RunOnSta(() =>
+    {
+        using var rig = new Rig();
+        var close = rig.Named<Button>("AutoCollapseSwitch");
+
+        Assert.True(SwitchState.GetIsOn(close));
+        Assert.Equal("Close the island when I click somewhere else", AutomationProperties.GetName(close));
+        Assert.Contains("stays open while you drag a file", AutomationProperties.GetHelpText(close), StringComparison.Ordinal);
+        Assert.True(close.Focusable);
+        Assert.True(close.IsTabStop);
+
+        close.Command.Execute(null);
+        Pump();
+
+        Assert.False(SwitchState.GetIsOn(close));
+        Assert.False(rig.Repository.Stored.Appearance.AutoCollapse);
+    });
+
     [Fact]
     public void AFailedSaveLeavesTheSwitchWhereItWasAndShowsWhy() => RunOnSta(() =>
     {
@@ -474,7 +494,7 @@ public sealed class SettingsWindowTests
         });
 
         Assert.Equal(SettingsText.ReadOnly, rig.Named<TextBlock>("NoticeText").Text);
-        foreach (var name in new[] { "ReduceMotionSwitch", "EyesSwitch", "DiagnosticsSwitch", "HideWhenDuplicatedSwitch", "OffsetUpButton", "OffsetDownButton", "ChooseFolderButton", "AskResetButton" })
+        foreach (var name in new[] { "ReduceMotionSwitch", "AutoCollapseSwitch", "EyesSwitch", "DiagnosticsSwitch", "HideWhenDuplicatedSwitch", "OffsetUpButton", "OffsetDownButton", "ChooseFolderButton", "AskResetButton" })
             Assert.False(rig.Named<Button>(name).IsEnabled, name);
         Assert.All(Descendants<RadioButton>(rig.Window), r => Assert.False(r.IsEnabled));
     });

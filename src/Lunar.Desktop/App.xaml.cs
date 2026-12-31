@@ -61,6 +61,8 @@ public partial class App : System.Windows.Application
     private MediaLifetime? _mediaLifetime;
     private ConverterPageViewModel? _converter;
     private ConverterGuardLink? _converterGuards;
+    private Lunar.Desktop.Features.Recorder.RecordsGuardLink? _recordsGuards;
+    private OutsideClickController? _outsideClicks;
     private ConverterQueueViewModel? _converterQueue;
     private ConverterBusyLink? _converterBusy;
     private NotesPageViewModel? _notes;
@@ -390,7 +392,12 @@ public partial class App : System.Windows.Application
             toUi,
             () => _pomodoro?.IsSessionActive == true || _duplicates?.IsHidden == true);
         _window.PreviewKeyDown += OnIslandPreviewKeyDown;
-        _converterGuards = new ConverterGuardLink(viewModel, _converter);
+        // What keeps the island open comes from several places; each reports for itself (ADR-0030).
+        var guards = new Lunar.Application.Shell.IslandGuardSet(viewModel.SetGuards);
+        _converterGuards = new ConverterGuardLink(guards, _converter);
+        _recordsGuards = new Lunar.Desktop.Features.Recorder.RecordsGuardLink(guards, _records);
+        _outsideClicks = new OutsideClickController(_window, viewModel, _services.GetRequiredService<IPointerClickWatcher>(), _settingsService,
+            guards, new DispatcherOneShotTimer(), toUi);
         _converterBusy = new ConverterBusyLink(viewModel, _converterQueue);
         // ADR-0025, FE-38: the new-version prompt, held back while a recording or a focus session shows in the island. After Install now has handed
         // over to Windows Installer, Lunar closes the usual way so its files can be replaced; the MSI starts it again.
@@ -608,6 +615,10 @@ public partial class App : System.Windows.Application
         _startupSwitch = null;
         _duplicates?.Dispose();
         _duplicates = null;
+        _outsideClicks?.Dispose(); // nothing listens for clicks from here on
+        _outsideClicks = null;
+        _recordsGuards?.Dispose();
+        _recordsGuards = null;
         _tray?.Dispose();
         _tray = null;
         _transition?.Dispose();

@@ -116,6 +116,23 @@ public partial class IslandWindow : Window
         ViewHost.Clip = clip;
     }
 
+    /// <summary>
+    /// The island's outline on the desktop in physical pixels, or null while the window is not on screen. The transparent rest of the window is
+    /// not part of it: a click there belongs to the app behind. UI thread only.
+    /// </summary>
+    internal Lunar.Application.Shell.Models.PixelRect? Outline()
+    {
+        if (!IsVisible || PresentationSource.FromVisual(Pill) is null)
+            return null;
+
+        var from = Pill.PointToScreen(new Point(0, 0));
+        var to = Pill.PointToScreen(new Point(Pill.ActualWidth, Pill.ActualHeight));
+        var left = (int)Math.Floor(from.X);
+        var top = (int)Math.Floor(from.Y);
+        return new Lunar.Application.Shell.Models.PixelRect(left, top,
+            Math.Max(0, (int)Math.Ceiling(to.X) - left), Math.Max(0, (int)Math.Ceiling(to.Y) - top));
+    }
+
     /// <summary>Raised after <see cref="ViewContent"/> is replaced, so the owner can measure the new content.</summary>
     public event EventHandler? ViewContentChanged;
 

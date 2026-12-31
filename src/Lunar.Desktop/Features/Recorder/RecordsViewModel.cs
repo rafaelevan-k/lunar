@@ -28,6 +28,7 @@ public sealed class RecordsViewModel : INotifyPropertyChanged, IObserver<Recordi
 
     private readonly RecordingService _recording;
     private readonly IFolderPicker _folders;
+    private bool _dialogOpen;
     private readonly IOutputRevealer _revealer;
     private readonly ISystemSettingsLauncher _settings;
     private readonly Action<Action> _post;
@@ -180,6 +181,13 @@ public sealed class RecordsViewModel : INotifyPropertyChanged, IObserver<Recordi
 
     public string FolderPath => _recording.Folder;
 
+    /// <summary>The folder dialog is up; the island must not close under it (ADR-0030).</summary>
+    public bool IsDialogOpen
+    {
+        get => _dialogOpen;
+        private set => Set(ref _dialogOpen, value, nameof(IsDialogOpen));
+    }
+
     /// <summary>The one line the user must know right now: a failure, a notice, or what was just saved.</summary>
     public string? Status
     {
@@ -266,7 +274,17 @@ public sealed class RecordsViewModel : INotifyPropertyChanged, IObserver<Recordi
 
     private async Task ChangeFolderAsync(CancellationToken ct)
     {
-        var folder = _folders.PickFolder();
+        string? folder;
+        IsDialogOpen = true;
+        try
+        {
+            folder = _folders.PickFolder();
+        }
+        finally
+        {
+            IsDialogOpen = false;
+        }
+
         if (folder is null)
             return;
         var saved = await _recording.ChooseFolderAsync(folder, ct).ConfigureAwait(true);

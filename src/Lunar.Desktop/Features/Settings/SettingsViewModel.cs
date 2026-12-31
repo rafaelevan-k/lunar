@@ -82,6 +82,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
         var lifetime = _lifetime.Token;
         ToggleReduceMotionCommand = Save(s => s with { Appearance = s.Appearance with { ReduceMotion = !s.Appearance.ReduceMotion } }, lifetime);
+        ToggleAutoCollapseCommand = Save(s => s with { Appearance = s.Appearance with { AutoCollapse = !s.Appearance.AutoCollapse } }, lifetime);
         ToggleEyesCommand = Save(s => s with { Appearance = s.Appearance with { EyeAnimationEnabled = !s.Appearance.EyeAnimationEnabled } }, lifetime);
         ToggleDiagnosticsCommand = Save(s => s with { Privacy = s.Privacy with { DiagnosticsEnabled = !s.Privacy.DiagnosticsEnabled } }, lifetime);
         ToggleUpdatesCommand = Save(s => s with { Updates = s.Updates with { Check = !s.Updates.Check } }, lifetime);
@@ -143,6 +144,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     public bool HasProblem => _problem is not null;
 
     public bool ReduceMotion => _settings.Current.Appearance.ReduceMotion;
+
+    /// <summary>The open island closes on a click somewhere else (ADR-0030). On by default.</summary>
+    public bool AutoCollapse => _settings.Current.Appearance.AutoCollapse;
 
     public bool EyeAnimationEnabled => _settings.Current.Appearance.EyeAnimationEnabled;
 
@@ -222,6 +226,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     public bool IsNotConfirmingReset => !IsConfirmingReset;
 
     public ICommand ToggleReduceMotionCommand { get; }
+
+    public ICommand ToggleAutoCollapseCommand { get; }
 
     public ICommand ToggleEyesCommand { get; }
 
@@ -436,7 +442,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private void Changed()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty)); // every property: the window is small
-        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
+        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
             ((AsyncRelayCommand)command).NotifyCanExecuteChanged();
 
         ((RelayCommand)AskResetCommand).NotifyCanExecuteChanged();

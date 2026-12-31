@@ -586,4 +586,6 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Island.Expanded" xml:space="preserve"><value>Terbuka</value></data>
   <data name="Island.Collapsing" xml:space="preserve"><value>Sedang menutup</value></data>
   <data name="Island.Busy" xml:space="preserve"><value>Sibuk</value></data>
+  <data name="Settings.AutoCollapse" xml:space="preserve"><value>Tutup island saat saya mengeklik di tempat lain</value></data>
+  <data name="Settings.AutoCollapseHint" xml:space="preserve"><value>Untuk klik di aplikasi lain, desktop, atau taskbar. Island tetap terbuka selama Anda menyeret berkas, memilih folder, atau menjawab pertanyaan. Matikan jika island perlu tetap terbuka saat Anda bekerja di tempat lain.</value></data>
 </root>
