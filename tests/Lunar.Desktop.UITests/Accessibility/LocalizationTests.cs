@@ -106,8 +106,9 @@ public sealed class LocalizationTests
     [Fact]
     public void NoTextIsWrittenStraightIntoXaml()
     {
+        // Label is IconButton's: its accessible name and tooltip. It was missing here until FE-47, and five English labels got through.
         var attributes = new Regex(
-            @"\b(Text|Content|ToolTip|Header|Title|automation:AutomationProperties\.(?:Name|HelpText))=""([^""{][^""]*)""",
+            @"\b(Text|Content|ToolTip|Header|Title|Label|automation:AutomationProperties\.(?:Name|HelpText|ItemStatus))=""([^""{][^""]*)""",
             RegexOptions.Compiled);
         // Brand names and a template placeholder are not words to translate.
         var allowed = new HashSet<string>(StringComparer.Ordinal) { "Lunar", "Claude", "Height" };

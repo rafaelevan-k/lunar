@@ -24,7 +24,7 @@ public sealed class InlineError : Control
         DependencyProperty.Register(nameof(ActionCommand), typeof(ICommand), typeof(InlineError));
 
     public static readonly DependencyProperty ActionTextProperty =
-        DependencyProperty.Register(nameof(ActionText), typeof(string), typeof(InlineError), new PropertyMetadata(Lunar.Desktop.Resources.Strings.Get("Common.Retry")));
+        DependencyProperty.Register(nameof(ActionText), typeof(string), typeof(InlineError), new PropertyMetadata(string.Empty));
 
     static InlineError() =>
         DefaultStyleKeyProperty.OverrideMetadata(typeof(InlineError), new FrameworkPropertyMetadata(typeof(InlineError)));
@@ -35,6 +35,16 @@ public sealed class InlineError : Control
         IsTabStop = false;
         Visibility = Visibility.Collapsed;
         AutomationProperties.SetLiveSetting(this, AutomationLiveSetting.Assertive);
+        // Read here, not in the property's default: that is set once when the class loads, which can be before the language is chosen (FE-47).
+        SetCurrentValue(ActionTextProperty, Lunar.Desktop.Resources.Strings.Get("Common.Retry"));
+    }
+
+    /// <summary>Names the dismiss button, which shows only a symbol, in the chosen language.</summary>
+    public override void OnApplyTemplate()
+    {
+        base.OnApplyTemplate();
+        if (GetTemplateChild("PART_Dismiss") is IconButton dismiss)
+            dismiss.Label = Lunar.Desktop.Resources.Strings.Get("Common.DismissError");
     }
 
     /// <summary>The user-safe message; null or empty hides the control.</summary>

@@ -576,4 +576,14 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Tray.OpenHiddenTip" xml:space="preserve"><value>Island tetap tersembunyi selama layar di-duplicate. Gunakan Extend, atau matikan pengaturannya di Settings.</value></data>
   <data name="Settings.HideWhenDuplicated" xml:space="preserve"><value>Sembunyikan Lunar saat layar di-duplicate</value></data>
   <data name="Settings.HideWhenDuplicatedHint" xml:space="preserve"><value>Untuk proyektor atau layar kedua dalam mode Duplicate (Win+P). Windows menampilkan gambar yang sama di keduanya, jadi island juga hilang dari layar Anda sendiri. Dalam mode Extend, island tetap di layar yang Anda pilih.</value></data>
+  <data name="Media.Previous" xml:space="preserve"><value>Sebelumnya</value></data>
+  <data name="Media.Next" xml:space="preserve"><value>Berikutnya</value></data>
+  <data name="Media.ChooseAutomatically" xml:space="preserve"><value>Pilih pemutar secara otomatis</value></data>
+  <data name="Conv.RemoveFromList" xml:space="preserve"><value>Hapus dari daftar</value></data>
+  <data name="Common.DismissError" xml:space="preserve"><value>Tutup pesan kesalahan</value></data>
+  <data name="Island.Collapsed" xml:space="preserve"><value>Tertutup</value></data>
+  <data name="Island.Expanding" xml:space="preserve"><value>Sedang membuka</value></data>
+  <data name="Island.Expanded" xml:space="preserve"><value>Terbuka</value></data>
+  <data name="Island.Collapsing" xml:space="preserve"><value>Sedang menutup</value></data>
+  <data name="Island.Busy" xml:space="preserve"><value>Sibuk</value></data>
 </root>

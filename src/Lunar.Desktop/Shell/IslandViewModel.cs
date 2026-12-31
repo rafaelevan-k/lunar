@@ -3,6 +3,7 @@ using System.Windows.Input;
 using Lunar.Application.Shell.Models;
 using Lunar.Application.Shell.UseCases;
 using Lunar.Desktop.Composition;
+using Lunar.Desktop.Resources;
 using Lunar.Domain.Shared;
 
 namespace Lunar.Desktop.Shell;
@@ -99,14 +100,14 @@ public sealed class IslandViewModel : INotifyPropertyChanged
 
     public bool HasError => _errorMessage is not null;
 
-    /// <summary>Short plain-text status for assistive technology.</summary>
+    /// <summary>Short plain-text status for assistive technology, in the chosen language.</summary>
     public string StatusText => State switch
     {
-        IslandVisualState.Idle => "Collapsed",
-        IslandVisualState.Expanding => "Expanding",
-        IslandVisualState.Expanded => "Expanded",
-        IslandVisualState.Collapsing => "Collapsing",
-        _ => "Busy"
+        IslandVisualState.Idle => Strings.Get("Island.Collapsed"),
+        IslandVisualState.Expanding => Strings.Get("Island.Expanding"),
+        IslandVisualState.Expanded => Strings.Get("Island.Expanded"),
+        IslandVisualState.Collapsing => Strings.Get("Island.Collapsing"),
+        _ => Strings.Get("Island.Busy")
     };
 
     /// <summary>A click can always act: it expands an idle island and reverses a running animation.</summary>

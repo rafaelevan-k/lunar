@@ -451,6 +451,29 @@ public sealed class ControlsTests
         window.Close();
     });
 
+    // FE-47: both buttons follow the language chosen at start, also when the class was already loaded in English.
+    [Fact]
+    public void InlineErrorNamesItsButtonsInTheChosenLanguage() => RunOnSta(() =>
+    {
+        _ = new InlineError();
+        Lunar.Desktop.Resources.Strings.Use("id");
+        try
+        {
+            var error = new InlineError { Message = "Gagal.", DismissCommand = new CountingCommand(), ActionCommand = new CountingCommand() };
+            var window = Show(error);
+
+            var dismissButton = Part<IconButton>(error, "PART_Dismiss");
+            Assert.Equal("Tutup pesan kesalahan", AutomationProperties.GetName(dismissButton));
+            Assert.Equal("Tutup pesan kesalahan", dismissButton.ToolTip);
+            Assert.Equal("Coba lagi", Part<Button>(error, "PART_Action").Content);
+            window.Close();
+        }
+        finally
+        {
+            Lunar.Desktop.Resources.Strings.Use("en");
+        }
+    });
+
     [Fact]
     public void InlineErrorOffersADismissButtonAndAnOptionalActionThatRunTheirCommands() => RunOnSta(() =>
     {

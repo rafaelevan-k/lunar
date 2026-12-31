@@ -576,4 +576,14 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Tray.OpenHiddenTip" xml:space="preserve"><value>The island stays hidden while the screen is duplicated. Use Extend, or turn the setting off in Settings.</value></data>
   <data name="Settings.HideWhenDuplicated" xml:space="preserve"><value>Hide Lunar while the screen is duplicated</value></data>
   <data name="Settings.HideWhenDuplicatedHint" xml:space="preserve"><value>For a projector or second display in Duplicate mode (Win+P). Windows shows the same picture on both, so the island also disappears from your own screen. In Extend mode it stays on the display you chose.</value></data>
+  <data name="Media.Previous" xml:space="preserve"><value>Previous</value></data>
+  <data name="Media.Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Media.ChooseAutomatically" xml:space="preserve"><value>Choose the player automatically</value></data>
+  <data name="Conv.RemoveFromList" xml:space="preserve"><value>Remove from the list</value></data>
+  <data name="Common.DismissError" xml:space="preserve"><value>Dismiss error</value></data>
+  <data name="Island.Collapsed" xml:space="preserve"><value>Collapsed</value></data>
+  <data name="Island.Expanding" xml:space="preserve"><value>Expanding</value></data>
+  <data name="Island.Expanded" xml:space="preserve"><value>Expanded</value></data>
+  <data name="Island.Collapsing" xml:space="preserve"><value>Collapsing</value></data>
+  <data name="Island.Busy" xml:space="preserve"><value>Busy</value></data>
 </root>

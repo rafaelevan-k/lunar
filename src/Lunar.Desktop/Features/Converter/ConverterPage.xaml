@@ -168,7 +168,7 @@
                           </TextBlock.Text>
                         </TextBlock>
                       </StackPanel>
-                      <c:IconButton Grid.Column="1" Glyph="&#xE711;" Label="Remove from the list" Command="{Binding RemoveCommand}" Width="28" Height="28" VerticalAlignment="Top" />
+                      <c:IconButton Grid.Column="1" Glyph="&#xE711;" Label="{res:Text Conv.RemoveFromList}" Command="{Binding RemoveCommand}" Width="28" Height="28" VerticalAlignment="Top" />
                     </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>

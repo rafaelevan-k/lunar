@@ -533,6 +533,8 @@ public sealed class MediaPageTests
             var face = Named<Grid>(rig, "SessionFace");
             Assert.True(face.ActualHeight <= PageHeight - 4, $"The session face is {face.ActualHeight} high; the area is {PageHeight - 4}.");
             Assert.True(rig.Page.ActualWidth <= PageWidth + 0.5);
+            Assert.Equal(["Sebelumnya", "Berikutnya", "Pilih pemutar secara otomatis"], // FE-47
+                new[] { "PreviousButton", "NextButton", "AutomaticButton" }.Select(n => AutomationProperties.GetName(Named<Button>(rig, n))));
         }
         finally
         {

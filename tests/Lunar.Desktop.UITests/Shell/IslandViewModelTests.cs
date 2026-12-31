@@ -136,6 +136,26 @@ public sealed class IslandViewModelTests
         Assert.Equal("Collapsed", vm.StatusText);
     }
 
+    // FE-47: a screen reader hears the state in Lunar's language.
+    [Theory]
+    [InlineData(IslandVisualState.Idle, "Tertutup")]
+    [InlineData(IslandVisualState.Expanding, "Sedang membuka")]
+    [InlineData(IslandVisualState.Expanded, "Terbuka")]
+    [InlineData(IslandVisualState.Collapsing, "Sedang menutup")]
+    [InlineData(IslandVisualState.Busy, "Sibuk")]
+    public void TheStatusIsReadInIndonesianToo(IslandVisualState state, string expected)
+    {
+        try
+        {
+            Lunar.Desktop.Resources.Strings.Use("id");
+            Assert.Equal(expected, InState(state).StatusText);
+        }
+        finally
+        {
+            Lunar.Desktop.Resources.Strings.Use("en");
+        }
+    }
+
     [Fact]
     public void BusyFollowsTheJobWhileExpanded()
     {

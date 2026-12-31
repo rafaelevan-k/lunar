@@ -521,7 +521,7 @@
                            Foreground="{DynamicResource Lunar.Brush.OnAccent}" />
               </Border>
               <c:IconButton x:Name="PART_Dismiss" DockPanel.Dock="Right" Width="28" Height="28" Margin="8,0,0,0" VerticalAlignment="Top"
-                            Glyph="&#xE711;" Label="Dismiss error" Command="{TemplateBinding DismissCommand}"
+                            Glyph="&#xE711;" Command="{TemplateBinding DismissCommand}"
                             Visibility="{Binding DismissCommand, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static c:NullToVisibilityConverter.Instance}}" />
               <Button x:Name="PART_Action" DockPanel.Dock="Right" Style="{StaticResource Lunar.Style.ActionButton}" Margin="8,0,0,0"
                       VerticalAlignment="Top" Content="{TemplateBinding ActionText}" Command="{TemplateBinding ActionCommand}"
