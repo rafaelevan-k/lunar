@@ -37,7 +37,8 @@ public static class SettingsRules
                 PreferredMonitorId = Token(island.PreferredMonitorId, MaxIdLength),
                 TopOffsetDip = island.TopOffsetDip is >= MinTopOffsetDip and <= MaxTopOffsetDip
                     ? island.TopOffsetDip
-                    : DefaultTopOffsetDip
+                    : DefaultTopOffsetDip,
+                OpenShortcut = Shell.ShortcutRules.Parse(island.OpenShortcut) is null ? IslandSettings.DefaultOpenShortcut : island.OpenShortcut
             },
             Appearance = appearance with
             {
@@ -65,7 +66,7 @@ public static class SettingsRules
     private static TranslateSettings NormalizeTranslate(TranslateSettings translate) => translate with
     {
         Target = translate.Target is { } target && !Enum.IsDefined(target) ? null : translate.Target,
-        Shortcut = Lunar.Application.Translate.ShortcutRules.Parse(translate.Shortcut) is null ? TranslateSettings.DefaultShortcut : translate.Shortcut,
+        Shortcut = Shell.ShortcutRules.Parse(translate.Shortcut) is null ? TranslateSettings.DefaultShortcut : translate.Shortcut,
         Provider = TranslateSettings.AzureProvider,
         Region = Lunar.Application.Translate.TranslationKeyRules.ValidateRegion(translate.Region) is { IsSuccess: true } region ? region.Value : null
     };

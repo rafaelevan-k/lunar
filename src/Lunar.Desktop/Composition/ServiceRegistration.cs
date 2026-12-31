@@ -127,6 +127,9 @@ public static class ServiceRegistration
         services.AddSingleton<Lunar.Application.Abstractions.Translate.ITextTranslator>(sp => new Lunar.Infrastructure.Translate.AzureTextTranslator(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<Lunar.Application.Abstractions.Translate.ITranslationKeyStore>(sp => new Lunar.Windows.Security.DpapiTranslationKeyStore(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<IGlobalShortcut>(sp => new Lunar.Windows.Shell.WindowsGlobalShortcut(sp.GetRequiredService<IDiagnosticLog>()));
+        // ADR-0032: opening the island has a shortcut of its own, so changing one never touches the other.
+        services.AddSingleton(sp => new Lunar.Application.Shell.UseCases.OpenIslandShortcut(
+            new Lunar.Windows.Shell.WindowsGlobalShortcut(sp.GetRequiredService<IDiagnosticLog>()), sp.GetRequiredService<SettingsService>(), log: sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton(sp => new Lunar.Application.Translate.ScreenTranslationService(
             sp.GetRequiredService<Lunar.Application.Abstractions.Translate.IScreenCapture>(),
             sp.GetRequiredService<Lunar.Application.Abstractions.Translate.IScreenTextReader>(),

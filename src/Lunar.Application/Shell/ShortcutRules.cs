@@ -1,4 +1,4 @@
-namespace Lunar.Application.Translate;
+namespace Lunar.Application.Shell;
 
 /// <summary>Modifier keys of a global shortcut.</summary>
 [Flags]
@@ -32,7 +32,7 @@ public sealed record Shortcut(ShortcutModifiers Modifiers, string Key)
 }
 
 /// <summary>
-/// Reads a shortcut written as "Ctrl+Alt+T" (ADR-0028 §1). The key is a letter, a digit, F1–F12 or Space; at least Ctrl, Alt or Win must be held, so
+/// Reads a shortcut written as "Ctrl+Alt+T" (ADR-0028 §1; also used to open the island, ADR-0032). The key is a letter, a digit, F1–F12 or Space; at least Ctrl, Alt or Win must be held, so
 /// the shortcut never steals ordinary typing. Shift alone is not enough.
 /// </summary>
 public static class ShortcutRules

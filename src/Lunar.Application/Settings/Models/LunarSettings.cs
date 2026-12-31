@@ -19,6 +19,8 @@ public enum IslandStyle
 
 public sealed record IslandSettings
 {
+    public const string DefaultOpenShortcut = "Ctrl+Alt+L";
+
     /// <summary>Display device name (<c>DisplayInfo.Id</c>); null means the primary display.</summary>
     public string? PreferredMonitorId { get; init; }
 
@@ -26,6 +28,12 @@ public sealed record IslandSettings
 
     /// <summary>Hide the island while an app fills the display it is on, such as a film or a slide show (ADR-0031). On by default.</summary>
     public bool HideInFullscreen { get; init; } = true;
+
+    /// <summary>A global shortcut opens and closes the island (ADR-0032). On by default.</summary>
+    public bool OpenShortcutEnabled { get; init; } = true;
+
+    /// <summary>That shortcut, such as "Ctrl+Alt+L".</summary>
+    public string OpenShortcut { get; init; } = DefaultOpenShortcut;
 }
 
 public sealed record AppearanceSettings

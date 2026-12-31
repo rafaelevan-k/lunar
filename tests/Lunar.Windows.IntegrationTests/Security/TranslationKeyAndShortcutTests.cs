@@ -1,4 +1,4 @@
-using Lunar.Application.Translate;
+using Lunar.Application.Shell;
 using Lunar.Windows.Security;
 using Lunar.Windows.Shell;
 using Xunit;
@@ -65,6 +65,34 @@ public sealed class TranslationKeyAndShortcutTests : IDisposable
         first.Unregister();
         Assert.Null(first.Current);
         Assert.True((await second.RegisterAsync(shortcut, Ct)).IsSuccess); // free again once released
+    }
+
+    // BE-55, ADR-0032: translation and opening the island each have their own shortcut.
+    [Fact]
+    public async Task TwoShortcutsWorkSideBySideAndChangingOneLeavesTheOther()
+    {
+        using var translate = new WindowsGlobalShortcut();
+        using var open = new WindowsGlobalShortcut();
+        var a = ShortcutRules.Parse("Ctrl+Alt+Shift+F9")!;
+        var b = ShortcutRules.Parse("Ctrl+Alt+Shift+F10")!;
+        var c = ShortcutRules.Parse("Ctrl+Alt+Shift+F8")!;
+        foreach (var (holder, keys) in new[] { (translate, a), (open, b) })
+        {
+            var registered = await holder.RegisterAsync(keys, Ct);
+            if (registered.IsFailure && registered.Error!.Code == Lunar.Domain.Shared.ErrorCode.AccessDenied)
+                Assert.Skip("Another app on this PC holds " + keys + ".");
+            Assert.True(registered.IsSuccess);
+        }
+
+        Assert.True((await open.RegisterAsync(c, Ct)).IsSuccess);
+        Assert.Equal((a, c), (translate.Current, open.Current));
+        using var probe = new WindowsGlobalShortcut();
+        Assert.True((await probe.RegisterAsync(b, Ct)).IsSuccess); // the old keys are free
+        Assert.Equal(Lunar.Domain.Shared.ErrorCode.AccessDenied, (await probe.RegisterAsync(a, Ct)).Error!.Code); // translation still holds its own
+
+        open.Dispose();
+        Assert.Equal(Lunar.Domain.Shared.ErrorCode.AccessDenied, (await probe.RegisterAsync(a, Ct)).Error!.Code);
+        Assert.True((await probe.RegisterAsync(c, Ct)).IsSuccess);
     }
 
     [Theory]

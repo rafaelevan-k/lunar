@@ -689,4 +689,28 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
         Assert.True(wrong.Value.Settings.Island.HideInFullscreen);
         Assert.Equal(SettingsRecovery.ValuesReset, wrong.Value.Recovery);
     }
+    // Sprint 12 (ADR-0032): the shortcut that opens the island.
+    [Fact]
+    public async Task TheOpenShortcutFieldsAreAdditiveAndDamagedKeysBecomeTheDefault()
+    {
+        WriteRaw(MainPath, """{ "schemaVersion": 1, "island": { "topOffsetDip": 12 } }""");
+        var withoutKeys = await Create().LoadAsync(Token);
+        Assert.True(withoutKeys.Value.Settings.Island.OpenShortcutEnabled);
+        Assert.Equal("Ctrl+Alt+L", withoutKeys.Value.Settings.Island.OpenShortcut);
+        Assert.Equal(SettingsRecovery.None, withoutKeys.Value.Recovery);
+
+        var chosen = Custom() with { Island = Custom().Island with { OpenShortcutEnabled = false, OpenShortcut = "Ctrl+Shift+F8" } };
+        var repository = Create();
+        Assert.True((await repository.SaveAsync(chosen, Token)).IsSuccess);
+        Assert.Equal(chosen, (await repository.LoadAsync(Token)).Value.Settings);
+
+        foreach (var damaged in new[] { "\"L\"", "\"Shift+L\"", "\"\"", "7" })
+        {
+            WriteRaw(MainPath, $$"""{ "schemaVersion": 1, "island": { "openShortcut": {{damaged}}, "openShortcutEnabled": "yes" } }""");
+            var wrong = await Create().LoadAsync(Token);
+            Assert.Equal("Ctrl+Alt+L", wrong.Value.Settings.Island.OpenShortcut);
+            Assert.True(wrong.Value.Settings.Island.OpenShortcutEnabled);
+            Assert.Equal(SettingsRecovery.ValuesReset, wrong.Value.Recovery);
+        }
+    }
 }

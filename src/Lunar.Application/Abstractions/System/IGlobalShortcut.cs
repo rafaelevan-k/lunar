@@ -1,10 +1,11 @@
-using Lunar.Application.Translate;
+using Lunar.Application.Shell;
 using Lunar.Domain.Shared;
 
 namespace Lunar.Application.Abstractions.System;
 
 /// <summary>
-/// One system-wide keyboard shortcut (ADR-0028 §1: screen translation). Registering replaces the previous shortcut. A shortcut another app already
+/// One system-wide keyboard shortcut (ADR-0028 §1: screen translation; ADR-0032: opening the island). Each instance holds one
+/// shortcut and knows nothing of the others. Registering replaces the previous shortcut of this instance. A shortcut another app already
 /// holds fails with <see cref="ErrorCode.AccessDenied"/>, so Settings can say so and let the user pick another.
 /// </summary>
 public interface IGlobalShortcut : IDisposable

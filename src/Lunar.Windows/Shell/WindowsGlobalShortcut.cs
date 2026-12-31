@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using Lunar.Application.Abstractions.Diagnostics;
 using Lunar.Application.Abstractions.System;
-using Lunar.Application.Translate;
+using Lunar.Application.Shell;
 using Lunar.Domain.Shared;
 
 namespace Lunar.Windows.Shell;

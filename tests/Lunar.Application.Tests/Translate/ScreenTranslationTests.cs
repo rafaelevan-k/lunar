@@ -3,6 +3,7 @@ using Lunar.Application.Abstractions.Settings;
 using Lunar.Application.Abstractions.Translate;
 using Lunar.Application.Settings;
 using Lunar.Application.Settings.Models;
+using Lunar.Application.Shell;
 using Lunar.Application.Shell.Models;
 using Lunar.Application.Translate;
 using Lunar.Domain.Shared;

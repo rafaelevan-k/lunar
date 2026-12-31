@@ -4,6 +4,7 @@ using Lunar.Application.Abstractions.Diagnostics;
 using Lunar.Application.Abstractions.System;
 using Lunar.Application.Abstractions.Translate;
 using Lunar.Application.Settings;
+using Lunar.Application.Shell;
 using Lunar.Application.Translate;
 using Lunar.Desktop.Resources;
 using Lunar.Desktop.Shell;
