@@ -20,6 +20,8 @@ internal sealed class TrayController : IDisposable
     private readonly Icon _iconImage;
     private readonly Forms.ContextMenuStrip _menu;
     private readonly Forms.NotifyIcon _icon;
+    private bool _duplicated;
+    private bool _fullscreen;
 
     /// <param name="visible">False only in tests, so no icon appears in the user's notification area.</param>
     /// <param name="openSettings">Opens the Settings window; when null the item stays disabled and says so.</param>
@@ -91,11 +93,24 @@ internal sealed class TrayController : IDisposable
     /// </summary>
     internal void SetHiddenForDuplicate(bool hidden)
     {
+        _duplicated = hidden;
+        ShowHidden();
+    }
+
+    /// <summary>The island is hidden because an app is full screen (ADR-0031): the hover text says so. Open still brings it up.</summary>
+    internal void SetHiddenForFullscreen(bool hidden)
+    {
+        _fullscreen = hidden;
+        ShowHidden();
+    }
+
+    private void ShowHidden()
+    {
         if (IsDisposed)
             return;
-        var text = hidden ? Strings.Get("Tray.HiddenWhileDuplicated") : "Lunar";
+        var text = _duplicated ? Strings.Get("Tray.HiddenWhileDuplicated") : _fullscreen ? Strings.Get("Tray.HiddenInFullscreen") : "Lunar";
         _icon.Text = text.Length <= 127 ? text : text[..127]; // Windows' limit for the hover text
-        OpenItem.ToolTipText = hidden ? Strings.Get("Tray.OpenHiddenTip") : null;
+        OpenItem.ToolTipText = _duplicated ? Strings.Get("Tray.OpenHiddenTip") : null;
     }
 
     public void Dispose()

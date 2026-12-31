@@ -160,6 +160,20 @@
                     automation:AutomationProperties.Name="{res:Text Settings.AutoCollapse}"
                     automation:AutomationProperties.HelpText="{res:Text Settings.AutoCollapseHint}" />
           </Grid>
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="{res:Text Settings.HideInFullscreen}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
+              <TextBlock Text="{res:Text Settings.HideInFullscreenHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button x:Name="HideInFullscreenSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center"
+                    c:SwitchState.IsOn="{Binding HideInFullscreen}" Command="{Binding ToggleHideInFullscreenCommand}"
+                    automation:AutomationProperties.Name="{res:Text Settings.HideInFullscreen}"
+                    automation:AutomationProperties.HelpText="{res:Text Settings.HideInFullscreenHint}" />
+          </Grid>
         </StackPanel>
       </Border>
 

@@ -195,6 +195,7 @@ public static class ServiceRegistration
         // ADR-0029: is Windows duplicating the screen (a projector in Duplicate mode); the island hides itself while it is.
         services.AddSingleton<IDisplayDuplication>(sp => new Lunar.Windows.Display.WindowsDisplayDuplication(sp.GetRequiredService<IDiagnosticLog>()));
         // ADR-0030: clicks elsewhere close the open island. Nothing listens until the island is open.
+        services.AddSingleton<IFullscreenMonitor>(sp => new Lunar.Windows.Display.WindowsFullscreenMonitor(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<IPointerClickWatcher>(sp => new Lunar.Windows.Shell.WindowsPointerClickWatcher(sp.GetRequiredService<IDiagnosticLog>()));
         // Display brightness (ADR-0021, BE-37): built-in panels through WMI, external monitors through DDC/CI. Idle until a screen asks.
         services.AddSingleton<IBrightnessService>(sp => new WindowsBrightnessService(sp.GetRequiredService<IDiagnosticLog>()));

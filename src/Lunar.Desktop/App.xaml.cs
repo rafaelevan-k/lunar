@@ -88,6 +88,8 @@ public partial class App : System.Windows.Application
     private StartupSwitch? _startupSwitch;
     private CaptureExclusionGuard? _capture;
     private DuplicateDisplayHider? _duplicates;
+    private IslandVisibility? _visibility;
+    private FullscreenHider? _fullscreen;
 
     // async void is limited to this framework override and every path is guarded.
     protected override async void OnStartup(StartupEventArgs e)
@@ -364,16 +366,29 @@ public partial class App : System.Windows.Application
         SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
         _position.Start(); // placed before it is shown; a listener failure is logged inside and the window stays placed
         // ADR-0029: decided before the first show, so a duplicated projector never sees the island, not even for a moment.
+        _visibility = new IslandVisibility(new IslandWindowVisibility(_window, viewModel)); // the one owner of the reasons to hide (ADR-0031)
+        _visibility.Follow(viewModel);
         _duplicates = new DuplicateDisplayHider(
             _services.GetRequiredService<IDisplayDuplication>(),
             _services.GetRequiredService<IWindowEnvironment>(),
             _settingsService,
-            new IslandWindowVisibility(_window, viewModel),
+            _visibility.For(HideReason.Duplicated),
             toUi,
             _log);
         _duplicates.Start();
-        if (!_duplicates.IsHidden)
-            _window.Show();
+        _visibility.Set(HideReason.Duplicated, _duplicates.IsHidden);
+        // ADR-0031: and a film or a slide show that already fills the display is not covered either.
+        _fullscreen = new FullscreenHider(
+            _services.GetRequiredService<IFullscreenMonitor>(),
+            _services.GetRequiredService<IWindowEnvironment>(),
+            _settingsService,
+            () => _position?.CurrentDisplayId,
+            _visibility,
+            new DispatcherOneShotTimer(),
+            toUi,
+            _log);
+        _fullscreen.Start();
+        _visibility.Start();
 
         // The clock starts and stops with the island.
         _clockLifetime = new ClockLifetime(viewModel, _system);
@@ -382,7 +397,7 @@ public partial class App : System.Windows.Application
         _usageLifetime = new UsageLifetime(viewModel, _usage);
         _notesLifetime = new NotesLifetime(viewModel, _notes); // the open note is saved when the island collapses
         // A limit that resets gets a small pop-up at the bottom right; Escape in the island closes it (it never takes focus itself).
-        // No pop-up of our own during a focus session (ADR-0023), nor while the screen is duplicated (ADR-0029).
+        // No pop-up of our own during a focus session (ADR-0023), nor while the screen is duplicated or an app is full screen (ADR-0029, ADR-0031).
         _pomodoro = _services.GetRequiredService<Lunar.Application.Focus.PomodoroService>();
         _resetToasts = new UsageResetNotifier(
             _services.GetRequiredService<UsageMonitor>(),
@@ -390,7 +405,7 @@ public partial class App : System.Windows.Application
             new DispatcherOneShotTimer(),
             new DispatcherOneShotTimer(),
             toUi,
-            () => _pomodoro?.IsSessionActive == true || _duplicates?.IsHidden == true);
+            () => _pomodoro?.IsSessionActive == true || _visibility?.HasReason == true);
         _window.PreviewKeyDown += OnIslandPreviewKeyDown;
         // What keeps the island open comes from several places; each reports for itself (ADR-0030).
         var guards = new Lunar.Application.Shell.IslandGuardSet(viewModel.SetGuards);
@@ -404,7 +419,7 @@ public partial class App : System.Windows.Application
         _updatePrompt = new Lunar.Desktop.Features.Updates.UpdatePromptViewModel(
             _services.GetRequiredService<Lunar.Application.Updates.UpdateService>(),
             toUi,
-            () => _activity?.Current is IslandActivity.Recording or IslandActivity.FocusCountdown || _duplicates?.IsHidden == true,
+            () => _activity?.Current is IslandActivity.Recording or IslandActivity.FocusCountdown || _visibility?.HasReason == true,
             () => Shutdown(0),
             _log);
         _activity.Changed += (_, _) => _updatePrompt?.Refresh();
@@ -450,14 +465,14 @@ public partial class App : System.Windows.Application
         _settingsApplier.Apply(settings);
         _tray = new TrayController(OpenIsland, Shutdown, openSettings: _settingsWindow.Show, startup: _startupSwitch,
             translate: () => _ = _translate?.TriggerAsync());
-        // ADR-0029: while the screen is duplicated the island stays hidden; Lunar's own pop-ups wait, and the tray says why.
-        _tray.SetHiddenForDuplicate(_duplicates.IsHidden);
-        _duplicates.Changed += () =>
+        // ADR-0029, ADR-0031: while there is a reason to hide, Lunar's own pop-ups wait and the tray says why.
+        ShowHiddenReason();
+        _visibility.Changed += () =>
         {
-            if (_duplicates?.IsHidden == true)
+            if (_visibility?.HasReason == true)
                 _resetToasts?.Dismiss();
             _updatePrompt?.Refresh();
-            _tray?.SetHiddenForDuplicate(_duplicates?.IsHidden == true);
+            ShowHiddenReason();
         };
         _ = _translate.StartAsync(); // registers the shortcut; a shortcut another app holds is said in Settings
         _instance.ActivationRequested += OnActivationRequested;
@@ -561,12 +576,21 @@ public partial class App : System.Windows.Application
         Dispatcher.BeginInvoke(OpenIsland);
     }
 
-    // The tray and a second launch open the island, except while it is hidden because the screen is duplicated (ADR-0029: the setting is the
-    // way to see it there). UI thread only.
+    private void ShowHiddenReason()
+    {
+        _tray?.SetHiddenForDuplicate(_visibility?.Has(HideReason.Duplicated) == true);
+        _tray?.SetHiddenForFullscreen(_visibility?.Has(HideReason.Fullscreen) == true);
+    }
+
+    // The tray and a second launch open the island, also over a full-screen app (ADR-0031 §7), but not while the screen is duplicated
+    // (ADR-0029: the setting is the way to see it there). UI thread only.
     private void OpenIsland()
     {
-        if (_duplicates?.IsHidden != true)
-            _window?.OpenForKeyboard();
+        if (_visibility?.OpenForUser() != true || _window is null || _islandViewModel is null)
+            return;
+        _window.OpenForKeyboard();
+        if (!_islandViewModel.IsExpanded && _islandViewModel.State != IslandVisualState.Expanding)
+            _islandViewModel.Toggle();
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -615,6 +639,8 @@ public partial class App : System.Windows.Application
         _startupSwitch = null;
         _duplicates?.Dispose();
         _duplicates = null;
+        _fullscreen?.Dispose();
+        _fullscreen = null;
         _outsideClicks?.Dispose(); // nothing listens for clicks from here on
         _outsideClicks = null;
         _recordsGuards?.Dispose();

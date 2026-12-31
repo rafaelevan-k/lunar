@@ -588,4 +588,7 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Island.Busy" xml:space="preserve"><value>Busy</value></data>
   <data name="Settings.AutoCollapse" xml:space="preserve"><value>Close the island when I click somewhere else</value></data>
   <data name="Settings.AutoCollapseHint" xml:space="preserve"><value>For clicks in other apps, on the desktop or on the taskbar. The island stays open while you drag a file, choose a folder or answer a question. Turn this off to keep it open while you work elsewhere.</value></data>
+  <data name="Tray.HiddenInFullscreen" xml:space="preserve"><value>Lunar is hidden while an app is full screen</value></data>
+  <data name="Settings.HideInFullscreen" xml:space="preserve"><value>Hide the island in full-screen apps</value></data>
+  <data name="Settings.HideInFullscreenHint" xml:space="preserve"><value>For films, games and slide shows on the display the island is on. A recording or a Pomodoro goes on meanwhile. Open in the tray menu still brings the island up.</value></data>
 </root>

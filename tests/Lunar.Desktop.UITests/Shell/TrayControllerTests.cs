@@ -61,6 +61,17 @@ public sealed class TrayControllerTests
 
         Assert.Equal("Lunar", tray.IconText);
         Assert.Null(tray.OpenItem.ToolTipText);
+
+        // ADR-0031: a full-screen app is said too, and Open still works there; duplication is the stronger reason.
+        tray.SetHiddenForFullscreen(true);
+        Assert.Equal("Lunar is hidden while an app is full screen", tray.IconText);
+        Assert.Null(tray.OpenItem.ToolTipText);
+        tray.SetHiddenForDuplicate(true);
+        Assert.Equal("Lunar is hidden while the screen is duplicated", tray.IconText);
+        tray.SetHiddenForDuplicate(false);
+        Assert.Equal("Lunar is hidden while an app is full screen", tray.IconText);
+        tray.SetHiddenForFullscreen(false);
+        Assert.Equal("Lunar", tray.IconText);
     });
 
     [Fact]
