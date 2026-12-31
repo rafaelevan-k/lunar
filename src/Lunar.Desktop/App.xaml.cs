@@ -71,6 +71,8 @@ public partial class App : System.Windows.Application
     private Lunar.Desktop.Features.MediaControls.MediaPillViewModel? _mediaPill;
     private Lunar.Desktop.Features.Translate.TranslationSettingsViewModel? _translationSettings;
     private Lunar.Desktop.Features.Translate.TranslateCoordinator? _translate;
+    private OpenShortcutViewModel? _openShortcutSettings;
+    private IslandOpener? _opener;
     private Lunar.Application.Focus.PomodoroService? _pomodoro;
     private Lunar.Desktop.Features.Pomodoro.PomodoroPageViewModel? _pomodoroPage;
     private Lunar.Application.Recording.RecordingService? _recording;
@@ -285,16 +287,16 @@ public partial class App : System.Windows.Application
             toUi,
             _log);
         var pages = IslandShellView.CreatePlaceholderPages(navigation.Titles).ToList();
-        pages[0] = new SystemPage { DataContext = _system };
-        pages[1] = new MediaPage { DataContext = _media };
+        pages[(int)IslandPage.System] = new SystemPage { DataContext = _system };
+        pages[(int)IslandPage.Media] = new MediaPage { DataContext = _media };
         _pomodoroPage = new Lunar.Desktop.Features.Pomodoro.PomodoroPageViewModel(
             _services.GetRequiredService<Lunar.Application.Focus.PomodoroService>(),
             _services.GetRequiredService<ISystemSettingsLauncher>(),
             toUi,
             TimeProvider.System,
             _log);
-        pages[2] = new Lunar.Desktop.Features.Pomodoro.PomodoroPage { DataContext = _pomodoroPage };
-        pages[3] = new ConverterPage { DataContext = _converter };
+        pages[(int)IslandPage.Pomodoro] = new Lunar.Desktop.Features.Pomodoro.PomodoroPage { DataContext = _pomodoroPage };
+        pages[(int)IslandPage.Converter] = new ConverterPage { DataContext = _converter };
         _usage = new UsagePageViewModel(
             _services.GetRequiredService<UsageMonitor>(),
             _settingsService,
@@ -315,20 +317,22 @@ public partial class App : System.Windows.Application
             toUi,
             TimeProvider.System,
             _log);
-        pages[4] = new NotesHostPage { DataContext = new NotesHostViewModel(_notes, _records, _lifetime.Token) };
-        pages[5] = new UsagePage { DataContext = _usage };
+        var notesHost = new NotesHostViewModel(_notes, _records, _lifetime.Token);
+        pages[(int)IslandPage.Notes] = new NotesHostPage { DataContext = notesHost };
+        pages[(int)IslandPage.Usage] = new UsagePage { DataContext = _usage };
         var swiper = new SwiperView();
         swiper.Initialize(navigation, pages, motionOff);
         _shell = new IslandShellView(eyesView, swiper, viewModel, motionOff);
         // A finished conversion makes the eyes smile and, while the island is open, throws a little confetti.
         _converterQueue.JobSucceeded += (_, _) => _shell?.Celebrate();
+        var activityPages = new ActivityPages(viewModel, navigation, notesHost); // a click on the pill opens the page of what it shows (ADR-0032 §6)
         _activity = new IslandActivityController(
             viewModel,
             _shell,
             _records,
-            new Lunar.Desktop.Features.Recorder.RecordingPillView { DataContext = _records, ExpandCommand = viewModel.ToggleCommand },
+            new Lunar.Desktop.Features.Recorder.RecordingPillView { DataContext = _records, ExpandCommand = activityPages.CommandFor(IslandActivity.Recording) },
             _pomodoroPage,
-            new Lunar.Desktop.Features.Pomodoro.FocusPillView { DataContext = _pomodoroPage, ExpandCommand = viewModel.ToggleCommand },
+            new Lunar.Desktop.Features.Pomodoro.FocusPillView { DataContext = _pomodoroPage, ExpandCommand = activityPages.CommandFor(IslandActivity.FocusCountdown) },
             _mediaPill = new Lunar.Desktop.Features.MediaControls.MediaPillViewModel(
                 _media,
                 _services.GetRequiredService<Lunar.Application.Abstractions.Audio.IPlaybackLevelSource>(),
@@ -339,13 +343,7 @@ public partial class App : System.Windows.Application
             new Lunar.Desktop.Features.MediaControls.MediaPillView
             {
                 DataContext = _mediaPill,
-                ExpandCommand = new RelayCommand(() =>
-                {
-                    // ADR-0026 §7: the media pill opens the island on the Media page.
-                    navigation.GoTo(1);
-                    if (!viewModel.IsExpanded && viewModel.ToggleCommand.CanExecute(null))
-                        viewModel.ToggleCommand.Execute(null);
-                })
+                ExpandCommand = activityPages.CommandFor(IslandActivity.MediaPlaying)
             });
         _activity.AttachTranslation(_translate, new Lunar.Desktop.Features.Translate.TranslatingPillView(_translate.CancelCommand));
         _window = new IslandWindow { DataContext = viewModel, ViewContent = _shell };
@@ -368,6 +366,7 @@ public partial class App : System.Windows.Application
         // ADR-0029: decided before the first show, so a duplicated projector never sees the island, not even for a moment.
         _visibility = new IslandVisibility(new IslandWindowVisibility(_window, viewModel)); // the one owner of the reasons to hide (ADR-0031)
         _visibility.Follow(viewModel);
+        _opener = new IslandOpener(viewModel, _visibility, new IslandWindowKeyboard(_window, _shell), _services.GetRequiredService<IForegroundReturn>());
         _duplicates = new DuplicateDisplayHider(
             _services.GetRequiredService<IDisplayDuplication>(),
             _services.GetRequiredService<IWindowEnvironment>(),
@@ -429,6 +428,9 @@ public partial class App : System.Windows.Application
         // Settings: its own window from the tray, and every saved change takes effect at once (ADR-0016). The same Apply runs now for the saved values.
         // One Start with Windows switch shared by the Settings window and the tray, so both always show the same state (FE-26, BE-29).
         _startupSwitch = new StartupSwitch(_services.GetRequiredService<IStartupRegistration>(), _log);
+        var openShortcut = _services.GetRequiredService<Lunar.Application.Shell.UseCases.OpenIslandShortcut>();
+        openShortcut.Pressed += () => toUi(() => _opener?.Toggle());
+        _openShortcutSettings = new OpenShortcutViewModel(_settingsService, openShortcut, toUi, _log);
         _settingsWindow = new SettingsWindowLauncher(
             _settingsService,
             _services.GetRequiredService<IWindowEnvironment>(),
@@ -439,7 +441,8 @@ public partial class App : System.Windows.Application
             startup: _startupSwitch,
             capture: _capture,
             updates: _updatePrompt,
-            translation: _translationSettings);
+            translation: _translationSettings,
+            openShortcut: _openShortcutSettings);
         _settingsApplier = new SettingsApplier(
             _settingsService,
             toUi,
@@ -475,6 +478,7 @@ public partial class App : System.Windows.Application
             ShowHiddenReason();
         };
         _ = _translate.StartAsync(); // registers the shortcut; a shortcut another app holds is said in Settings
+        _ = openShortcut.StartAsync(_lifetime.Token); // the same for the one that opens the island (ADR-0032)
         _instance.ActivationRequested += OnActivationRequested;
         _log.Write(new DiagnosticEvent(DiagnosticLevel.Information, "app.start.primary", "App", "Start"));
 
@@ -582,16 +586,8 @@ public partial class App : System.Windows.Application
         _tray?.SetHiddenForFullscreen(_visibility?.Has(HideReason.Fullscreen) == true);
     }
 
-    // The tray and a second launch open the island, also over a full-screen app (ADR-0031 §7), but not while the screen is duplicated
-    // (ADR-0029: the setting is the way to see it there). UI thread only.
-    private void OpenIsland()
-    {
-        if (_visibility?.OpenForUser() != true || _window is null || _islandViewModel is null)
-            return;
-        _window.OpenForKeyboard();
-        if (!_islandViewModel.IsExpanded && _islandViewModel.State != IslandVisualState.Expanding)
-            _islandViewModel.Toggle();
-    }
+    // The tray and a second launch (ADR-0031 §7). UI thread only.
+    private void OpenIsland() => _opener?.Open();
 
     protected override void OnExit(ExitEventArgs e)
     {
@@ -672,6 +668,8 @@ public partial class App : System.Windows.Application
         _mediaPill?.Dispose();
         _translate?.Dispose();
         _translationSettings?.Dispose();
+        _openShortcutSettings?.Dispose();
+        _opener?.Dispose();
         _activity = null;
         _records?.Dispose();
         _records = null;

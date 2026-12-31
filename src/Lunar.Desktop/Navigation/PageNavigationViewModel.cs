@@ -11,7 +11,7 @@ namespace Lunar.Desktop.Navigation;
 /// </summary>
 public sealed class PageNavigationViewModel : INotifyPropertyChanged
 {
-    public const int PageCount = 6;
+    public static readonly int PageCount = Enum.GetValues<IslandPage>().Length;
 
     private readonly string[] _titles;
     private int _selectedIndex;
@@ -34,6 +34,8 @@ public sealed class PageNavigationViewModel : INotifyPropertyChanged
 
     public int SelectedIndex => _selectedIndex;
 
+    public IslandPage SelectedPage => (IslandPage)_selectedIndex;
+
     public string SelectedTitle => _titles[_selectedIndex];
 
     public bool CanGoNext => _selectedIndex < PageCount - 1;
@@ -44,7 +46,13 @@ public sealed class PageNavigationViewModel : INotifyPropertyChanged
 
     public ICommand PreviousCommand { get; }
 
-    /// <summary>Selects a page. False (and no change) when the index is out of range or already selected.</summary>
+    /// <summary>Selects a page by name. False (and no change) when it is already selected.</summary>
+    public bool GoTo(IslandPage page) => GoTo((int)page);
+
+    /// <summary>
+    /// Selects a page by its place, for the dots, the tabs and swiping; other code asks by name. False (and no change) when the index is out of
+    /// range or already selected.
+    /// </summary>
     public bool GoTo(int index)
     {
         if (index < 0 || index >= PageCount || index == _selectedIndex)

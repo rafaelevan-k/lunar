@@ -132,13 +132,21 @@ public sealed class SettingsWindowTests
 
         public SettingsWindow Window { get; private set; } = null!;
 
+        public Lunar.Application.Shell.UseCases.OpenIslandShortcut? Shortcut { get; private set; }
+
         public Rig(Action<Repository>? configure = null, string palette = "Colors.Dark.xaml", double width = 480, double height = 680,
-            StartupSwitch? startup = null, Lunar.Desktop.Shell.CaptureExclusionGuard? capture = null)
+            StartupSwitch? startup = null, Lunar.Desktop.Shell.CaptureExclusionGuard? capture = null, bool openShortcut = false)
         {
             configure?.Invoke(Repository);
             Service = new SettingsService(Repository);
             Service.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
-            Model = new SettingsViewModel(Service, new Environment(), new Folders(), work => work(), false, null, startup, capture);
+            Model = new SettingsViewModel(Service, new Environment(), new Folders(), work => work(), false, null, startup, capture)
+            {
+                OpenShortcut = openShortcut
+                    ? new OpenShortcutViewModel(Service, Shortcut = new Lunar.Application.Shell.UseCases.OpenIslandShortcut(new ScreenTranslationUiTests.FakeShortcut(), Service), work => work())
+                    : null
+            };
+            Shortcut?.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
             Window = new SettingsWindow { DataContext = Model };
             Window.Resources.MergedDictionaries.Add(Load("Themes", palette));
             Window.Resources.MergedDictionaries.Add(Load("Themes", "Typography.xaml"));
@@ -163,6 +171,8 @@ public sealed class SettingsWindowTests
         public void Dispose()
         {
             Window.Close();
+            Model.OpenShortcut?.Dispose();
+            Shortcut?.Dispose();
             Model.Dispose();
             Service.Dispose();
         }
@@ -203,11 +213,12 @@ public sealed class SettingsWindowTests
     {
         using var rig = new Rig();
 
-        // ADR-0028 is the one reviewed exception: the Translation card needs the user's key region and a shortcut, typed. Everything else stays a choice.
+        // Two reviewed exceptions: the Translation card needs the user's key region and a shortcut (ADR-0028), and so does opening the island (ADR-0032 §3).
+        // Everything else stays a choice.
         var translationCard = rig.Named<Border>("TranslationCard");
-        Assert.Equal(["TranslationRegion", "TranslationShortcut", "TranslationSignUp"],
+        Assert.Equal(["OpenShortcutBox", "TranslationRegion", "TranslationShortcut", "TranslationSignUp"],
             Descendants<TextBox>(rig.Window).Select(t => t.Name).Order(StringComparer.Ordinal));
-        Assert.All(Descendants<TextBox>(rig.Window), t => Assert.Contains(t, Descendants<TextBox>(translationCard)));
+        Assert.All(Descendants<TextBox>(rig.Window).Where(t => t.Name != "OpenShortcutBox"), t => Assert.Contains(t, Descendants<TextBox>(translationCard)));
         Assert.Equal(["TranslationKeyBox"], Descendants<PasswordBox>(rig.Window).Select(p => p.Name)); // the key, masked, cleared after saving
         Assert.Empty(Descendants<ComboBox>(rig.Window));
     });
@@ -909,5 +920,46 @@ public sealed class SettingsWindowTests
             using var file = File.Create(System.IO.Path.Combine(dir, "6-settings-soft.png"));
             encoder.Save(file);
         }
+    });
+
+    // FE-45, ADR-0032 §3.
+    [Fact]
+    public void TheRowOfTheOpenShortcutShowsItsKeysAndThatTheyWork() => RunOnSta(() =>
+    {
+        using (var without = new Rig())
+            Assert.False(Shown(without.Named<StackPanel>("OpenShortcutRow")));
+
+        using var rig = new Rig(openShortcut: true);
+        Pump();
+        var box = rig.Named<TextBox>("OpenShortcutBox");
+        Assert.True(Shown(rig.Named<StackPanel>("OpenShortcutRow")));
+        Assert.Equal("Ctrl+Alt+L", box.Text);
+        Assert.Equal("Shortcut that opens the island", NameOf(box));
+        Assert.Contains("opens and closes the island", rig.Named<TextBlock>("OpenShortcutMessage").Text, StringComparison.Ordinal);
+        Assert.True(rig.Named<Button>("OpenShortcutApply").IsEnabled);
+
+        var dir = System.Environment.GetEnvironmentVariable("LUNAR_RENDER_DIR");
+        if (!string.IsNullOrEmpty(dir))
+        {
+            var row = rig.Named<StackPanel>("OpenShortcutRow");
+            var visual = new DrawingVisual();
+            using (var draw = visual.RenderOpen())
+            {
+                draw.DrawRectangle(rig.Window.Background, null, new Rect(0, 0, row.ActualWidth, row.ActualHeight));
+                draw.DrawRectangle(new VisualBrush(row), null, new Rect(0, 0, row.ActualWidth, row.ActualHeight));
+            }
+
+            var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)row.ActualWidth * 2, (int)row.ActualHeight * 2, 192, 192, PixelFormats.Pbgra32);
+            bmp.Render(visual);
+            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+            using var file = File.Create(System.IO.Path.Combine(dir, "settings-open-shortcut.png"));
+            encoder.Save(file);
+        }
+
+        rig.Service.UpdateAsync(s => s with { Island = s.Island with { OpenShortcutEnabled = false } }, CancellationToken.None).GetAwaiter().GetResult();
+        Pump();
+        Assert.False(box.IsEnabled);
+        Assert.False(rig.Named<Button>("OpenShortcutApply").IsEnabled);
     });
 }

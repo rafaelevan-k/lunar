@@ -23,6 +23,7 @@ internal sealed class SettingsWindowLauncher : IDisposable
     private readonly CaptureExclusionGuard? _capture;
     private readonly Lunar.Desktop.Features.Updates.UpdatePromptViewModel? _updates;
     private readonly Lunar.Desktop.Features.Translate.TranslationSettingsViewModel? _translation;
+    private readonly OpenShortcutViewModel? _openShortcut;
     private SettingsWindow? _window;
     private SettingsViewModel? _model;
     private bool _disposed;
@@ -38,9 +39,11 @@ internal sealed class SettingsWindowLauncher : IDisposable
         StartupSwitch? startup = null,
         CaptureExclusionGuard? capture = null,
         Lunar.Desktop.Features.Updates.UpdatePromptViewModel? updates = null,
-        Lunar.Desktop.Features.Translate.TranslationSettingsViewModel? translation = null)
+        Lunar.Desktop.Features.Translate.TranslationSettingsViewModel? translation = null,
+        OpenShortcutViewModel? openShortcut = null)
     {
         _translation = translation;
+        _openShortcut = openShortcut;
         _settings = settings;
         _environment = environment;
         _folders = folders;
@@ -71,7 +74,7 @@ internal sealed class SettingsWindowLauncher : IDisposable
             return;
         }
 
-        _model = new SettingsViewModel(_settings, _environment, _folders, _post, _diagnosticsInUse, _log, _startup, _capture, _updates) { Translation = _translation };
+        _model = new SettingsViewModel(_settings, _environment, _folders, _post, _diagnosticsInUse, _log, _startup, _capture, _updates) { Translation = _translation, OpenShortcut = _openShortcut };
         _window = new SettingsWindow { DataContext = _model };
         _capture?.Attach(_window); // hidden from screen sharing before it is shown (ADR-0019)
         _window.Closed += OnClosed;

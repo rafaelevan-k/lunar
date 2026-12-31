@@ -175,6 +175,11 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     public bool HasTranslation => Translation is not null;
 
+    /// <summary>The shortcut that opens the island (ADR-0032), when it is wired in.</summary>
+    public OpenShortcutViewModel? OpenShortcut { get; init; }
+
+    public bool HasOpenShortcut => OpenShortcut is not null;
+
     /// <summary>True when the saved diagnostics choice is not what this run is using yet.</summary>
     public bool DiagnosticsNeedsRestart => DiagnosticsEnabled != _diagnosticsInUse;
 

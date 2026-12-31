@@ -228,6 +228,13 @@ public sealed class TranslationSettingsViewModel : INotifyPropertyChanged, IDisp
             return;
         }
 
+        if (parsed == ShortcutRules.Parse(_settings.Current.Island.OpenShortcut))
+        {
+            ShortcutProblem = true;
+            ShortcutMessage = Strings.Get("Translate.ShortcutUsedByIsland"); // ADR-0032 §5: refused before saving
+            return;
+        }
+
         ShortcutText = parsed.ToString();
         await Save(s => s with { Translate = s.Translate with { Shortcut = parsed.ToString() } }).ConfigureAwait(true);
     }

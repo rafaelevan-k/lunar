@@ -10,12 +10,15 @@ using Lunar.Application.Abstractions.Audio;
 using Lunar.Application.Abstractions.Diagnostics;
 using Lunar.Application.Abstractions.Shell;
 using Lunar.Application.Focus;
+using Lunar.Application.Notes;
 using Lunar.Application.Recording;
 using Lunar.Application.Settings;
 using Lunar.Application.Settings.Models;
 using Lunar.Application.Shell.Models;
 using Lunar.Desktop.Behaviors;
 using Lunar.Desktop.Features.Eyes;
+using Lunar.Desktop.Features.MediaControls;
+using Lunar.Desktop.Features.Notes;
 using Lunar.Desktop.Features.Pomodoro;
 using Lunar.Desktop.Features.Recorder;
 using Lunar.Desktop.Navigation;
@@ -105,7 +108,11 @@ public sealed class IslandActivityTests
             FocusService = new PomodoroService(new PomodoroPageTests.FakeFocus(), new PomodoroPageTests.Marker(), Settings, FocusClock, null, FocusTime);
             Focus = new PomodoroPageViewModel(FocusService, new RecordsPageTests.FakeLauncher(), post, FocusTime);
             Island = new IslandViewModel();
-            var navigation = new PageNavigationViewModel(["One", "Two", "Three", "Four", "Five", "Six"]);
+            Navigation = new PageNavigationViewModel(["One", "Two", "Three", "Four", "Five", "Six"]);
+            NotesService = new NotesService(new FakeNotesRepository(), Time, null);
+            Notes = new NotesPageViewModel(NotesService, post, new ManualTimer(), new ManualTimer(), Time, null);
+            NotesHost = new NotesHostViewModel(Notes, Records);
+            Pages = new ActivityPages(Island, Navigation, NotesHost);
             var swiper = new SwiperView();
             Eyes = new EyesView();
             Shell = new IslandShellView(Eyes, swiper, Island, reduceMotion);
@@ -115,9 +122,9 @@ public sealed class IslandActivityTests
             Window.Resources.MergedDictionaries.Add(Load("Controls", "ControlStyles.xaml"));
             Window.ViewContent = Shell;
             swiper.Resources.MergedDictionaries.Clear();
-            swiper.Initialize(navigation, IslandShellView.CreatePlaceholderPages(navigation.Titles), reduceMotion);
-            Pill = new RecordingPillView { DataContext = Records, ExpandCommand = Island.ToggleCommand };
-            FocusPill = new FocusPillView { DataContext = Focus, ExpandCommand = Island.ToggleCommand };
+            swiper.Initialize(Navigation, IslandShellView.CreatePlaceholderPages(Navigation.Titles), reduceMotion);
+            Pill = new RecordingPillView { DataContext = Records, ExpandCommand = Pages.CommandFor(IslandActivity.Recording) };
+            FocusPill = new FocusPillView { DataContext = Focus, ExpandCommand = Pages.CommandFor(IslandActivity.FocusCountdown) };
             _ = new WindowInteropHelper(Window).EnsureHandle();
             var scale = VisualTreeHelper.GetDpi(Window).DpiScaleX;
             var dpi = (int)Math.Round(scale * 96);
@@ -142,6 +149,16 @@ public sealed class IslandActivityTests
         public RecordsViewModel Records { get; }
 
         public IslandViewModel Island { get; }
+
+        public PageNavigationViewModel Navigation { get; }
+
+        public NotesService NotesService { get; }
+
+        public NotesPageViewModel Notes { get; }
+
+        public NotesHostViewModel NotesHost { get; }
+
+        public ActivityPages Pages { get; }
 
         public EyesView Eyes { get; }
 
@@ -253,6 +270,8 @@ public sealed class IslandActivityTests
             Position.Dispose();
             Shell.Dispose();
             Window.Close();
+            Notes.Dispose();
+            NotesService.Dispose();
             Records.Dispose();
             Focus.Dispose();
             FocusService.Dispose();
@@ -268,6 +287,77 @@ public sealed class IslandActivityTests
     [InlineData(true, true, IslandActivity.Recording)]
     public void ARecordingComesBeforeACountdownAndBothBeforeTheEyes(bool recording, bool focus, IslandActivity expected) =>
         Assert.Equal(expected, IslandActivitySelector.Choose(recording, focus));
+
+    // ---- each activity opens its own page (FE-45, ADR-0032 §6) -------------------------------------------------------
+
+    [Theory]
+    [InlineData(Lunar.Application.Settings.Models.IslandStyle.Pill)]
+    [InlineData(Lunar.Application.Settings.Models.IslandStyle.Notch)]
+    public void AClickOnTheRecordingOpensTheRecordsViewAndItsButtonsOpenNothing(Lunar.Application.Settings.Models.IslandStyle style) => RunOnSta(() =>
+    {
+        using var rig = new Rig();
+        rig.UseStyle(style);
+        rig.Navigation.GoTo(IslandPage.Usage);
+        rig.StartRecording();
+
+        RaiseMouseUp((UIElement)rig.Pill.FindName("PauseButton"));
+        RaiseMouseUp((UIElement)rig.Pill.FindName("StopButton"));
+        Assert.Equal(IslandVisualState.Idle, rig.Island.State);
+        Assert.Equal(IslandPage.Usage, rig.Navigation.SelectedPage);
+
+        RaiseMouseUp((UIElement)rig.Pill.FindName("Levels"));
+        Assert.Equal(IslandVisualState.Expanding, rig.Island.State);
+        Assert.Equal(IslandPage.Notes, rig.Navigation.SelectedPage);
+        Assert.True(rig.NotesHost.IsRecordsShown);
+    });
+
+    [Theory]
+    [InlineData(Lunar.Application.Settings.Models.IslandStyle.Pill)]
+    [InlineData(Lunar.Application.Settings.Models.IslandStyle.Notch)]
+    public void AClickOnTheCountdownOpensPomodoro(Lunar.Application.Settings.Models.IslandStyle style) => RunOnSta(() =>
+    {
+        using var rig = new Rig();
+        rig.UseStyle(style);
+        rig.StartFocus();
+
+        RaiseMouseUp(rig.Countdown);
+
+        Assert.Equal(IslandVisualState.Expanding, rig.Island.State);
+        Assert.Equal(IslandPage.Pomodoro, rig.Navigation.SelectedPage);
+        Assert.False(rig.NotesHost.IsRecordsShown);
+    });
+
+    [Theory]
+    [InlineData(Lunar.Application.Settings.Models.IslandStyle.Pill)]
+    [InlineData(Lunar.Application.Settings.Models.IslandStyle.Notch)]
+    public void AClickOnTheMediaPillOpensMedia(Lunar.Application.Settings.Models.IslandStyle style) => RunOnSta(() =>
+    {
+        using var rig = new Rig();
+        rig.UseStyle(style);
+        var media = new MediaPillView { ExpandCommand = rig.Pages.CommandFor(IslandActivity.MediaPlaying) };
+        media.SetStyle(style);
+
+        media.RequestExpand();
+
+        Assert.Equal(IslandVisualState.Expanding, rig.Island.State);
+        Assert.Equal(IslandPage.Media, rig.Navigation.SelectedPage);
+    });
+
+    [Fact]
+    public void TheEyesAndATranslationKeepThePageUsedLastAndAnOpenIslandIsNeverClosedByAPage() => RunOnSta(() =>
+    {
+        Assert.Null(ActivityPages.PageOf(IslandActivity.Eyes));
+        Assert.Null(ActivityPages.PageOf(IslandActivity.Translating));
+        using var rig = new Rig();
+        rig.Navigation.GoTo(IslandPage.Converter);
+        rig.Pages.Open(IslandActivity.Eyes);
+        Assert.Equal(IslandPage.Converter, rig.Navigation.SelectedPage);
+        Assert.Equal(IslandVisualState.Expanding, rig.Island.State);
+
+        rig.Pages.Open(IslandActivity.MediaPlaying); // while it opens
+        Assert.Equal(IslandVisualState.Expanding, rig.Island.State);
+        Assert.Equal(IslandPage.Media, rig.Navigation.SelectedPage);
+    });
 
     [Fact]
     public void OnlyTheRecordingPillIsWider()

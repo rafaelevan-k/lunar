@@ -174,6 +174,33 @@
                     automation:AutomationProperties.Name="{res:Text Settings.HideInFullscreen}"
                     automation:AutomationProperties.HelpText="{res:Text Settings.HideInFullscreenHint}" />
           </Grid>
+
+          <!-- ADR-0032: the shortcut that opens the island, with the same field as the translation shortcut. -->
+          <StackPanel x:Name="OpenShortcutRow" Margin="0,12,0,0" Visibility="{Binding HasOpenShortcut, Converter={StaticResource BoolToVisible}}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="{res:Text Settings.OpenShortcut}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
+                <TextBlock Text="{res:Text Settings.OpenShortcutHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+              </StackPanel>
+              <Button x:Name="OpenShortcutSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center"
+                      c:SwitchState.IsOn="{Binding OpenShortcut.Enabled}" Command="{Binding OpenShortcut.ToggleCommand}"
+                      automation:AutomationProperties.Name="{res:Text Settings.OpenShortcut}"
+                      automation:AutomationProperties.HelpText="{res:Text Settings.OpenShortcutHint}" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+              <TextBlock Text="{res:Text Translate.ShortcutLabel}" Style="{DynamicResource Lunar.Text.Body}" VerticalAlignment="Center" Margin="0,0,8,0" />
+              <TextBox x:Name="OpenShortcutBox" Text="{Binding OpenShortcut.Text, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding OpenShortcut.Enabled}"
+                       Width="140" VerticalAlignment="Center" automation:AutomationProperties.Name="{res:Text Settings.OpenShortcutKeys}" />
+              <Button x:Name="OpenShortcutApply" Content="{res:Text Translate.Apply}" Command="{Binding OpenShortcut.ApplyCommand}"
+                      Style="{DynamicResource Lunar.Style.ActionButton}" Margin="8,0,0,0" />
+            </StackPanel>
+            <TextBlock x:Name="OpenShortcutMessage" Text="{Binding OpenShortcut.Message}" Style="{StaticResource Hint}" TextWrapping="Wrap"
+                       automation:AutomationProperties.LiveSetting="Polite" />
+          </StackPanel>
         </StackPanel>
       </Border>
 

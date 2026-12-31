@@ -10,8 +10,6 @@ namespace Lunar.Desktop.Features.SystemControls;
 /// </summary>
 internal sealed class BrightnessLifetime : IDisposable
 {
-    internal const int SystemPageIndex = 0;
-
     private readonly IslandViewModel _island;
     private readonly PageNavigationViewModel _navigation;
     private readonly BrightnessCardViewModel _card;
@@ -48,6 +46,6 @@ internal sealed class BrightnessLifetime : IDisposable
     private void Update()
     {
         if (!_disposed)
-            _card.SetVisible(_island.IsExpanded && _navigation.SelectedIndex == SystemPageIndex);
+            _card.SetVisible(_island.IsExpanded && _navigation.SelectedPage == IslandPage.System);
     }
 }

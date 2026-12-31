@@ -591,4 +591,11 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Tray.HiddenInFullscreen" xml:space="preserve"><value>Lunar is hidden while an app is full screen</value></data>
   <data name="Settings.HideInFullscreen" xml:space="preserve"><value>Hide the island in full-screen apps</value></data>
   <data name="Settings.HideInFullscreenHint" xml:space="preserve"><value>For films, games and slide shows on the display the island is on. A recording or a Pomodoro goes on meanwhile. Open in the tray menu still brings the island up.</value></data>
+  <data name="Settings.OpenShortcut" xml:space="preserve"><value>Open the island with a shortcut</value></data>
+  <data name="Settings.OpenShortcutHint" xml:space="preserve"><value>Press it again to close the island and go on typing in the app you came from.</value></data>
+  <data name="Settings.OpenShortcutKeys" xml:space="preserve"><value>Shortcut that opens the island</value></data>
+  <data name="Settings.OpenShortcutWorks" xml:space="preserve"><value>{0} opens and closes the island.</value></data>
+  <data name="Settings.OpenShortcutInvalid" xml:space="preserve"><value>Write a shortcut like Ctrl+Alt+L, with Ctrl, Alt or Win.</value></data>
+  <data name="Settings.OpenShortcutSame" xml:space="preserve"><value>Screen translation already uses this shortcut. Choose another one.</value></data>
+  <data name="Translate.ShortcutUsedByIsland" xml:space="preserve"><value>This shortcut already opens the island. Choose another one.</value></data>
 </root>
