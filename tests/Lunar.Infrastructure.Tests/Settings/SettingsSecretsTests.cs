@@ -65,6 +65,7 @@ public sealed class SettingsSecretsTests
             [
                 "appearance", "appearance.autoCollapse", "appearance.eyeAnimationEnabled", "appearance.eyes", "appearance.islandStyle", "appearance.musicColors", "appearance.reduceMotion", "appearance.theme", // islandStyle: ADR-0027, a look
                 "conversion", "conversion.outputDirectory",
+                "dock", "dock.enabled", "dock.magnify", "dock.pins", "dock.transparency", // ADR-0049: switches, a number and only the apps the user pinned, never the open ones
                 "focus", "focus.lastMinutes",
                 "island", "island.activityCard", "island.hiddenPages", "island.hideInFullscreen", "island.introductionSeen", "island.openShortcut", "island.openShortcutEnabled", "island.pages", "island.preferredMonitorId", "island.topOffsetDip", // ADR-0031, ADR-0032, ADR-0036: switches and a shortcut
                 "launchAtStartup", "locale",

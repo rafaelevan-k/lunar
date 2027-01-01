@@ -151,6 +151,25 @@ public sealed record NotificationSettings
     public bool Explained { get; init; }
 }
 
+/// <summary>The floating dock (ADR-0049).</summary>
+public sealed record DockSettings
+{
+    /// <summary>Show the dock and let the Windows taskbar step aside. Off by default.</summary>
+    public bool Enabled { get; init; }
+
+    /// <summary>
+    /// The pinned apps as one text (see <c>DockPins</c>); null until the dock was first shown, which then takes over the apps on the Windows taskbar.
+    /// Only what the user pinned is kept, never which apps are open. Never logged.
+    /// </summary>
+    public string? Pins { get; init; }
+
+    /// <summary>Icons grow under the pointer. On by default.</summary>
+    public bool Magnify { get; init; } = true;
+
+    /// <summary>How clear the glass is, in percent: 0 is solid, 100 is clear.</summary>
+    public int Transparency { get; init; } = SettingsRules.DefaultTransparency;
+}
+
 /// <summary>Short notices in the closed island (ADR-0038).</summary>
 public sealed record NoticeSettings
 {
@@ -228,4 +247,6 @@ public sealed record LunarSettings
     public NotificationSettings Notifications { get; init; } = new();
 
     public TranslateSettings Translate { get; init; } = new();
+
+    public DockSettings Dock { get; init; } = new();
 }

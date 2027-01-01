@@ -30,6 +30,7 @@ internal static class SettingsSerializer
         var translate = Section(root, "translate", ref reset);
         var notices = Section(root, "notices", ref reset);
         var notifications = Section(root, "notifications", ref reset);
+        var dock = Section(root, "dock", ref reset);
 
         var settings = new LunarSettings
         {
@@ -97,6 +98,13 @@ internal static class SettingsSerializer
                 Provider = Text(translate, "provider", ref reset) ?? defaults.Translate.Provider,
                 Region = Text(translate, "region", ref reset),
                 Consented = Bool(translate, "consented", defaults.Translate.Consented, ref reset)
+            },
+            Dock = new DockSettings
+            {
+                Enabled = Bool(dock, "enabled", defaults.Dock.Enabled, ref reset),
+                Pins = Text(dock, "pins", ref reset),
+                Magnify = Bool(dock, "magnify", defaults.Dock.Magnify, ref reset),
+                Transparency = Int(dock, "transparency", defaults.Dock.Transparency, ref reset)
             }
         };
 
@@ -174,6 +182,13 @@ internal static class SettingsSerializer
                 ["provider"] = settings.Translate.Provider,
                 ["region"] = settings.Translate.Region,
                 ["consented"] = settings.Translate.Consented
+            },
+            ["dock"] = new JsonObject
+            {
+                ["enabled"] = settings.Dock.Enabled,
+                ["pins"] = settings.Dock.Pins,
+                ["magnify"] = settings.Dock.Magnify,
+                ["transparency"] = settings.Dock.Transparency
             }
         };
 

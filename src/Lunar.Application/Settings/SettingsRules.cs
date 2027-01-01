@@ -15,6 +15,9 @@ public static class SettingsRules
     public const int MinTopOffsetDip = 0;
     public const int MaxTopOffsetDip = 200;
     public const int DefaultTopOffsetDip = 8;
+    public const int MinTransparency = 0;
+    public const int MaxTransparency = 100;
+    public const int DefaultTransparency = 60;
 
     /// <summary>Returns the repaired settings; <paramref name="changed"/> is true when any value was replaced.</summary>
     public static LunarSettings Normalize(LunarSettings settings, out bool changed)
@@ -61,12 +64,21 @@ public static class SettingsRules
             Focus = focus with { LastMinutes = FocusTimerRules.IsValid(focus.LastMinutes) ? focus.LastMinutes : FocusTimerRules.DefaultMinutes },
             Updates = settings.Updates ?? new UpdateSettings(),
             Notices = settings.Notices ?? new NoticeSettings(),
-            Translate = NormalizeTranslate(settings.Translate ?? new TranslateSettings())
+            Translate = NormalizeTranslate(settings.Translate ?? new TranslateSettings()),
+            Dock = NormalizeDock(settings.Dock ?? new DockSettings())
         };
 
         changed = normalized != settings;
         return normalized;
     }
+
+    private static DockSettings NormalizeDock(DockSettings dock) => dock with
+    {
+        Pins = dock.Pins is null ? null : Dock.DockPins.Parse(dock.Pins).Text,
+        Transparency = Transparency(dock.Transparency)
+    };
+
+    private static int Transparency(int value) => value is >= MinTransparency and <= MaxTransparency ? value : DefaultTransparency;
 
     private static TranslateSettings NormalizeTranslate(TranslateSettings translate) => translate with
     {

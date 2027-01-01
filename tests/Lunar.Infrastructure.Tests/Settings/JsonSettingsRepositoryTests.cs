@@ -778,6 +778,26 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
         Assert.False(wrong.Value.Settings.Media.LyricsAllowed);
     }
 
+    // Sprint 18 (ADR-0049): the dock.
+    [Fact]
+    public async Task TheDockFieldsAreAdditiveAndDamagedKeysBecomeTheDefault()
+    {
+        WriteRaw(MainPath, """{ "schemaVersion": 1, "island": { "topOffsetDip": 12 } }""");
+        var without = await Create().LoadAsync(Token);
+        Assert.Equal(SettingsRecovery.None, without.Value.Recovery);
+        Assert.Equal(new DockSettings { Enabled = false, Pins = null, Magnify = true, Transparency = 60 }, without.Value.Settings.Dock); // an update changes nothing by itself
+
+        var chosen = Custom() with { Dock = new DockSettings { Enabled = true, Pins = @"Chrome|C:\Tools\app, two.exe", Magnify = false, Transparency = 0 } };
+        var repository = Create();
+        Assert.True((await repository.SaveAsync(chosen, Token)).IsSuccess);
+        Assert.Equal(chosen, (await repository.LoadAsync(Token)).Value.Settings);
+
+        WriteRaw(MainPath, """{ "schemaVersion": 1, "dock": { "enabled": 1, "pins": 3, "magnify": "x", "transparency": "x" } }""");
+        var wrong = await Create().LoadAsync(Token);
+        Assert.Equal(SettingsRecovery.ValuesReset, wrong.Value.Recovery);
+        Assert.Equal(LunarSettings.Defaults.Dock, wrong.Value.Settings.Dock);
+    }
+
     // Sprint 12 (ADR-0032): the shortcut that opens the island.
     [Fact]
     public async Task TheOpenShortcutFieldsAreAdditiveAndDamagedKeysBecomeTheDefault()
