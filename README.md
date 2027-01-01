@@ -60,7 +60,7 @@ Click the eyes, then swipe or use the arrow keys to move between six pages:
 | **Notes & Records** | Quick plain-text notes that save as you type, with Undo after a delete. The voice recorder: pick a microphone or let Windows choose, and get MP3 files in `Music\Lunar Recordings` or any folder you like |
 | **Usage** *(optional)* | Your Claude 5-hour and weekly limits at a glance, with a small notice when a limit resets. Off until you turn it on |
 
-### Coming in 1.2.0
+### Coming next
 
 Already in this repository, not in the download yet:
 
@@ -69,6 +69,9 @@ Already in this repository, not in the download yet:
 - **Opens from the keyboard** with **Ctrl+Alt+L** or keys you choose, and takes you back to the app you came from.
 - **Opens on the right page** when you click it during a recording, a focus session or music.
 - **A new look:** pure black, a slimmer pill and a thin line in the colour of what is running.
+- **Springy movement.** The island grows and shrinks as one shape, and the track's picture or the time left travels along.
+- **A small card** for the music, focus session or recording you click, one button away from the whole island.
+- **Two activities at once:** the second one is a small circle beside the island.
 
 ### New in 1.1.2
 
