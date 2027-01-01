@@ -10,7 +10,7 @@ using System.Windows.Media.Animation;
 namespace Lunar.Desktop.Navigation;
 
 /// <summary>
-/// The five-page swiper (FE-11, FE-31): pages side by side that follow a mouse or touch drag, with arrow buttons, page dots,
+/// The page swiper (FE-11, FE-31): pages side by side that follow a mouse or touch drag, with arrow buttons, page dots,
 /// arrow keys and a touchpad's horizontal swipe. The decisions (how far to move, which page to land on) are in
 /// <see cref="SwipeRules"/> and <see cref="SwiperController"/>; this class turns pointer and key events into them and
 /// draws the result.
@@ -37,6 +37,8 @@ public partial class SwiperView : UserControl
     private PageNavigationViewModel? _navigation;
     private SwiperController? _controller;
     private readonly HorizontalWheelGesture _wheel = new();
+    private IReadOnlyList<FrameworkElement> _pages = []; // by page, not by place
+    private bool _arranging;
     private readonly List<RadioButton> _dots = [];
     private readonly List<RadioButton> _tabs = [];
 
@@ -104,7 +106,7 @@ public partial class SwiperView : UserControl
         CompactLayout.SetIsCompact(this, notch);
     }
 
-    /// <summary>Sets the pages and the model they follow. Call once, before the view is shown.</summary>
+    /// <summary>Sets the pages, one for each <see cref="IslandPage"/> in that order, and the model they follow. Call once, before the view is shown.</summary>
     public void Initialize(PageNavigationViewModel navigation, IReadOnlyList<FrameworkElement> pages, bool reduceMotion)
     {
         ArgumentNullException.ThrowIfNull(navigation);
@@ -118,9 +120,32 @@ public partial class SwiperView : UserControl
         _controller = new SwiperController(navigation);
         _reduceMotion = reduceMotion;
 
-        foreach (var page in pages)
-            Strip.Children.Add(page);
+        _pages = [.. pages];
+        navigation.PropertyChanged += OnNavigationChanged;
+        navigation.Arranged += OnArranged;
+        Arrange();
+    }
 
+    private void OnArranged(object? sender, EventArgs e)
+    {
+        _controller?.Cancel(); // a drag was measured against the old pages
+        _pressed = false;
+        _arranging = true; // the selection that is raised next is not a page change
+        Arrange();
+    }
+
+    // Puts the visible pages, their dots and their tabs in the user's order (ADR-0041). A hidden page leaves the view and keeps its model.
+    private void Arrange()
+    {
+        var navigation = _navigation!;
+        Strip.Children.Clear();
+        foreach (var page in navigation.Pages)
+            Strip.Children.Add(_pages[(int)page]);
+
+        _dots.Clear();
+        _tabs.Clear();
+        Dots.Children.Clear();
+        Tabs.Children.Clear();
         for (var i = 0; i < navigation.Titles.Count; i++)
         {
             var index = i;
@@ -138,7 +163,7 @@ public partial class SwiperView : UserControl
             {
                 Style = (Style)FindResource("NotchTab"),
                 Content = navigation.Titles[i],
-                Tag = i < TabGlyphs.Length ? TabGlyphs[i] : "\uE80F",
+                Tag = TabGlyphs[(int)navigation.Pages[i]],
                 IsChecked = i == navigation.SelectedIndex,
                 ToolTip = navigation.Titles[i]
             };
@@ -148,7 +173,6 @@ public partial class SwiperView : UserControl
             Tabs.Children.Add(tab);
         }
 
-        navigation.PropertyChanged += OnNavigationChanged;
         UpdateArrows();
         LayoutStrip();
     }
@@ -394,6 +418,12 @@ public partial class SwiperView : UserControl
         for (var i = 0; i < _tabs.Count; i++)
             _tabs[i].IsChecked = i == _navigation.SelectedIndex;
         UpdateArrows();
+        if (_arranging)
+        {
+            _arranging = false;
+            return; // laid out already, and nobody turned a page
+        }
+
         if (_controller is { IsDragging: false })
             SettleTo(_navigation.SelectedIndex);
 

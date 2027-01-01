@@ -599,6 +599,11 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Settings.EyesAlways" xml:space="preserve"><value>Always</value></data>
   <data name="Settings.EyesNever" xml:space="preserve"><value>Never</value></data>
   <data name="Settings.EyesHint" xml:space="preserve"><value>With Never the closed island is plain black until something runs. A click still opens it.</value></data>
+  <data name="Settings.PagesHeading" xml:space="preserve"><value>Pages</value></data>
+  <data name="Settings.PagesHint" xml:space="preserve"><value>The order in the island. A hidden page keeps working, and a running activity still shows while the island is closed.</value></data>
+  <data name="Settings.PageUp" xml:space="preserve"><value>Move {0} up</value></data>
+  <data name="Settings.PageDown" xml:space="preserve"><value>Move {0} down</value></data>
+  <data name="Settings.PageShow" xml:space="preserve"><value>Show {0}</value></data>
   <data name="Card.AllPages" xml:space="preserve"><value>All pages</value></data>
   <data name="Card.FocusProgress" xml:space="preserve"><value>Part of the session that has passed</value></data>
   <data name="Settings.HideInFullscreen" xml:space="preserve"><value>Hide the island in full-screen apps</value></data>

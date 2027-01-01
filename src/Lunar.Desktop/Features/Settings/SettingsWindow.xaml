@@ -190,6 +190,31 @@
           </Grid>
 
           <!-- ADR-0032: the shortcut that opens the island, with the same field as the translation shortcut. -->
+          <!-- ADR-0041: the pages in the user's order. The buttons are the keyboard's way too. -->
+          <TextBlock Text="{res:Text Settings.PagesHeading}" Style="{DynamicResource Lunar.Text.Secondary}" Margin="0,14,0,4" />
+          <ItemsControl x:Name="PageList" ItemsSource="{Binding Pages}" Focusable="False" IsTabStop="False" automation:AutomationProperties.Name="{res:Text Settings.PagesHeading}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <!-- In reading order, which is also the Tab order. -->
+                <Grid Margin="0,3">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="{Binding Label}" Style="{DynamicResource Lunar.Text.Body}" VerticalAlignment="Center" />
+                  <c:IconButton Grid.Column="1" Width="28" Height="28" Glyph="&#xE70E;" Label="{Binding UpName}" Command="{Binding UpCommand}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                  <c:IconButton Grid.Column="2" Width="28" Height="28" Glyph="&#xE70D;" Label="{Binding DownName}" Command="{Binding DownCommand}" VerticalAlignment="Center" />
+                  <Button Grid.Column="3" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="12,0,0,0"
+                          c:SwitchState.IsOn="{Binding IsVisible}" Command="{Binding ToggleCommand}"
+                          automation:AutomationProperties.Name="{Binding ShowName}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="{res:Text Settings.PagesHint}" Style="{StaticResource Hint}" />
+
           <StackPanel x:Name="OpenShortcutRow" Margin="0,12,0,0" Visibility="{Binding HasOpenShortcut, Converter={StaticResource BoolToVisible}}">
             <Grid>
               <Grid.ColumnDefinitions>

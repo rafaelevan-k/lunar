@@ -9,7 +9,7 @@ public readonly record struct SwipeResult(int TargetIndex, bool Changed);
 /// Tracks one drag gesture at a time (FE-11) and turns it into a content offset while it runs and a page choice when it
 /// ends, using <see cref="SwipeRules"/>. It has no WPF types and no clock: the caller passes pointer positions and
 /// millisecond timestamps, so every case is tested deterministically. The page itself is held by
-/// <see cref="PageNavigationViewModel"/>, whose range check keeps the index within 0 to PageCount - 1.
+/// <see cref="PageNavigationViewModel"/>, whose range check keeps the index within the visible pages.
 /// </summary>
 public sealed class SwiperController
 {
@@ -58,7 +58,7 @@ public sealed class SwiperController
             return Offset;
 
         Delta = x - _startX;
-        Offset = SwipeRules.ContentOffset(_navigation.SelectedIndex, PageNavigationViewModel.PageCount, Delta, PageWidth);
+        Offset = SwipeRules.ContentOffset(_navigation.SelectedIndex, _navigation.Count, Delta, PageWidth);
         _samples.Add((x, timestampMs));
         Trim(timestampMs);
         return Offset;
@@ -71,7 +71,7 @@ public sealed class SwiperController
             return new SwipeResult(_navigation.SelectedIndex, false);
 
         Trim(timestampMs);
-        var target = SwipeRules.TargetIndex(_navigation.SelectedIndex, PageNavigationViewModel.PageCount, Delta, Velocity(), PageWidth);
+        var target = SwipeRules.TargetIndex(_navigation.SelectedIndex, _navigation.Count, Delta, Velocity(), PageWidth);
         Reset();
         var changed = _navigation.GoTo(target);
         return new SwipeResult(_navigation.SelectedIndex, changed);

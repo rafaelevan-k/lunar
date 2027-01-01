@@ -56,5 +56,16 @@ public static class SettingsText
 
     public static string MainDisplay => Strings.Get("Settings.MainDisplay");
 
+    /// <summary>The page's name as the island says it.</summary>
+    public static string Page(IslandPage page) => page switch
+    {
+        IslandPage.Media => Strings.Get("Nav.Media"),
+        IslandPage.Pomodoro => Strings.Get("Nav.Pomodoro"),
+        IslandPage.Converter => Strings.Get("Nav.Converter"),
+        IslandPage.Notes => Strings.Get("Nav.Notes"),
+        IslandPage.Usage => Strings.Get("Nav.Usage"),
+        _ => Strings.Get("Nav.System")
+    };
+
     public static string MissingDisplay => Strings.Get("Settings.MissingDisplay");
 }

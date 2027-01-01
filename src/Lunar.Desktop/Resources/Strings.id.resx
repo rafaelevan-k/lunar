@@ -599,6 +599,11 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Settings.EyesAlways" xml:space="preserve"><value>Selalu</value></data>
   <data name="Settings.EyesNever" xml:space="preserve"><value>Tidak pernah</value></data>
   <data name="Settings.EyesHint" xml:space="preserve"><value>Dengan Tidak pernah, island yang tertutup hitam polos sampai ada yang berjalan. Klik tetap membukanya.</value></data>
+  <data name="Settings.PagesHeading" xml:space="preserve"><value>Halaman</value></data>
+  <data name="Settings.PagesHint" xml:space="preserve"><value>Urutan di island. Halaman yang disembunyikan tetap bekerja, dan yang sedang berjalan tetap tampil saat island tertutup.</value></data>
+  <data name="Settings.PageUp" xml:space="preserve"><value>Naikkan {0}</value></data>
+  <data name="Settings.PageDown" xml:space="preserve"><value>Turunkan {0}</value></data>
+  <data name="Settings.PageShow" xml:space="preserve"><value>Tampilkan {0}</value></data>
   <data name="Card.AllPages" xml:space="preserve"><value>Semua halaman</value></data>
   <data name="Card.FocusProgress" xml:space="preserve"><value>Bagian sesi yang sudah lewat</value></data>
   <data name="Settings.HideInFullscreen" xml:space="preserve"><value>Sembunyikan island di aplikasi layar penuh</value></data>

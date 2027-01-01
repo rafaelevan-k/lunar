@@ -317,6 +317,43 @@ public sealed class SettingsWindowTests
         Assert.False(rig.Repository.Stored.Island.ActivityCard);
     });
 
+    // FE-54, ADR-0041.
+    [Fact]
+    public void ThePagesMoveAndHideFromTheKeyboardAndTheLastOneStays() => RunOnSta(() =>
+    {
+        using var rig = new Rig();
+        rig.Window.Activate();
+        Pump(); // becoming active reads the displays again and rebuilds the lists
+        var list = rig.Named<ItemsControl>("PageList");
+
+        Assert.Equal(18, Buttons().Count); // up, down and show for six pages
+        Assert.All(Buttons(), b => Assert.True(b.IsTabStop));
+        Assert.False(Button("Move System up").IsEnabled);
+        Assert.False(Button("Move Usage down").IsEnabled);
+
+        Press("Move Media up");
+        Assert.Equal("Media,System,Pomodoro,Converter,Notes,Usage", rig.Repository.Stored.Island.Pages);
+        Assert.False(Button("Move Media up").IsEnabled);
+        if (rig.Window.IsActive)
+            Assert.Equal("Move Media down", AutomationProperties.GetName((DependencyObject)Keyboard.FocusedElement)); // the keyboard stays with Media
+
+        foreach (var page in new[] { "Media", "System", "Pomodoro", "File converter", "Notes" })
+            Press("Show " + page);
+        Assert.Equal("Media,System,Pomodoro,Converter,Notes", rig.Repository.Stored.Island.HiddenPages);
+        Assert.False(Button("Show Usage").IsEnabled); // the last one stays
+        Assert.True(SwitchState.GetIsOn(Button("Show Usage")));
+
+        List<ButtonBase> Buttons() => Descendants<ButtonBase>(list).ToList();
+        ButtonBase Button(string name) => Buttons().Single(b => AutomationProperties.GetName(b) == name);
+        void Press(string name)
+        {
+            var button = Button(name);
+            button.Focus();
+            button.Command.Execute(null);
+            Pump();
+        }
+    });
+
     // FE-53, ADR-0043.
     [Fact]
     public void TheEyesChoiceIsWhileClosedByDefaultAndSaves() => RunOnSta(() =>

@@ -5,6 +5,7 @@ using Lunar.Application.Abstractions.Settings;
 using Lunar.Application.Abstractions.Shell;
 using Lunar.Application.Settings;
 using Lunar.Application.Settings.Models;
+using Lunar.Application.Shell;
 using Lunar.Desktop.Features.Converter;
 using Lunar.Desktop.Features.Updates;
 using Lunar.Desktop.Resources;
@@ -45,6 +46,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private IReadOnlyList<IslandStyleChoice> _islandStyles = [];
     private IReadOnlyList<SettingsChoice> _languages = [];
     private IReadOnlyList<SettingsChoice> _eyes = [];
+    private IReadOnlyList<PageChoice> _pages = [];
     private readonly string _languageInUse = Strings.Culture.TwoLetterISOLanguageName;
     private IReadOnlyList<SettingsChoice> _monitors = [];
     private string? _problem;
@@ -214,6 +216,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>Pill or Notch (ADR-0027).</summary>
     public IReadOnlyList<IslandStyleChoice> IslandStyles => _islandStyles;
+
+    /// <summary>The island's pages in the user's order (ADR-0041).</summary>
+    public IReadOnlyList<PageChoice> Pages => _pages;
 
     /// <summary>When the eyes are shown (ADR-0043).</summary>
     public IReadOnlyList<SettingsChoice> Eyes => _eyes;
@@ -433,8 +438,32 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
             Language(Strings.Get("Settings.LanguageEn"), "en", current),
             Language(Strings.Get("Settings.LanguageId"), "id", current)
         ];
+        _pages = BuildPages(current);
         _monitors = BuildMonitors(current.Island.PreferredMonitorId);
     }
+
+    private static PageLayout LayoutOf(LunarSettings settings) => PageLayout.Parse(settings.Island.Pages, settings.Island.HiddenPages);
+
+    private IReadOnlyList<PageChoice> BuildPages(LunarSettings current)
+    {
+        var layout = LayoutOf(current);
+        return [.. layout.All.Select(page =>
+        {
+            var label = SettingsText.Page(page);
+            return new PageChoice(
+                page, label, layout.IsVisible(page),
+                Arrange(l => l.Show(page, !l.IsVisible(page))),
+                Arrange(l => l.Move(page, -1)),
+                Arrange(l => l.Move(page, 1)),
+                Strings.Format("Settings.PageUp", label), Strings.Format("Settings.PageDown", label), Strings.Format("Settings.PageShow", label));
+        })];
+
+        // A button that would change nothing is off: the ends of the list and the last visible page.
+        AsyncRelayCommand Arrange(Func<PageLayout, PageLayout> change) =>
+            Save(s => s with { Island = With(s.Island, change(LayoutOf(s))) }, _lifetime.Token, () => !ReferenceEquals(change(layout), layout));
+    }
+
+    private static IslandSettings With(IslandSettings island, PageLayout layout) => island with { Pages = layout.Order, HiddenPages = layout.Hidden };
 
     private SettingsChoice EyesChoice(string label, EyesVisibility value, LunarSettings current) =>
         new(label, current.Appearance.Eyes == value, Save(s => s with { Appearance = s.Appearance with { Eyes = value } }, _lifetime.Token));

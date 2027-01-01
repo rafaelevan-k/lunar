@@ -47,6 +47,8 @@ Version 1.2.x · Windows 11 x64.
 
 While closed, the eyes blink and look around. You can turn that off (see Settings).
 
+**Your pages.** **Settings → Display → Pages** lists the six pages. Move a page up or down, or switch it off to leave it out. At least one page stays. A hidden page keeps working: a running Pomodoro or a conversion goes on.
+
 **When the eyes are shown** is your choice in **Settings → Appearance**:
 - **While closed** (the default): the open island shows a short soft line at the top instead. Click the line to close the island.
 - **Always:** the eyes stay above the open pages.

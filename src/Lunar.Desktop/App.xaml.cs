@@ -323,6 +323,7 @@ public partial class App : System.Windows.Application
         pages[(int)IslandPage.Usage] = new UsagePage { DataContext = _usage };
         var swiper = new SwiperView();
         swiper.Initialize(navigation, pages, motionOff);
+        navigation.Arrange(Lunar.Application.Shell.PageLayout.Parse(settings.Island.Pages, settings.Island.HiddenPages)); // ADR-0041
         _shell = new IslandShellView(eyesView, swiper, viewModel, motionOff);
         // A finished conversion makes the eyes smile and, while the island is open, throws a little confetti.
         _converterQueue.JobSucceeded += (_, _) => _shell?.Celebrate();
@@ -377,6 +378,7 @@ public partial class App : System.Windows.Application
         {
             ApplyIslandStyle(e.Current.Appearance.IslandStyle);
             _shell?.SetEyes(e.Current.Appearance.Eyes);
+            navigation.Arrange(Lunar.Application.Shell.PageLayout.Parse(e.Current.Island.Pages, e.Current.Island.HiddenPages));
         });
         SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
         _position.Start(); // placed before it is shown; a listener failure is logged inside and the window stays placed
