@@ -69,6 +69,8 @@ public partial class App : System.Windows.Application
     private IslandNotifications? _notifications;
     private Lunar.Application.Notifications.BannerHold? _bannerHold;
     private Lunar.Application.Dock.TaskbarHold? _taskbarHold;
+    private Lunar.Desktop.Glass.GlassPolicy? _glass;
+    private Lunar.Desktop.Features.Dock.DockPart? _dock;
     private Lunar.Desktop.Features.Recorder.RecordsGuardLink? _recordsGuards;
     private OutsideClickController? _outsideClicks;
     private ConverterQueueViewModel? _converterQueue;
@@ -221,6 +223,7 @@ public partial class App : System.Windows.Application
         // Before any window exists: every Lunar window, tooltip, menu, picker and message box is hidden from screen sharing (ADR-0019).
         _capture = new CaptureExclusionGuard(_services.GetRequiredService<ICaptureExclusion>());
         _capture.StartWatching();
+        _glass = new Lunar.Desktop.Glass.GlassPolicy(_services.GetRequiredService<ISystemThemeSource>(), _capture, toUi); // ADR-0049
 
         var viewModel = _islandViewModel = _services.GetRequiredService<IslandViewModel>();
         var eyesView = new EyesView();
@@ -494,7 +497,8 @@ public partial class App : System.Windows.Application
             openShortcut: _openShortcutSettings,
             showIntroduction: () => _introduction?.Show(),
             forgetLyrics: ForgetLyricsAsync,
-            frame: _services.GetRequiredService<IWindowFrame>());
+            frame: _services.GetRequiredService<IWindowFrame>(),
+            glass: _glass);
         _introduction = new IntroductionLauncher(
             _settingsService,
             _settingsWindow.NewModel,
@@ -556,12 +560,35 @@ public partial class App : System.Windows.Application
             RemoveLegacyUsageTokenAsync(),
             (_recording = _services.GetRequiredService<Lunar.Application.Recording.RecordingService>()).RecoverAsync(_lifetime.Token),
             RecoverDoNotDisturbAsync(),
-            (_taskbarHold = _services.GetRequiredService<Lunar.Application.Dock.TaskbarHold>()).RecoverAsync(),
+            StartDockAsync(toUi),
             _services.GetRequiredService<ConversionOrchestrator>().RecoverAbandonedAsync());
 
         // ADR-0025: an installer left from an update is removed off the UI thread, then the daily check is scheduled (the first one after 30 s).
         var updates = _services.GetRequiredService<Lunar.Application.Updates.UpdateService>();
         await Task.Run(updates.Start);
+    }
+
+    // ADR-0049: a taskbar that a killed run left away comes back first; then the dock, when it is on.
+    private async Task StartDockAsync(Action<Action> toUi)
+    {
+        _taskbarHold = _services!.GetRequiredService<Lunar.Application.Dock.TaskbarHold>();
+        await _taskbarHold.RecoverAsync();
+        if (_lifetime.IsCancellationRequested || _services is null)
+            return;
+        _dock = new Lunar.Desktop.Features.Dock.DockPart(
+            _settingsService!,
+            _services.GetRequiredService<IWindowEnvironment>(),
+            _services.GetRequiredService<IFullscreenMonitor>(),
+            new Lunar.Desktop.Features.Dock.TaskbarAway(_taskbarHold),
+            _services.GetRequiredService<IScreenStrip>(),
+            _services.GetRequiredService<IScreenBackdrop>(),
+            _glass!,
+            () => new Lunar.Desktop.Features.Dock.DockViewModel(_services.GetRequiredService<IShellPanels>()),
+            _ => Task.CompletedTask,
+            _capture,
+            toUi,
+            _log);
+        _dock.Start();
     }
 
     // The focus timer's repair first, then the banners' own, and only then is anything held (ADR-0045).
@@ -745,6 +772,8 @@ public partial class App : System.Windows.Application
         }
 
         _lifetime.Cancel();
+        _dock?.Dispose();
+        _dock = null;
         if (_instance is not null)
             _instance.ActivationRequested -= OnActivationRequested;
         _settingsApplier?.Dispose();
@@ -836,6 +865,8 @@ public partial class App : System.Windows.Application
             Duration: _uptime.Elapsed));
         _theme?.Dispose();
         _theme = null;
+        _glass?.Dispose();
+        _glass = null;
         _capture?.Dispose(); // last: windows closing above stay hidden until they are gone
         _capture = null;
         _toastPresenter = null;

@@ -46,6 +46,8 @@ public static class SettingsText
 
     public static string Offset(int pixels) => Strings.Format("Settings.Offset", pixels);
 
+    public static string Percent(int value) => Strings.Format("Notice.Percent", value);
+
     /// <summary>"Display 1 (main) 1920 x 1080": a number by position in the list, the main flag, and the size.</summary>
     public static string Monitor(int number, DisplayInfo display)
     {

@@ -16,10 +16,11 @@ public sealed class WindowsThemeSource : ISystemThemeSource, IDisposable
 {
     internal const string KeyPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
     internal const string ValueName = "AppsUseLightTheme";
+    internal const string TransparencyValueName = "EnableTransparency";
 
     private const string Component = "SystemTheme";
 
-    private readonly Func<int?> _read;
+    private readonly Func<string, int?> _read;
     private readonly string _keyPath;
     private readonly IDiagnosticLog? _log;
     private readonly object _gate = new();
@@ -29,11 +30,11 @@ public sealed class WindowsThemeSource : ISystemThemeSource, IDisposable
     private bool _readFailureLogged;
 
     public WindowsThemeSource(IDiagnosticLog? log = null)
-        : this(() => ReadFromRegistry(KeyPath), KeyPath, log)
+        : this(name => ReadFromRegistry(KeyPath, name), KeyPath, log)
     {
     }
 
-    internal WindowsThemeSource(Func<int?> read, string keyPath, IDiagnosticLog? log = null)
+    internal WindowsThemeSource(Func<string, int?> read, string keyPath, IDiagnosticLog? log = null)
     {
         _read = read ?? throw new ArgumentNullException(nameof(read));
         _keyPath = keyPath ?? throw new ArgumentNullException(nameof(keyPath));
@@ -70,24 +71,25 @@ public sealed class WindowsThemeSource : ISystemThemeSource, IDisposable
         }
     }
 
-    public bool PrefersLight
-    {
-        get
-        {
-            try
-            {
-                return _read() == 1;
-            }
-            catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
-            {
-                if (!_readFailureLogged)
-                {
-                    _readFailureLogged = true;
-                    _log?.Write(new DiagnosticEvent(DiagnosticLevel.Warning, "theme.read.failed", Component, "Read", ErrorCode.AccessDenied, ExceptionType: ex.GetType()));
-                }
+    public bool PrefersLight => Read(ValueName) == 1;
 
-                return false;
+    public bool TransparencyEffects => Read(TransparencyValueName) != 0;
+
+    private int? Read(string name)
+    {
+        try
+        {
+            return _read(name);
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            if (!_readFailureLogged)
+            {
+                _readFailureLogged = true;
+                _log?.Write(new DiagnosticEvent(DiagnosticLevel.Warning, "theme.read.failed", Component, "Read", ErrorCode.AccessDenied, ExceptionType: ex.GetType()));
             }
+
+            return null;
         }
     }
 
@@ -105,10 +107,10 @@ public sealed class WindowsThemeSource : ISystemThemeSource, IDisposable
         stop?.Dispose();
     }
 
-    private static int? ReadFromRegistry(string keyPath)
+    private static int? ReadFromRegistry(string keyPath, string name)
     {
         using var key = Registry.CurrentUser.OpenSubKey(keyPath, writable: false);
-        return key?.GetValue(ValueName) as int?;
+        return key?.GetValue(name) as int?;
     }
 
     private void OnKeyChanged()

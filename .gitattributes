@@ -4,6 +4,7 @@
 # Binary assets
 *.png binary
 *.ico binary
+*.ps binary
 
 # Command Prompt scripts need Windows line endings.
 *.cmd text eol=crlf

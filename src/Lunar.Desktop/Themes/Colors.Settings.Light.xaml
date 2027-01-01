@@ -40,6 +40,10 @@
     <GradientStop Offset="0" Color="#5B8CFF" />
     <GradientStop Offset="1" Color="#3A5BE0" />
   </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Lunar.Brush.Category.Dock" StartPoint="0.3,0" EndPoint="0.7,1">
+    <GradientStop Offset="0" Color="#2FB4C8" />
+    <GradientStop Offset="1" Color="#1B8299" />
+  </LinearGradientBrush>
   <LinearGradientBrush x:Key="Lunar.Brush.Category.Appearance" StartPoint="0.3,0" EndPoint="0.7,1">
     <GradientStop Offset="0" Color="#C77DFF" />
     <GradientStop Offset="1" Color="#8A4BE0" />

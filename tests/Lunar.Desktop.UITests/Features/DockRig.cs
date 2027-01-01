@@ -1,0 +1,239 @@
+using System.Windows;
+using System.Windows.Threading;
+using Lunar.Application.Abstractions.Shell;
+using Lunar.Application.Settings;
+using Lunar.Application.Settings.Models;
+using Lunar.Application.Shell.Models;
+using Lunar.Desktop.Features.Dock;
+using Lunar.Desktop.Glass;
+using Lunar.Desktop.UITests.Themes;
+using Lunar.Domain.Shared;
+
+namespace Lunar.Desktop.UITests.Features;
+
+/// <summary>The real dock over fakes of Windows, far off the real screen. <see cref="Happened"/> has what was done to Windows, in order.</summary>
+internal sealed class DockRig : IDisposable
+{
+    public const string Main = "\\\\.\\DISPLAY1";
+
+    public List<string> Happened { get; } = [];
+    public FakeDisplays Displays { get; }
+    public FakeFullscreen Fullscreen { get; } = new();
+    public FakeTaskbar Taskbar { get; }
+    public FakeStrip Strip { get; }
+    public FakeBackdrop Backdrop { get; } = new();
+    public FakePanels Panels { get; } = new();
+    public ThemeApplierTests.FakeThemeSource Theme { get; } = new();
+    public SettingsService Settings { get; }
+    public GlassPolicy Glass { get; }
+    public DockPart Part { get; }
+
+    public DockRig(bool on = true, bool highContrast = false, LunarSettings? settings = null)
+    {
+        // As in the app: what is awaited on this thread goes on here.
+        var ui = Dispatcher.CurrentDispatcher;
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(ui));
+        void Post(Action work)
+        {
+            if (ui.CheckAccess())
+                work();
+            else
+                ui.BeginInvoke(work);
+        }
+
+        Displays = new FakeDisplays { All = [Display(Main)] };
+        Taskbar = new FakeTaskbar(Happened);
+        Strip = new FakeStrip(Happened);
+        settings ??= LunarSettings.Defaults;
+        Settings = new SettingsService(new SettingsWindowTests.Repository { Stored = settings with { Dock = settings.Dock with { Enabled = on } } });
+        Settings.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+        Glass = new GlassPolicy(Theme, null, Post, () => highContrast);
+        Part = new DockPart(Settings, Displays, Fullscreen, Taskbar, Strip, Backdrop, Glass, () => new DockViewModel(Panels),
+            _ =>
+            {
+                Happened.Add("prepare");
+                return Task.CompletedTask;
+            }, null, Post);
+    }
+
+    public DockWindow Window => Part.Window ?? throw new InvalidOperationException("The dock is off.");
+
+    /// <summary>The scale the windows of this test run have.</summary>
+    public static int Dpi { get; } = (int)Math.Round(System.Windows.Media.VisualTreeHelper.GetDpi(new System.Windows.Media.DrawingVisual()).PixelsPerInchX);
+
+    /// <summary>A display far left of the real ones, so nothing is seen.</summary>
+    public static DisplayInfo Display(string id, int? dpi = null, int width = 1920, int height = 1080) =>
+        new(id, true, new PixelRect(-20000, 0, width, height), new PixelRect(-20000, 0, width, height - 48), dpi ?? Dpi, dpi ?? Dpi);
+
+    public void Start()
+    {
+        Part.Start();
+        Settle();
+    }
+
+    public void Change(Func<LunarSettings, LunarSettings> change)
+    {
+        var saved = Settings.UpdateAsync(change, CancellationToken.None);
+        Until(() => saved.IsCompleted);
+        Settle();
+    }
+
+    public void Settle()
+    {
+        Until(() => Part.Settled.IsCompleted);
+        Pump();
+    }
+
+    public static void Until(Func<bool> done)
+    {
+        var end = Environment.TickCount64 + 5000;
+        while (!done())
+        {
+            if (Environment.TickCount64 > end)
+                throw new TimeoutException();
+            Pump();
+            Thread.Sleep(2);
+        }
+    }
+
+    public static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+
+    public void Dispose()
+    {
+        Part.Dispose();
+        Glass.Dispose();
+        Settings.Dispose();
+    }
+
+    internal sealed class FakeDisplays : IWindowEnvironment
+    {
+        public IReadOnlyList<DisplayInfo> All { get; set; } = [];
+
+        public event Action? DisplaysChanged;
+
+        public int Listeners => DisplaysChanged?.GetInvocationList().Length ?? 0;
+
+        public void Raise() => DisplaysChanged?.Invoke();
+
+        public Result Start() => Result.Success();
+
+        public Result<IReadOnlyList<DisplayInfo>> GetDisplays() => Result.Success(All);
+
+        public void Dispose()
+        {
+        }
+    }
+
+    internal sealed class FakeFullscreen : IFullscreenMonitor
+    {
+        public string? Filled { get; set; }
+
+        public event Action? Changed;
+
+        public int Listeners => Changed?.GetInvocationList().Length ?? 0;
+
+        public void Fill(string? display)
+        {
+            Filled = display;
+            Changed?.Invoke();
+        }
+
+        public Result Start() => Result.Success();
+
+        public Result<bool> IsFullscreen(string displayId) => Result.Success(displayId == Filled);
+
+        public void Dispose()
+        {
+        }
+    }
+
+    internal sealed class FakeTaskbar(List<string> happened) : ITaskbarAway
+    {
+        public bool Refuses { get; set; }
+
+        public bool IsAway { get; private set; }
+
+        public event Action? Lost;
+
+        public Task SetAwayAsync(bool away)
+        {
+            happened.Add(away ? "taskbar away" : "taskbar back");
+            IsAway = away && !Refuses;
+            return Task.CompletedTask;
+        }
+
+        public void ComeBack()
+        {
+            IsAway = false;
+            Lost?.Invoke();
+        }
+    }
+
+    internal sealed class FakeStrip(List<string> happened) : IScreenStrip
+    {
+        public int? Height { get; private set; }
+
+        public Result Reserve(nint window, DisplayInfo display, int height)
+        {
+            happened.Add("strip " + height);
+            Height = height;
+            return Result.Success();
+        }
+
+        public void Release()
+        {
+            if (Height is not null)
+                happened.Add("strip back");
+            Height = null;
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
+    internal sealed class FakeBackdrop : IScreenBackdrop
+    {
+        public List<FakeWatch> Watches { get; } = [];
+
+        public IBackdropWatch Watch(Action<BackdropPicture> changed)
+        {
+            var watch = new FakeWatch(changed);
+            Watches.Add(watch);
+            return watch;
+        }
+    }
+
+    internal sealed class FakeWatch(Action<BackdropPicture> changed) : IBackdropWatch
+    {
+        public PixelRect? Area { get; private set; }
+
+        public int Blur { get; private set; }
+
+        public bool IsDisposed { get; private set; }
+
+        public void Look(PixelRect area, int blur)
+        {
+            Area = area;
+            Blur = blur;
+            changed(new BackdropPicture(area, area.Width / 2, area.Height / 2, new int[area.Width / 2 * (area.Height / 2)]));
+        }
+
+        public void Pause() => Area = null;
+
+        public void Dispose() => IsDisposed = true;
+    }
+
+    internal sealed class FakePanels : IShellPanels
+    {
+        public int Starts { get; private set; }
+
+        public Result OpenStart()
+        {
+            Starts++;
+            return Result.Success();
+        }
+
+        public Task<Result> OpenTrayIconsAsync(CancellationToken ct) => Task.FromResult(Result.Success());
+    }
+}

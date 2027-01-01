@@ -27,6 +27,7 @@ internal sealed class SettingsWindowLauncher : IDisposable
     private readonly Action? _showIntroduction;
     private readonly Func<CancellationToken, Task<bool>>? _forgetLyrics;
     private readonly IWindowFrame? _frame;
+    private readonly Lunar.Desktop.Glass.GlassPolicy? _glass;
     private SettingsWindow? _window;
     private SettingsViewModel? _model;
     private bool _disposed;
@@ -46,8 +47,10 @@ internal sealed class SettingsWindowLauncher : IDisposable
         OpenShortcutViewModel? openShortcut = null,
         Action? showIntroduction = null,
         Func<CancellationToken, Task<bool>>? forgetLyrics = null,
-        IWindowFrame? frame = null)
+        IWindowFrame? frame = null,
+        Lunar.Desktop.Glass.GlassPolicy? glass = null)
     {
+        _glass = glass;
         _frame = frame;
         _forgetLyrics = forgetLyrics;
         _showIntroduction = showIntroduction;
@@ -78,6 +81,7 @@ internal sealed class SettingsWindowLauncher : IDisposable
             Translation = _translation,
             OpenShortcut = _openShortcut,
             ForgetLyrics = _forgetLyrics,
+            Glass = _glass,
             ShowIntroductionCommand = _showIntroduction is { } show ? new RelayCommand(show) : null
         };
 

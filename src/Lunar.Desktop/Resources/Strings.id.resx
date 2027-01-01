@@ -698,4 +698,13 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Lyrics.ShiftEarlier" xml:space="preserve"><value>{0} dtk lebih awal</value></data>
   <data name="Lyrics.ShiftLater" xml:space="preserve"><value>{0} dtk lebih lambat</value></data>
   <data name="Settings.ForgetLyricsTitle" xml:space="preserve"><value>Lirik tersimpan</value></data>
+  <data name="Dock.Title" xml:space="preserve"><value>Dock Lunar</value></data>
+  <data name="Dock.Start" xml:space="preserve"><value>Mulai</value></data>
+  <data name="Settings.CategoryDock" xml:space="preserve"><value>Dock</value></data>
+  <data name="Settings.Dock" xml:space="preserve"><value>Tampilkan dock</value></data>
+  <data name="Settings.DockHint" xml:space="preserve"><value>Dock melayang di tepi bawah menggantikan taskbar Windows. Taskbar kembali saat dock dimatikan atau Lunar ditutup.</value></data>
+  <data name="Settings.Transparency" xml:space="preserve"><value>Transparansi kaca</value></data>
+  <data name="Settings.TransparencyHint" xml:space="preserve"><value>0% padat, 100% bening.</value></data>
+  <data name="Settings.DockTransparency" xml:space="preserve"><value>Transparansi dock</value></data>
+  <data name="Settings.GlassIsSolid" xml:space="preserve"><value>Efek transparansi Windows mati atau Kontras Tinggi menyala, jadi kacanya padat sekarang.</value></data>
 </root>

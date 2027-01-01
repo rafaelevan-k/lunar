@@ -127,6 +127,9 @@ public static class ServiceRegistration
             Environment.ProcessId,
             sp.GetRequiredService<IDiagnosticLog>()));
 
+        services.AddSingleton<IScreenBackdrop>(sp => new Lunar.Windows.Capture.ScreenBackdrop(sp.GetRequiredService<IDiagnosticLog>()));
+        services.AddSingleton<IScreenStrip>(_ => new Lunar.Windows.Shell.WindowsScreenStrip());
+
         // The apps in the dock (ADR-0049). Nothing is followed or read before the dock is turned on.
         services.AddSingleton<IAppWindows>(sp => new Lunar.Windows.Dock.WindowsAppWindows(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<IAppCatalog>(sp => new Lunar.Windows.Dock.WindowsAppCatalog(sp.GetRequiredService<IAppLauncher>(), sp.GetRequiredService<IDiagnosticLog>()));

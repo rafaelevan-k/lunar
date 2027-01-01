@@ -971,7 +971,7 @@ public sealed partial class SettingsWindowTests
         Assert.False(launcher.IsOpen);
     });
 
-    // Every control ends inside the part that scrolls, and the list of categories is whole.
+    // Every control ends inside the part that scrolls, and the list of categories is whole or can be seen to scroll.
     private static void AssertFits(SettingsWindow window, SettingsCategory category)
     {
         var scroll = window.ContentScroll;
@@ -983,7 +983,9 @@ public sealed partial class SettingsWindowTests
         }
 
         var last = window.Categories.Items.Cast<ListBoxItem>().Last();
-        Assert.True(last.TranslatePoint(new Point(0, last.ActualHeight), window.Categories).Y <= window.Categories.ActualHeight + 0.5, "the categories are cut off");
+        var list = Descendants<ScrollViewer>(window.Categories).First();
+        Assert.True(list.ComputedVerticalScrollBarVisibility == Visibility.Visible
+            || last.TranslatePoint(new Point(0, last.ActualHeight), window.Categories).Y <= window.Categories.ActualHeight + 0.5, "the categories are cut off");
     }
 
     private static double Contrast(Color a, Color b)
@@ -1186,9 +1188,29 @@ public sealed partial class SettingsWindowTests
         using var rig = new Rig(translation: true);
         Pump();
         var brushes = rig.Window.Categories.Items.Cast<ListBoxItem>().Select(i => i.Background).ToList();
-        Assert.Equal(8, brushes.Count);
-        Assert.Equal(8, brushes.OfType<LinearGradientBrush>().Select(b => b.GradientStops[0].Color).Distinct().Count());
+        Assert.Equal(Enum.GetValues<SettingsCategory>().Length, brushes.Count);
+        Assert.Equal(brushes.Count, brushes.OfType<LinearGradientBrush>().Select(b => b.GradientStops[0].Color).Distinct().Count());
         Assert.DoesNotContain("Category.", File.ReadAllText(System.IO.Path.Combine(Themes.ThemeTokenTests.DesktopDirectory, "Themes", "Colors.HighContrast.xaml")), StringComparison.Ordinal);
+    });
+
+    // FE-71: the slider saves while it moves, one save at a time, and ends at the newest value.
+    [Fact]
+    public void TheGlassOfTheDockIsSavedWhileTheSliderMoves() => RunOnSta(() =>
+    {
+        using var rig = new Rig();
+        rig.Window.Categories.SelectedIndex = (int)SettingsCategory.Dock;
+        Pump();
+        Assert.Equal(rig.Service.Current.Dock.Transparency, rig.Window.DockTransparencySlider.Value);
+        foreach (var value in new[] { 10.0, 35, 80 })
+            rig.Window.DockTransparencySlider.Value = value;
+        Pump();
+        Assert.Equal(80, rig.Service.Current.Dock.Transparency);
+
+        Assert.False(rig.Service.Current.Dock.Enabled);
+        rig.Window.DockSwitch.Command.Execute(null);
+        Pump();
+        Assert.True(rig.Service.Current.Dock.Enabled);
+        Assert.Equal(80, rig.Window.DockTransparencySlider.Value);
     });
 
     [Fact]
@@ -1465,14 +1487,14 @@ public sealed partial class SettingsWindowTests
         Assert.Equal("General", rig.Window.CategoryTitle.Text);
         Assert.Equal("Settings", AutomationProperties.GetName(rig.Window.Categories));
         var seen = new List<string>();
-        var pages = new FrameworkElement[] { rig.Window.GeneralPage, rig.Window.IslandPage, rig.Window.AppearancePage, rig.Window.NoticesPage, rig.Window.ConverterPage, rig.Window.TranslationPage, rig.Window.PrivacyPage, rig.Window.UpdatesPage };
+        var pages = new FrameworkElement[] { rig.Window.GeneralPage, rig.Window.IslandPage, rig.Window.DockPage, rig.Window.AppearancePage, rig.Window.NoticesPage, rig.Window.ConverterPage, rig.Window.TranslationPage, rig.Window.PrivacyPage, rig.Window.UpdatesPage };
         rig.InEachCategory(category =>
         {
             seen.Add(rig.Window.CategoryTitle.Text);
             Assert.Equal(pages[(int)category], Assert.Single(pages, p => p.IsVisible));
             Assert.Equal(rig.Window.CategoryTitle.Text, AutomationProperties.GetName((ListBoxItem)rig.Window.Categories.SelectedItem));
         });
-        Assert.Equal(["General", "Island", "Appearance", "Notices", "File converter", "Privacy", "Updates"], seen); // this rig has no translation
+        Assert.Equal(["General", "Island", "Dock", "Appearance", "Notices", "File converter", "Privacy", "Updates"], seen); // this rig has no translation
     });
 
     [Fact]

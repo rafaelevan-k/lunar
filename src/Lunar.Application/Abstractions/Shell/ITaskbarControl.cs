@@ -17,7 +17,10 @@ public interface ITaskbarControl : IDisposable
     /// </summary>
     Task<Result> StepAsideAsync(CancellationToken ct);
 
-    /// <summary>Shows the taskbar again, set to hide itself or not. Fast; callable from any thread. Harmless when it is there already.</summary>
+    /// <summary>
+    /// Shows the taskbar again, set to hide itself or not, and waits until it stays: a third of a second, two at most. Callable from any thread, but not
+    /// for the UI thread. Harmless when it is there already.
+    /// </summary>
     Result PutBack(bool hidesItself);
 
     /// <summary>Begins to listen for <see cref="Renewed"/>. Harmless when already listening.</summary>
@@ -26,7 +29,7 @@ public interface ITaskbarControl : IDisposable
     void StopWatching();
 
     /// <summary>
-    /// Windows made a new taskbar (Explorer started again) or the displays changed, so the taskbar may be back. Raised on a thread-pool thread; a
+    /// Windows made a new taskbar (Explorer started again), showed it again or the displays changed, so the taskbar may be back. Raised on a thread-pool thread; a
     /// throwing handler is isolated.
     /// </summary>
     event Action? Renewed;

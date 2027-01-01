@@ -42,6 +42,15 @@ public sealed class WindowsTaskbarControlTests
     }
 
     [Fact]
+    public void ItIsBackOnlyWhenItStays()
+    {
+        var native = new FakeNative(1) { HidesOnceMoreAfterTheChange = true };
+        using var control = new WindowsTaskbarControl(native);
+        Assert.True(control.PutBack(false).IsSuccess);
+        Assert.True(native.IsShown(1));
+    }
+
+    [Fact]
     public async Task WithoutATaskbarItSaysSo()
     {
         using var control = new WindowsTaskbarControl(new FakeNative(0));
@@ -87,6 +96,12 @@ public sealed class WindowsTaskbarControlTests
             TestContext.Current.SendDiagnosticMessage($"away after {clock.ElapsedMilliseconds} ms");
             Assert.All(native.Bars(), bar => Assert.False(native.IsShown(bar)));
             Assert.True(control.Watch().IsSuccess);
+            // Shown by somebody else: it is noticed.
+            renewed = new TaskCompletionSource();
+            native.Show(native.Bars()[0], true);
+            await renewed.Task.WaitAsync(TimeSpan.FromSeconds(3), Ct);
+            native.Show(native.Bars()[0], false);
+            renewed = new TaskCompletionSource();
             // What Explorer sends when it has made a new taskbar, here to Lunar only.
             PostMessage(control.ListenerWindow, TaskbarNative.RegisterWindowMessage("TaskbarCreated"), 0, 0);
         }
@@ -110,9 +125,11 @@ public sealed class WindowsTaskbarControlTests
         private readonly HashSet<nint> _hidden = [];
         private bool _hides;
         private int _polls;
+        private int _looks;
 
         public List<string> Calls { get; } = [];
         public int ShowsAgain { get; set; }
+        public bool HidesOnceMoreAfterTheChange { get; set; }
 
         public IReadOnlyList<nint> Bars() => [.. Enumerable.Range(1, count).Select(i => (nint)i)];
 
@@ -132,6 +149,8 @@ public sealed class WindowsTaskbarControlTests
                 _hidden.Remove(bar);
             }
 
+            if (HidesOnceMoreAfterTheChange && ++_looks == 3)
+                _hidden.Add(bar);
             return !_hidden.Contains(bar);
         }
 

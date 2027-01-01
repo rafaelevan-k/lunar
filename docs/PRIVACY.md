@@ -1,6 +1,6 @@
 # Lunar privacy and diagnostics
 
-This notice describes what Lunar 1.x does with your data, and it is installed next to the app. It is based on ADR-0009 (logging), ADR-0014 and ADR-0015 (Usage page), ADR-0019 (screen sharing), ADR-0020 (notes), ADR-0021 (brightness), ADR-0022 (recordings), ADR-0023 (Pomodoro and Do Not Disturb), ADR-0025 (update check), ADR-0026 (music in the island), ADR-0028 (screen translation), ADR-0030 (clicks elsewhere), ADR-0031 (full screen), ADR-0032 (the shortcut), ADR-0038 (short notices), ADR-0045 (Windows notifications), ADR-0046 (lyrics) and ADR-0029 (Duplicate mode).
+This notice describes what Lunar 1.x does with your data, and it is installed next to the app. It is based on ADR-0009 (logging), ADR-0014 and ADR-0015 (Usage page), ADR-0019 (screen sharing), ADR-0020 (notes), ADR-0021 (brightness), ADR-0022 (recordings), ADR-0023 (Pomodoro and Do Not Disturb), ADR-0025 (update check), ADR-0026 (music in the island), ADR-0028 (screen translation), ADR-0030 (clicks elsewhere), ADR-0031 (full screen), ADR-0032 (the shortcut), ADR-0038 (short notices), ADR-0045 (Windows notifications), ADR-0046 (lyrics), ADR-0049 (the dock) and ADR-0029 (Duplicate mode).
 
 ## Summary
 
@@ -69,6 +69,14 @@ Lunar asks Windows to leave every one of its windows out of screen capture (ADR-
 ## Projectors in Duplicate mode (ADR-0029)
 
 A projector or monitor on a cable is a display, not a capture, so the setting above cannot keep Lunar off it. In Duplicate mode Windows shows the same picture on every screen. With **Settings → Privacy → Hide Lunar while the screen is duplicated** on (the default), the island hides itself from every screen while Windows duplicates the screen, and comes back when it stops. To know this, Lunar asks Windows only which outputs show the same desktop picture. It reads no display names or serial numbers, keeps nothing, and logs only that hiding started or ended, or an error code. Windows you open yourself (Settings, the tray menu, a screen translation) still appear on the projector.
+
+## The dock and its glass (ADR-0049)
+
+The dock is off until you turn it on in **Settings → Dock**, and nothing below happens while it is off.
+
+- **Glass.** To show a soft picture of what is behind it, Lunar reads the strip of the screen behind the dock while the dock is shown. The picture stays in memory for a moment, is never saved, logged or sent, and nothing in it is recognised. Turn off **Transparency effects** in Windows to get a solid dock; then the screen is not read for it at all.
+- **Apps.** Lunar asks Windows which windows are open and which app they belong to, to draw them in the dock. Window titles stay in memory. Only the apps you pin are saved, in your settings on this PC. No app and no title is logged.
+- **The Windows taskbar** is hidden while the dock is on and comes back when you turn the dock off or close Lunar.
 
 ## Clicks, full screen and the shortcut (ADR-0030, ADR-0031, ADR-0032)
 

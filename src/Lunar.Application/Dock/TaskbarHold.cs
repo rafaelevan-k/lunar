@@ -28,6 +28,9 @@ public sealed class TaskbarHold : IDisposable
     private volatile bool _closed;
     private volatile bool _held;
     private bool _before; // under the gate
+    private readonly Queue<long> _returns = []; // under the gate
+    internal const int MaxReturns = 12;
+    private const long ReturnsWithin = 30_000;
 
     /// <param name="marker">A marker of its own, never the one of the focus timer.</param>
     /// <param name="processId">The process that holds the taskbar; written to the marker so a guard only repairs its own.</param>
@@ -46,6 +49,9 @@ public sealed class TaskbarHold : IDisposable
 
     /// <summary>The taskbar is away now.</summary>
     public bool IsHeld => _held;
+
+    /// <summary><see cref="IsHeld"/> ended although nobody asked for it: Windows wants its taskbar there. Raised on a thread-pool thread.</summary>
+    public event Action? Lost;
 
     /// <summary>
     /// Puts back a taskbar that an unexpected stop left away. Used at start-up, by the guard and by the uninstaller.
@@ -188,13 +194,26 @@ public sealed class TaskbarHold : IDisposable
         if (!_held || _closed)
             return;
         StartGuard();
-        var aside = await _taskbar.StepAsideAsync(CancellationToken.None).ConfigureAwait(false);
+        var aside = IsTooOften()
+            ? Result.Failure(new OperationError(ErrorCode.Unsupported, "Windows keeps showing its taskbar."))
+            : await _taskbar.StepAsideAsync(CancellationToken.None).ConfigureAwait(false);
         if (aside.IsFailure)
         {
             Log(DiagnosticLevel.Warning, "taskbar.hold.failed", "Renewed", aside.Error!.Code);
             await PutBackAsync().ConfigureAwait(false);
+            Lost?.Invoke();
         }
     });
+
+    // Never a fight with Windows without an end: after many returns in a short time the taskbar stays.
+    private bool IsTooOften()
+    {
+        var now = Environment.TickCount64;
+        _returns.Enqueue(now);
+        while (_returns.Peek() < now - ReturnsWithin)
+            _returns.Dequeue();
+        return _returns.Count > MaxReturns;
+    }
 
     private async Task RunAsync(string operation, Func<Task> work)
     {

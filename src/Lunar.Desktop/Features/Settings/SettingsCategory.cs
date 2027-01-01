@@ -5,6 +5,7 @@ internal enum SettingsCategory
 {
     General,
     Island,
+    Dock,
     Appearance,
     Notices,
     Converter,

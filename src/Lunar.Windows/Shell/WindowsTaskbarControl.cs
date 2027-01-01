@@ -18,6 +18,8 @@ public sealed class WindowsTaskbarControl : ITaskbarControl
     private static readonly TimeSpan SlideTimeout = TimeSpan.FromSeconds(1.5);
     private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(50);
     private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(300);
+    private static readonly TimeSpan BackTimeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan QuietTime = TimeSpan.FromMilliseconds(250);
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(2);
 
     private readonly ITaskbarNative _native;
@@ -78,12 +80,27 @@ public sealed class WindowsTaskbarControl : ITaskbarControl
         var bars = _native.Bars();
         if (bars.Count == 0)
             return Result.Failure(NoTaskbar());
-        foreach (var bar in bars)
-            _native.Show(bar, true);
         _native.SetHidesItself(hidesItself);
-        return bars.All(_native.IsShown) && _native.HidesItself() == hidesItself
-            ? Result.Success()
-            : Result.Failure(new OperationError(ErrorCode.Unsupported, "The Windows taskbar did not come back."));
+        // Explorer hides it once more for a moment after that change, so it counts as back only when it has stayed.
+        var clock = Stopwatch.StartNew();
+        var since = clock.Elapsed;
+        while (clock.Elapsed < BackTimeout)
+        {
+            var steady = _native.HidesItself() == hidesItself;
+            foreach (var bar in _native.Bars().Where(bar => !_native.IsShown(bar)))
+            {
+                steady = false;
+                _native.Show(bar, true);
+            }
+
+            if (!steady)
+                since = clock.Elapsed;
+            else if (clock.Elapsed - since >= Settle)
+                return Result.Success();
+            Thread.Sleep(Poll);
+        }
+
+        return Result.Failure(new OperationError(ErrorCode.Unsupported, "The Windows taskbar did not come back."));
     }
 
     public Result Watch()
@@ -141,14 +158,18 @@ public sealed class WindowsTaskbarControl : ITaskbarControl
     private sealed class Listener
     {
         private const uint WmDisplayChange = 0x007E;
+        private const uint WmTimer = 0x0113;
+        private const uint ObjectShown = 0x8002;
         private readonly WindowsTaskbarControl _owner;
         private readonly TaskCompletionSource<IntPtr> _window = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly uint _taskbarCreated = TaskbarNative.RegisterWindowMessage("TaskbarCreated");
+        private readonly TaskbarNative.WinEventCallback _onShown;
         private volatile bool _closed;
 
         public Listener(WindowsTaskbarControl owner)
         {
             _owner = owner;
+            _onShown = OnShown;
             new Thread(Run) { IsBackground = true, Name = "Lunar.TaskbarWatcher" }.Start();
         }
 
@@ -169,6 +190,7 @@ public sealed class WindowsTaskbarControl : ITaskbarControl
             var instance = NativeMethods.GetModuleHandle(null);
             NativeMethods.WndProc wndProc = HandleMessage;
             var registered = false;
+            nint hook = 0;
             try
             {
                 var windowClass = new NativeMethods.WndClassEx
@@ -185,6 +207,8 @@ public sealed class WindowsTaskbarControl : ITaskbarControl
                 _window.TrySetResult(window);
                 if (window == IntPtr.Zero)
                     return;
+                // Explorer also shows its taskbar again without a word, as after a change of the free part of a display.
+                hook = TaskbarNative.SetWinEventHook(ObjectShown, ObjectShown, 0, _onShown, TaskbarNative.ProcessOf(TaskbarNative.FindWindowEx(0, 0, "Shell_TrayWnd", null)), 0, 0);
                 if (_closed)
                     NativeMethods.DestroyWindow(window);
                 while (NativeMethods.GetMessage(out var message, IntPtr.Zero, 0, 0) > 0)
@@ -193,10 +217,19 @@ public sealed class WindowsTaskbarControl : ITaskbarControl
             finally
             {
                 _window.TrySetResult(IntPtr.Zero);
+                if (hook != 0)
+                    TaskbarNative.UnhookWinEvent(hook);
                 if (registered)
                     NativeMethods.UnregisterClass(className, instance);
                 GC.KeepAlive(wndProc);
             }
+        }
+
+        // On the thread of this window. A burst is one event, after a moment of quiet.
+        private void OnShown(nint hook, uint happened, nint window, int thing, int child, uint thread, uint time)
+        {
+            if (thing == 0 && !_closed && _owner._native.Bars().Contains(window))
+                TaskbarNative.SetTimer(Window, 1, (uint)QuietTime.TotalMilliseconds, 0);
         }
 
         private IntPtr HandleMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam)
@@ -205,6 +238,11 @@ public sealed class WindowsTaskbarControl : ITaskbarControl
             {
                 case NativeMethods.WM_CLOSE:
                     NativeMethods.DestroyWindow(hwnd);
+                    return IntPtr.Zero;
+                case WmTimer:
+                    TaskbarNative.KillTimer(hwnd, 1);
+                    if (!_closed && _owner._native.Bars().Any(_owner._native.IsShown))
+                        _owner.Publish();
                     return IntPtr.Zero;
                 case NativeMethods.WM_DESTROY:
                     NativeMethods.PostQuitMessage(0);
@@ -320,6 +358,31 @@ internal static class TaskbarNative
         var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
         return GetMonitorInfo(MonitorFromWindow(window, 2), ref info) ? info.Monitor : default;
     }
+
+    internal delegate void WinEventCallback(nint hook, uint happened, nint window, int thing, int child, uint thread, uint time);
+
+    internal static uint ProcessOf(nint window)
+    {
+        _ = GetWindowThreadProcessId(window, out var process);
+        return process;
+    }
+
+    [DllImport("user32.dll")]
+    internal static extern nint SetWinEventHook(uint first, uint last, nint module, WinEventCallback callback, uint process, uint thread, uint flags);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool UnhookWinEvent(nint hook);
+
+    [DllImport("user32.dll")]
+    internal static extern nuint SetTimer(nint window, nuint id, uint milliseconds, nint callback);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool KillTimer(nint window, nuint id);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint window, out uint process);
 
     [DllImport("shell32.dll")]
     internal static extern nuint SHAppBarMessage(uint message, ref AppBarData data);

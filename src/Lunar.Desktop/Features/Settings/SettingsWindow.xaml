@@ -97,7 +97,8 @@
              automation:AutomationProperties.Name="{res:Text X.Settings}">
       <ListBox.Template>
         <ControlTemplate TargetType="ListBox">
-          <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden" Padding="2">
+          <!-- The bar is only there in a low window, where not every category has room. -->
+          <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="2">
             <Grid>
               <c:SelectionGlide Fill="{DynamicResource Lunar.Brush.Control}" />
               <ItemsPresenter />
@@ -107,6 +108,7 @@
       </ListBox.Template>
       <ListBoxItem Tag="&#xE713;" Background="{DynamicResource Lunar.Brush.Category.General}" Content="{res:Text Settings.CategoryGeneral}" />
       <ListBoxItem Tag="&#xE7F4;" Background="{DynamicResource Lunar.Brush.Category.Island}" Content="{res:Text Settings.CategoryIsland}" />
+      <ListBoxItem Tag="&#xE90E;" Background="{DynamicResource Lunar.Brush.Category.Dock}" Content="{res:Text Settings.CategoryDock}" />
       <ListBoxItem Tag="&#xE790;" Background="{DynamicResource Lunar.Brush.Category.Appearance}" Content="{res:Text X.Appearance}" />
       <ListBoxItem Tag="&#xEA8F;" Background="{DynamicResource Lunar.Brush.Category.Notices}" Content="{res:Text Settings.CategoryNotices}" />
       <ListBoxItem Tag="&#xE8AB;" Background="{DynamicResource Lunar.Brush.Category.Converter}" Content="{res:Text X.FileConverter}" />
@@ -275,6 +277,29 @@
         </ItemsControl>
       </Border>
       <TextBlock Text="{res:Text Settings.PagesHint}" Style="{StaticResource GroupNote}" />
+      </StackPanel>
+
+      <!-- ADR-0049: the dock. Turning it on and its glass can be seen at once at the lower edge of the display. -->
+      <StackPanel x:Name="DockPage" Visibility="Collapsed">
+      <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
+      <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
+        <c:SettingRow Title="{res:Text Settings.Dock}" Hint="{res:Text Settings.DockHint}">
+          <Button x:Name="DockSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding DockOn}" Command="{Binding ToggleDockCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.Dock}" automation:AutomationProperties.HelpText="{res:Text Settings.DockHint}" />
+        </c:SettingRow>
+        <StackPanel>
+          <c:SettingRow Title="{res:Text Settings.Transparency}" Hint="{res:Text Settings.TransparencyHint}">
+            <StackPanel Orientation="Horizontal">
+              <Slider x:Name="DockTransparencySlider" Style="{DynamicResource Lunar.Style.LevelSlider}" Width="180" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
+                      Value="{Binding DockTransparency, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsEditable}"
+                      automation:AutomationProperties.Name="{res:Text Settings.DockTransparency}" automation:AutomationProperties.HelpText="{res:Text Settings.TransparencyHint}" />
+              <TextBlock Text="{Binding DockTransparencyText}" Style="{DynamicResource Lunar.Text.Body}" Width="48" TextAlignment="Right" VerticalAlignment="Center" />
+            </StackPanel>
+          </c:SettingRow>
+          <TextBlock x:Name="DockSolidNote" Text="{res:Text Settings.GlassIsSolid}" Style="{StaticResource RowNote}" Visibility="{Binding GlassIsSolid, Converter={StaticResource BoolToVisible}}" />
+        </StackPanel>
+      </c:SettingGroup>
+      </Border>
       </StackPanel>
 
       <StackPanel x:Name="AppearancePage" Visibility="Collapsed">

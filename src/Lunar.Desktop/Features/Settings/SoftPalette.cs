@@ -38,6 +38,10 @@ internal sealed class SoftPalette(Window window)
             window.Resources.MergedDictionaries.Add(controls);
         }
 
+        var dark = System.Windows.Application.Current?.TryFindResource("Lunar.Color.Background") is not Color background || Luminance(background) < 0.5;
+        var name = SystemParameters.HighContrast ? null : dark ? "Dark" : "Light";
+        if (_soft is not null && Name == name)
+            return; // already there; a slider saves many times while it moves
         if (_soft is not null)
         {
             window.Resources.MergedDictionaries.Remove(_soft);
@@ -45,10 +49,8 @@ internal sealed class SoftPalette(Window window)
             Name = null;
         }
 
-        if (SystemParameters.HighContrast)
+        if (name is null)
             return;
-        var dark = System.Windows.Application.Current?.TryFindResource("Lunar.Color.Background") is not Color background || Luminance(background) < 0.5;
-        var name = dark ? "Dark" : "Light";
         _soft = Load("Colors.Settings." + name);
         if (_soft is null)
             return; // without its palette the window keeps the Lunar one

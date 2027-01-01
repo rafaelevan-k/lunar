@@ -1,0 +1,176 @@
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Interop;
+using System.Windows.Media;
+using Lunar.Desktop.Features.Dock;
+using Lunar.Desktop.Shell;
+using Xunit;
+using static Lunar.Desktop.UITests.Shell.IslandLookTests;
+
+namespace Lunar.Desktop.UITests.Features;
+
+/// <summary>FE-71, ADR-0049: the dock's window, its switch, its place and its glass, over fakes of Windows.</summary>
+public sealed class DockPartTests
+{
+    private static string Strip => $"strip {Math.Ceiling(70 * DockRig.Dpi / 96.0)}";
+
+    [Fact]
+    public void WhileItIsOffThereIsNothing() => RunOnSta(() =>
+    {
+        using var rig = new DockRig(on: false);
+        rig.Start();
+
+        Assert.Null(rig.Part.Window);
+        Assert.Empty(rig.Happened);
+        Assert.Empty(rig.Backdrop.Watches);
+        Assert.Equal(0, rig.Displays.Listeners + rig.Fullscreen.Listeners);
+    });
+
+    [Fact]
+    public void TheSwitchWorksAtOnceInBothDirections() => RunOnSta(() =>
+    {
+        using var rig = new DockRig(on: false);
+        rig.Start();
+
+        rig.Change(s => s with { Dock = s.Dock with { Enabled = true } });
+        Assert.True(rig.Window.IsVisible);
+        DockRig.Until(() => rig.Strip.Height is not null);
+        Assert.Equal(["prepare", "taskbar away", Strip], rig.Happened);
+        var watch = Assert.Single(rig.Backdrop.Watches);
+        Assert.NotNull(watch.Area);
+
+        rig.Happened.Clear();
+        rig.Change(s => s with { Dock = s.Dock with { Enabled = false } });
+        Assert.Null(rig.Part.Window);
+        Assert.Equal(["strip back", "taskbar back"], rig.Happened);
+        Assert.True(watch.IsDisposed);
+        Assert.Equal(0, rig.Displays.Listeners + rig.Fullscreen.Listeners);
+    });
+
+    [Theory]
+    [InlineData(96)]
+    [InlineData(120)]
+    [InlineData(144)]
+    public void ItStandsInTheMiddleOfTheLowerEdgeAtAnyScale(int dpi)
+    {
+        var display = DockRig.Display(DockRig.Main, dpi);
+        var place = DockLayout.Place(display, 500, overTaskbar: false);
+
+        Assert.Equal(display.Bounds.Bottom, place.Bottom);
+        Assert.InRange(place.X + (place.Width / 2.0) - (display.Bounds.X + (display.Bounds.Width / 2.0)), -1, 1);
+        Assert.Equal(Math.Round(500 * dpi / 96.0), place.Width);
+        // The glass and the space around it fit into the strip.
+        Assert.Equal(Math.Ceiling(70 * dpi / 96.0), DockLayout.StripHeight(display));
+        Assert.Equal(display.WorkArea.Bottom, DockLayout.Place(display, 500, overTaskbar: true).Bottom);
+    }
+
+    [Fact]
+    public void ATaskbarThatStaysIsNotCovered() => RunOnSta(() =>
+    {
+        using var rig = new DockRig();
+        rig.Taskbar.Refuses = true;
+        rig.Start();
+
+        Assert.Null(rig.Strip.Height);
+        Assert.Equal(1080 - 48, Bottom(rig.Window), 1.0);
+    });
+
+    [Fact]
+    public void WhenWindowsWantsItsTaskbarTheDockMovesAboveIt() => RunOnSta(() =>
+    {
+        using var rig = new DockRig();
+        rig.Start();
+        DockRig.Until(() => rig.Strip.Height is not null);
+        Assert.Equal(1080, Bottom(rig.Window), 1.0);
+
+        rig.Taskbar.ComeBack();
+        DockRig.Until(() => rig.Strip.Height is null);
+        Assert.Equal(1080 - 48, Bottom(rig.Window), 1.0);
+    });
+
+    [Fact]
+    public void AnAppThatFillsTheDisplayIsNotCoveredAndNothingIsReadMeanwhile() => RunOnSta(() =>
+    {
+        using var rig = new DockRig();
+        rig.Start();
+        rig.Fullscreen.Fill("another display");
+        Assert.True(rig.Window.IsVisible);
+
+        rig.Fullscreen.Fill(DockRig.Main);
+        Assert.False(rig.Window.IsVisible);
+        Assert.Null(rig.Backdrop.Watches[0].Area);
+
+        rig.Fullscreen.Fill(null);
+        DockRig.Pump();
+        Assert.True(rig.Window.IsVisible);
+        Assert.NotNull(rig.Backdrop.Watches[0].Area);
+    });
+
+    [Fact]
+    public void ItFollowsAChangedDisplayAndReservesOnlyWhatIsNew() => RunOnSta(() =>
+    {
+        using var rig = new DockRig();
+        rig.Start();
+        DockRig.Until(() => rig.Strip.Height is not null);
+        rig.Happened.Clear();
+        rig.Displays.Raise(); // Windows tells about the strip itself this way
+        DockRig.Pump();
+        Assert.Empty(rig.Happened);
+
+        rig.Displays.All = [DockRig.Display(DockRig.Main, null, 1280, 720)];
+        rig.Displays.Raise();
+        DockRig.Until(() => rig.Happened.Count > 0);
+        Assert.Equal([Strip], rig.Happened);
+        Assert.Equal(720, Bottom(rig.Window), 1.0);
+        Assert.Equal(-20000 + 640, (rig.Window.Left + (rig.Window.ActualWidth / 2)) * DockRig.Dpi / 96, 1.0);
+    });
+
+    [Fact]
+    public void TheGlassFollowsTheSliderAndIsSolidWhenWindowsSaysSo() => RunOnSta(() =>
+    {
+        using var rig = new DockRig();
+        rig.Start();
+        DockRig.Until(() => rig.Window.Glass.ShowsGlass);
+        var watch = rig.Backdrop.Watches[0];
+        var blur = watch.Blur;
+
+        rig.Change(s => s with { Dock = s.Dock with { Transparency = 100 } });
+        Assert.Equal(100, rig.Window.Glass.Transparency);
+        Assert.True(watch.Blur < blur);
+
+        rig.Theme.TransparencyEffects = false;
+        rig.Theme.Raise();
+        Assert.False(rig.Window.Glass.ShowsGlass);
+        Assert.Null(watch.Area); // and the screen is not read
+
+        rig.Theme.TransparencyEffects = true;
+        rig.Theme.Raise();
+        DockRig.Until(() => rig.Window.Glass.ShowsGlass);
+    });
+
+    [Fact]
+    public void InHighContrastItIsSolidFromTheStart() => RunOnSta(() =>
+    {
+        using var rig = new DockRig(highContrast: true);
+        rig.Start();
+        Assert.False(rig.Window.Glass.ShowsGlass);
+        Assert.Null(rig.Backdrop.Watches[0].Area);
+    });
+
+    [Fact]
+    public void ItNeverTakesTheKeyboardByItselfAndHasNames() => RunOnSta(() =>
+    {
+        using var rig = new DockRig();
+        rig.Start();
+        Assert.False(rig.Window.IsActive);
+        Assert.True(NonActivatingWindowStyle.IsApplied(new WindowInteropHelper(rig.Window).Handle));
+        Assert.False(rig.Window.ShowInTaskbar);
+        Assert.NotEqual(string.Empty, AutomationProperties.GetName(rig.Window));
+        Assert.NotEqual(string.Empty, AutomationProperties.GetName(rig.Window.StartButton));
+
+        rig.Window.StartButton.Command.Execute(null);
+        DockRig.Until(() => rig.Panels.Starts == 1);
+    });
+
+    private static double Bottom(Window window) => (window.Top + window.ActualHeight) * VisualTreeHelper.GetDpi(window).DpiScaleY;
+}

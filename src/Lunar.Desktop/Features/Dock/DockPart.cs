@@ -1,0 +1,300 @@
+using System.Windows;
+using System.Windows.Interop;
+using Lunar.Application.Abstractions.Diagnostics;
+using Lunar.Application.Abstractions.Shell;
+using Lunar.Application.Dock;
+using Lunar.Application.Settings;
+using Lunar.Application.Settings.Models;
+using Lunar.Application.Shell;
+using Lunar.Application.Shell.Models;
+using Lunar.Desktop.Glass;
+using Lunar.Desktop.Shell;
+
+namespace Lunar.Desktop.Features.Dock;
+
+/// <summary>The Windows taskbar as the dock needs it: away while the dock is there.</summary>
+internal interface ITaskbarAway
+{
+    /// <summary>True once it is away.</summary>
+    bool IsAway { get; }
+
+    Task SetAwayAsync(bool away);
+
+    /// <summary>It came back although nobody asked for it. Raised on any thread.</summary>
+    event Action? Lost;
+}
+
+internal sealed class TaskbarAway(TaskbarHold hold) : ITaskbarAway
+{
+    public bool IsAway => hold.IsHeld;
+
+    public Task SetAwayAsync(bool away) => hold.SetEnabledAsync(away);
+
+    public event Action? Lost
+    {
+        add => hold.Lost += value;
+        remove => hold.Lost -= value;
+    }
+}
+
+/// <summary>
+/// The dock from its switch to its last trace (ADR-0049, FE-71): while it is on there is a window, the Windows taskbar is away and its strip is reserved;
+/// while it is off there is nothing. It follows the setting, the displays and an app that fills the display. UI thread only, except where it says so.
+/// </summary>
+internal sealed class DockPart : IDisposable
+{
+    private readonly SettingsService _settings;
+    private readonly IWindowEnvironment _environment;
+    private readonly IFullscreenMonitor _fullscreen;
+    private readonly ITaskbarAway _taskbar;
+    private readonly IScreenStrip _strip;
+    private readonly IScreenBackdrop _backdrop;
+    private readonly GlassPolicy _glass;
+    private readonly Func<DockViewModel> _model;
+    private readonly Func<CancellationToken, Task> _prepare;
+    private readonly CaptureExclusionGuard? _capture;
+    private readonly Action<Action> _post;
+    private readonly IDiagnosticLog? _log;
+    private readonly SemaphoreSlim _steps = new(1, 1);
+    private readonly CancellationTokenSource _lifetime = new();
+    private DockWindow? _window;
+    private DockViewModel? _viewModel;
+    private (DisplayInfo Display, int Height)? _reserved;
+    private bool _covered;
+    private bool _started;
+    private bool _disposed;
+
+    /// <param name="prepare">Done before the taskbar goes away for the first time: what is only known while it is there.</param>
+    public DockPart(SettingsService settings, IWindowEnvironment environment, IFullscreenMonitor fullscreen, ITaskbarAway taskbar, IScreenStrip strip,
+        IScreenBackdrop backdrop, GlassPolicy glass, Func<DockViewModel> model, Func<CancellationToken, Task> prepare, CaptureExclusionGuard? capture,
+        Action<Action> post, IDiagnosticLog? log = null)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(fullscreen);
+        ArgumentNullException.ThrowIfNull(taskbar);
+        ArgumentNullException.ThrowIfNull(strip);
+        ArgumentNullException.ThrowIfNull(backdrop);
+        ArgumentNullException.ThrowIfNull(glass);
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(prepare);
+        ArgumentNullException.ThrowIfNull(post);
+        _settings = settings;
+        _environment = environment;
+        _fullscreen = fullscreen;
+        _taskbar = taskbar;
+        _strip = strip;
+        _backdrop = backdrop;
+        _glass = glass;
+        _model = model;
+        _prepare = prepare;
+        _capture = capture;
+        _post = post;
+        _log = log;
+    }
+
+    /// <summary>The dock's window, or null while it is off.</summary>
+    internal DockWindow? Window => _window;
+
+    /// <summary>The last change of the switch has been carried out; for tests.</summary>
+    internal Task Settled { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Call once, after a taskbar that an earlier run left away was put back.</summary>
+    public void Start()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_started)
+            return;
+        _started = true;
+        _settings.Changed += OnSettingsChanged;
+        Settled = SwitchAsync();
+    }
+
+    /// <summary>The window and the strip go. The taskbar is the business of whoever closes Lunar.</summary>
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        _settings.Changed -= OnSettingsChanged;
+        _lifetime.Cancel();
+        CloseWindow();
+        _strip.Release();
+        _lifetime.Dispose();
+    }
+
+    // One change after the other; what counts is the setting at the time.
+    private async Task SwitchAsync()
+    {
+        await _steps.WaitAsync();
+        try
+        {
+            var on = _settings.Current.Dock.Enabled;
+            if (_disposed || on == _window is not null)
+                return;
+            if (on)
+                await TurnOnAsync();
+            else
+                await TurnOffAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            // Lunar is closing
+        }
+        finally
+        {
+            _steps.Release();
+        }
+    }
+
+    private async Task TurnOnAsync()
+    {
+        await _prepare(_lifetime.Token);
+        if (_disposed)
+            return;
+        _viewModel = _model();
+        _window = new DockWindow { DataContext = _viewModel };
+        _capture?.Attach(_window); // left out of screen copies before it is first shown, or the glass would show itself
+        _window.Attach(new GlassBackdrop(_backdrop, _window));
+        _window.Glass.SizeChanged += OnPaneSizeChanged;
+        _glass.Changed += ApplyLook;
+        _environment.DisplaysChanged += OnDisplaysChanged;
+        _fullscreen.Changed += OnFullscreenChanged;
+        _taskbar.Lost += OnTaskbarLost;
+        _fullscreen.Start(); // harmless when it already runs; a failure is logged by the adapter
+        ApplyLook();
+        Place();
+        _covered = IsCovered();
+        if (!_covered)
+            _window.Show();
+        Log("dock.on", "TurnOn");
+
+        await Task.Run(() => _taskbar.SetAwayAsync(true));
+        if (_disposed || _window is null)
+            return;
+        Place();
+        await ReserveAsync();
+    }
+
+    private async Task TurnOffAsync()
+    {
+        CloseWindow();
+        _reserved = null;
+        await Task.Run(async () =>
+        {
+            _strip.Release();
+            await _taskbar.SetAwayAsync(false);
+        });
+        Log("dock.off", "TurnOff");
+    }
+
+    private void CloseWindow()
+    {
+        if (_window is not { } window)
+            return;
+        _window = null;
+        _glass.Changed -= ApplyLook;
+        _environment.DisplaysChanged -= OnDisplaysChanged;
+        _fullscreen.Changed -= OnFullscreenChanged;
+        _taskbar.Lost -= OnTaskbarLost;
+        window.Glass.SizeChanged -= OnPaneSizeChanged;
+        window.Close();
+        _viewModel?.Dispose();
+        _viewModel = null;
+    }
+
+    private void ApplyLook() => _window?.SetLook(_settings.Current.Dock.Transparency, _glass.IsSolid);
+
+    private void OnPaneSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.WidthChanged)
+            Place();
+    }
+
+    private void Place()
+    {
+        if (_window is null)
+            return;
+        var display = Display();
+        _window.MaxPaneWidth = DockLayout.MaxPaneWidth(display);
+        var width = _window.WantedWidth();
+        _window.MoveTo(DockLayout.Place(display, width, overTaskbar: !_taskbar.IsAway), width);
+    }
+
+    // Only while the taskbar is away: otherwise the dock stands above it and the strip would be a second one.
+    private async Task ReserveAsync()
+    {
+        if (_window is null || !_taskbar.IsAway)
+            return;
+        var display = Display();
+        var height = DockLayout.StripHeight(display);
+        // Windows tells about every strip as a change of the displays, so nothing is asked twice.
+        if (_reserved is { } had && had.Height == height && had.Display.Id == display.Id && had.Display.Bounds == display.Bounds)
+            return;
+        var handle = new WindowInteropHelper(_window).EnsureHandle();
+        _reserved = (display, height);
+        var reserved = await Task.Run(() => _strip.Reserve(handle, display, height));
+        if (reserved.IsFailure)
+            _log?.Write(new DiagnosticEvent(DiagnosticLevel.Warning, "dock.strip.failed", nameof(DockPart), "Reserve", reserved.Error!.Code));
+    }
+
+    private DisplayInfo Display()
+    {
+        var displays = _environment.GetDisplays();
+        if (displays.IsSuccess && IslandPlacement.SelectDisplay(displays.Value, _settings.Current.Island.PreferredMonitorId) is { IsSuccess: true } selected)
+            return selected.Value;
+        return DisplayInfo.Fallback;
+    }
+
+    private bool IsCovered() => _fullscreen.IsFullscreen(Display().Id) is { IsSuccess: true, Value: true };
+
+    private void OnFullscreenChanged() => _post(() =>
+    {
+        if (_window is null || IsCovered() is var covered && covered == _covered)
+            return;
+        _covered = covered;
+        if (covered)
+            _window.Hide();
+        else
+            _window.Show();
+    });
+
+    // The dock then stands above the taskbar, without a strip of its own.
+    private void OnTaskbarLost() => _post(() =>
+    {
+        if (_window is null)
+            return;
+        _reserved = null;
+        _ = Task.Run(_strip.Release);
+        Place();
+    });
+
+    private void OnDisplaysChanged() => _post(() =>
+    {
+        if (_window is null)
+            return;
+        Place();
+        _ = ReserveAsync();
+    });
+
+    private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
+    {
+        if (e.Previous.Dock == e.Current.Dock && e.Previous.Island.PreferredMonitorId == e.Current.Island.PreferredMonitorId)
+            return;
+        _post(() =>
+        {
+            if (_disposed)
+                return;
+            if (e.Previous.Dock.Enabled != e.Current.Dock.Enabled)
+                Settled = SwitchAsync();
+            ApplyLook();
+            if (e.Previous.Island.PreferredMonitorId != e.Current.Island.PreferredMonitorId)
+            {
+                Place();
+                _ = ReserveAsync();
+            }
+        });
+    }
+
+    private void Log(string id, string operation) => _log?.Write(new DiagnosticEvent(DiagnosticLevel.Information, id, nameof(DockPart), operation));
+}

@@ -14,6 +14,8 @@ public sealed class ThemeApplierTests
     {
         public bool PrefersLight { get; set; }
 
+        public bool TransparencyEffects { get; set; } = true;
+
         public int Subscribers => Handlers?.GetInvocationList().Length ?? 0;
 
         private Action? Handlers { get; set; }

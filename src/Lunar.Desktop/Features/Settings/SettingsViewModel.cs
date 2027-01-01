@@ -41,6 +41,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private readonly CaptureExclusionGuard? _capture;
     private readonly UpdatePromptViewModel? _updates;
     private readonly CancellationTokenSource _lifetime = new();
+    private readonly SettingLevel _dockTransparency;
 
     private IReadOnlyList<SettingsChoice> _themes = [];
     private IReadOnlyList<IslandStyleChoice> _islandStyles = [];
@@ -53,6 +54,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private string? _lyricsResult;
     private bool _noticeDismissed;
     private bool _confirmingReset;
+    private readonly Lunar.Desktop.Glass.GlassPolicy? _glass;
     private bool _disposed;
 
     /// <param name="diagnosticsInUse">Whether verbose diagnostics are on in this run; the saved choice applies from the next start.</param>
@@ -102,6 +104,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         ToggleUpdatesCommand = Save(s => s with { Updates = s.Updates with { Check = !s.Updates.Check } }, lifetime);
         ToggleMediaPillCommand = Save(s => s with { Media = s.Media with { ShowInPill = !s.Media.ShowInPill } }, lifetime);
         ToggleHideWhenDuplicatedCommand = Save(s => s with { Privacy = s.Privacy with { HideWhenDuplicated = !s.Privacy.HideWhenDuplicated } }, lifetime);
+        ToggleDockCommand = Save(s => s with { Dock = s.Dock with { Enabled = !s.Dock.Enabled } }, lifetime);
+        _dockTransparency = Level(s => s.Dock.Transparency, (s, value) => s with { Dock = s.Dock with { Transparency = value } });
         OffsetUpCommand = Save(
             s => s with { Island = s.Island with { TopOffsetDip = Math.Min(SettingsRules.MaxTopOffsetDip, s.Island.TopOffsetDip + OffsetStep) } },
             lifetime,
@@ -201,6 +205,33 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>A click on a running activity opens its small card (ADR-0036).</summary>
     public bool ActivityCard => _settings.Current.Island.ActivityCard;
+
+    /// <summary>The dock at the lower edge takes the place of the Windows taskbar (ADR-0049). Off by default.</summary>
+    public bool DockOn => _settings.Current.Dock.Enabled;
+
+    /// <summary>How clear the glass of the dock is, in percent. Saved while the slider moves.</summary>
+    public double DockTransparency
+    {
+        get => _dockTransparency.Value;
+        set => _dockTransparency.Ask(value);
+    }
+
+    public string DockTransparencyText => SettingsText.Percent(_dockTransparency.Value);
+
+    /// <summary>Why glass is solid now although a transparency is chosen; null when it is glass. Set by whoever knows the state of Windows.</summary>
+    internal Lunar.Desktop.Glass.GlassPolicy? Glass
+    {
+        get => _glass;
+        init
+        {
+            _glass = value;
+            if (_glass is not null)
+                _glass.Changed += Changed;
+        }
+    }
+
+    /// <summary>Glass is drawn solid at this moment, so the sliders change nothing.</summary>
+    public bool GlassIsSolid => _glass?.IsSolid == true;
 
     public bool EyeAnimationEnabled => _settings.Current.Appearance.EyeAnimationEnabled;
 
@@ -302,6 +333,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     public ICommand ToggleAutoCollapseCommand { get; }
 
+    public ICommand ToggleDockCommand { get; }
+
     public ICommand ToggleHideInFullscreenCommand { get; }
 
     public ICommand ToggleNoticesCommand { get; }
@@ -373,6 +406,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
             _startup.Changed -= OnStartupChanged;
         if (_capture is not null)
             _capture.Changed -= OnCaptureChanged;
+        if (_glass is not null)
+            _glass.Changed -= Changed;
         _lifetime.Cancel();
         _lifetime.Dispose();
     }
@@ -381,6 +416,20 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     private AsyncRelayCommand Save(Func<LunarSettings, LunarSettings> change, CancellationToken lifetime, Func<bool>? canExecute = null) =>
         new(ct => SaveAsync(change, ct), () => !IsReadOnly && (canExecute?.Invoke() ?? true), OnFault, lifetime);
+
+    private SettingLevel Level(Func<LunarSettings, int> read, Func<LunarSettings, int, LunarSettings> write) =>
+        new(_settings, read, write, SettingsRules.MinTransparency, SettingsRules.MaxTransparency, OnLevelSaved, _lifetime.Token);
+
+    private void OnLevelSaved(Result saved) => _post(() =>
+    {
+        if (_disposed)
+            return;
+        if (saved.IsFailure)
+            Fail(saved.Error!.Code);
+        else
+            _problem = null;
+        Changed();
+    });
 
     private async Task ForgetLyricsAsync(CancellationToken ct)
     {
@@ -576,7 +625,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private void Changed()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty)); // every property: the window is small
-        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleNoticesCommand, ToggleLevelNoticesCommand, ToggleNotificationsCommand, ToggleHideBannersCommand, ToggleNotificationContentCommand, ToggleMusicColorsCommand, ToggleLyricsCommand, ForgetLyricsCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
+        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleDockCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleNoticesCommand, ToggleLevelNoticesCommand, ToggleNotificationsCommand, ToggleHideBannersCommand, ToggleNotificationContentCommand, ToggleMusicColorsCommand, ToggleLyricsCommand, ForgetLyricsCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
             ((AsyncRelayCommand)command).NotifyCanExecuteChanged();
 
         ((RelayCommand)AskResetCommand).NotifyCanExecuteChanged();

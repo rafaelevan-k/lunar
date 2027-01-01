@@ -698,4 +698,13 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Lyrics.ShiftEarlier" xml:space="preserve"><value>{0} s earlier</value></data>
   <data name="Lyrics.ShiftLater" xml:space="preserve"><value>{0} s later</value></data>
   <data name="Settings.ForgetLyricsTitle" xml:space="preserve"><value>Saved lyrics</value></data>
+  <data name="Dock.Title" xml:space="preserve"><value>Lunar dock</value></data>
+  <data name="Dock.Start" xml:space="preserve"><value>Start</value></data>
+  <data name="Settings.CategoryDock" xml:space="preserve"><value>Dock</value></data>
+  <data name="Settings.Dock" xml:space="preserve"><value>Show the dock</value></data>
+  <data name="Settings.DockHint" xml:space="preserve"><value>A floating dock at the lower edge takes the place of the Windows taskbar. The taskbar comes back when you turn the dock off or close Lunar.</value></data>
+  <data name="Settings.Transparency" xml:space="preserve"><value>Glass transparency</value></data>
+  <data name="Settings.TransparencyHint" xml:space="preserve"><value>0% is solid, 100% is clear.</value></data>
+  <data name="Settings.DockTransparency" xml:space="preserve"><value>Transparency of the dock</value></data>
+  <data name="Settings.GlassIsSolid" xml:space="preserve"><value>Windows has its transparency effects off or High Contrast on, so the glass is solid now.</value></data>
 </root>
