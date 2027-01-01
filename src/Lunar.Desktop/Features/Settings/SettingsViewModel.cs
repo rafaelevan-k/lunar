@@ -195,6 +195,11 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     public bool HasOpenShortcut => OpenShortcut is not null;
 
+    /// <summary>Opens the introduction again (ADR-0039), when it is wired in.</summary>
+    public ICommand? ShowIntroductionCommand { get; init; }
+
+    public bool HasIntroduction => ShowIntroductionCommand is not null;
+
     /// <summary>True when the saved diagnostics choice is not what this run is using yet.</summary>
     public bool DiagnosticsNeedsRestart => DiagnosticsEnabled != _diagnosticsInUse;
 
@@ -230,6 +235,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>When the eyes are shown (ADR-0043).</summary>
     public IReadOnlyList<SettingsChoice> Eyes => _eyes;
+
+    /// <summary>The eyes are never shown (ADR-0043).</summary>
+    public bool EyesNever => _settings.Current.Appearance.Eyes == EyesVisibility.Never;
 
     /// <summary>The Notch sits at the top edge, so the distance setting is kept but does not apply (ADR-0027 §2).</summary>
     public bool OffsetIgnored => _settings.Current.Appearance.IslandStyle == IslandStyle.Notch;

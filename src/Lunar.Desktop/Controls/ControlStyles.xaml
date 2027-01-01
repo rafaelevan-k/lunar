@@ -711,4 +711,44 @@
       </Setter.Value>
     </Setter>
   </Style>
+
+  <!-- One choice of a group: a pill that is filled for the saved choice. It is a radio button, so assistive technology says "selected". -->
+  <Style x:Key="Lunar.Style.ChoiceRadio" TargetType="RadioButton">
+    <Setter Property="Focusable" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Margin" Value="0,0,8,8" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.TextPrimary}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Grid Background="Transparent">
+            <Rectangle x:Name="FocusRing" Margin="-3" RadiusX="18" RadiusY="18" StrokeThickness="2"
+                       Stroke="{DynamicResource Lunar.Brush.Focus}" Visibility="Collapsed" />
+            <Border x:Name="Face" CornerRadius="16" Padding="14,5" Background="{DynamicResource Lunar.Brush.Surface}"
+                    BorderBrush="{DynamicResource Lunar.Brush.TextDisabled}" BorderThickness="{DynamicResource Lunar.Thickness.Outline}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
+            </Border>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Face" Property="Background" Value="{DynamicResource Lunar.Brush.Accent}" />
+              <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Lunar.Brush.Accent}" />
+              <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.OnAccent}" />
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Lunar.Brush.Accent}" />
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.4" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
 </ResourceDictionary>

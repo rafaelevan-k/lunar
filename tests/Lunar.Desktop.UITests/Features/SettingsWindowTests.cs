@@ -25,7 +25,7 @@ namespace Lunar.Desktop.UITests.Features;
 // FE-23: the real Settings window on an STA thread, far off screen and never activated, over the real view model and service with fakes for
 // the file, the displays and the folder dialog. How it looks to a person on a real desktop, Narrator reading it, 100-200% scaling, a second
 // monitor and the real tray click are manual checks (NOT_RUN here).
-public sealed class SettingsWindowTests
+public sealed partial class SettingsWindowTests
 {
     private sealed class Repository : ISettingsRepository
     {

@@ -609,6 +609,26 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Settings.CategoryIsland" xml:space="preserve"><value>Island</value></data>
   <data name="Settings.CategoryNotices" xml:space="preserve"><value>Pemberitahuan</value></data>
   <data name="Settings.PressKeys" xml:space="preserve"><value>Tekan tombolnya…</value></data>
+  <data name="Settings.IntroductionHeading" xml:space="preserve"><value>Perkenalan</value></data>
+  <data name="Settings.ShowIntroduction" xml:space="preserve"><value>Tampilkan perkenalan</value></data>
+  <data name="Intro.Title" xml:space="preserve"><value>Selamat datang di Lunar</value></data>
+  <data name="Intro.Step" xml:space="preserve"><value>Langkah {0} dari {1}</value></data>
+  <data name="Intro.Skip" xml:space="preserve"><value>Lewati</value></data>
+  <data name="Intro.Back" xml:space="preserve"><value>Kembali</value></data>
+  <data name="Intro.Next" xml:space="preserve"><value>Lanjut</value></data>
+  <data name="Intro.Done" xml:space="preserve"><value>Selesai</value></data>
+  <data name="Intro.OpenHeading" xml:space="preserve"><value>Island di bagian atas layar</value></data>
+  <data name="Intro.Open" xml:space="preserve"><value>Klik untuk membukanya.</value></data>
+  <data name="Intro.CloseOutside" xml:space="preserve"><value>Klik di tempat lain untuk menutupnya.</value></data>
+  <data name="Intro.CloseInside" xml:space="preserve"><value>Klik garis atau mata di bagian atasnya untuk menutupnya.</value></data>
+  <data name="Intro.Tray" xml:space="preserve"><value>Ikon Lunar di dekat jam juga membukanya. Klik kanan ikon itu untuk Pengaturan.</value></data>
+  <data name="Intro.ShowsHeading" xml:space="preserve"><value>Menampilkan yang sedang berjalan</value></data>
+  <data name="Intro.Shows" xml:space="preserve"><value>Musik, Pomodoro, atau rekaman tampil di island yang tertutup. Klik untuk membuka kontrolnya.</value></data>
+  <data name="Intro.Drop" xml:space="preserve"><value>Jatuhkan gambar, PDF, atau berkas Word ke atasnya untuk mengonversinya.</value></data>
+  <data name="Intro.Shortcut" xml:space="preserve"><value>{0} membukanya dari aplikasi apa pun.</value></data>
+  <data name="Intro.NoShortcut" xml:space="preserve"><value>Anda dapat memilih pintasan untuk membukanya di Pengaturan → Island.</value></data>
+  <data name="Intro.LookHeading" xml:space="preserve"><value>Atur sesuai selera</value></data>
+  <data name="Intro.Later" xml:space="preserve"><value>Setiap pilihan langsung berlaku. Anda dapat mengubahnya nanti di Pengaturan.</value></data>
   <data name="Settings.ShortcutFieldHint" xml:space="preserve"><value>Klik kolomnya, lalu tekan tombol yang baru. Esc mempertahankan yang lama.</value></data>
   <data name="Notice.Percent" xml:space="preserve"><value>{0}%</value></data>
   <data name="Notice.Charger" xml:space="preserve"><value>Daya tersambung</value></data>

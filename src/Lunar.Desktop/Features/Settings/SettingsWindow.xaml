@@ -37,46 +37,6 @@
       <Setter Property="Margin" Value="0,2,0,0" />
     </Style>
 
-    <!-- One choice of a group: a pill that is filled for the saved choice. It is a radio button, so assistive technology says "selected". -->
-    <Style x:Key="ChoiceRadio" TargetType="RadioButton">
-      <Setter Property="Focusable" Value="True" />
-      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="Margin" Value="0,0,8,8" />
-      <Setter Property="HorizontalAlignment" Value="Left" />
-      <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.TextPrimary}" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="RadioButton">
-            <Grid Background="Transparent">
-              <Rectangle x:Name="FocusRing" Margin="-3" RadiusX="18" RadiusY="18" StrokeThickness="2"
-                         Stroke="{DynamicResource Lunar.Brush.Focus}" Visibility="Collapsed" />
-              <Border x:Name="Face" CornerRadius="16" Padding="14,5" Background="{DynamicResource Lunar.Brush.Surface}"
-                      BorderBrush="{DynamicResource Lunar.Brush.TextDisabled}" BorderThickness="{DynamicResource Lunar.Thickness.Outline}">
-                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
-              </Border>
-            </Grid>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Face" Property="Background" Value="{DynamicResource Lunar.Brush.Accent}" />
-                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Lunar.Brush.Accent}" />
-                <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.OnAccent}" />
-              </Trigger>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Lunar.Brush.Accent}" />
-              </Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
-              </Trigger>
-              <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.4" />
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-
     <!-- ADR-0040: one category at a time. A list, so the arrow keys move between them and assistive technology says which one is selected. -->
     <Style x:Key="CategoryItem" TargetType="ListBoxItem">
       <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -201,7 +161,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <RadioButton Style="{StaticResource ChoiceRadio}" GroupName="Lunar.Settings.Language" Content="{Binding Label}"
+                <RadioButton Style="{DynamicResource Lunar.Style.ChoiceRadio}" GroupName="Lunar.Settings.Language" Content="{Binding Label}"
                              IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding Command}"
                              automation:AutomationProperties.Name="{Binding Label}" />
               </DataTemplate>
@@ -209,6 +169,14 @@
           </ItemsControl>
           <TextBlock x:Name="LanguageRestart" Text="{res:Text Settings.LanguageRestart}" Style="{StaticResource Hint}"
                      Visibility="{Binding LanguageNeedsRestart, Converter={StaticResource BoolToVisible}}" />
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource Card}" Visibility="{Binding HasIntroduction, Converter={StaticResource BoolToVisible}}">
+        <StackPanel>
+          <TextBlock Text="{res:Text Settings.IntroductionHeading}" Style="{StaticResource SectionTitle}" />
+          <Button x:Name="IntroductionButton" Content="{res:Text Settings.ShowIntroduction}" Command="{Binding ShowIntroductionCommand}" HorizontalAlignment="Left"
+                  Style="{DynamicResource Lunar.Style.ActionButton}" automation:AutomationProperties.Name="{res:Text Settings.ShowIntroduction}" />
         </StackPanel>
       </Border>
 
@@ -242,7 +210,7 @@
                         automation:AutomationProperties.Name="{res:Text X.ShowLunarOn}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <RadioButton Style="{StaticResource ChoiceRadio}" GroupName="Lunar.Settings.Monitor" Content="{Binding Label}"
+                <RadioButton Style="{DynamicResource Lunar.Style.ChoiceRadio}" GroupName="Lunar.Settings.Monitor" Content="{Binding Label}"
                              IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding Command}"
                              automation:AutomationProperties.Name="{Binding Label}" />
               </DataTemplate>
@@ -385,7 +353,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <RadioButton Style="{StaticResource ChoiceRadio}" GroupName="Lunar.Settings.Theme" Content="{Binding Label}"
+                <RadioButton Style="{DynamicResource Lunar.Style.ChoiceRadio}" GroupName="Lunar.Settings.Theme" Content="{Binding Label}"
                              IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding Command}"
                              automation:AutomationProperties.Name="{Binding Label}" />
               </DataTemplate>
@@ -401,7 +369,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <RadioButton Style="{StaticResource ChoiceRadio}" GroupName="Lunar.Settings.IslandStyle"
+                <RadioButton Style="{DynamicResource Lunar.Style.ChoiceRadio}" GroupName="Lunar.Settings.IslandStyle"
                              IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding Command}"
                              automation:AutomationProperties.Name="{Binding Label}">
                   <StackPanel Orientation="Horizontal">
@@ -433,7 +401,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <RadioButton Style="{StaticResource ChoiceRadio}" GroupName="Lunar.Settings.Eyes" Content="{Binding Label}"
+                <RadioButton Style="{DynamicResource Lunar.Style.ChoiceRadio}" GroupName="Lunar.Settings.Eyes" Content="{Binding Label}"
                              IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding Command}"
                              automation:AutomationProperties.Name="{Binding Label}" />
               </DataTemplate>
@@ -569,7 +537,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <RadioButton Style="{StaticResource ChoiceRadio}" GroupName="Lunar.Settings.TranslateTarget" Content="{Binding Label}"
+                <RadioButton Style="{DynamicResource Lunar.Style.ChoiceRadio}" GroupName="Lunar.Settings.TranslateTarget" Content="{Binding Label}"
                              IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding Command}"
                              automation:AutomationProperties.Name="{Binding Label}" />
               </DataTemplate>

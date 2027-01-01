@@ -17,6 +17,7 @@ using Lunar.Conversion.Pipeline;
 using Lunar.Desktop.Composition;
 using Lunar.Desktop.Features.Converter;
 using Lunar.Desktop.Features.Eyes;
+using Lunar.Desktop.Features.Introduction;
 using Lunar.Desktop.Features.MediaControls;
 using Lunar.Desktop.Features.Notes;
 using Lunar.Desktop.Features.Settings;
@@ -90,6 +91,7 @@ public partial class App : System.Windows.Application
     private ThemeApplier? _theme;
     private SettingsApplier? _settingsApplier;
     private SettingsWindowLauncher? _settingsWindow;
+    private IntroductionLauncher? _introduction;
     private StartupSwitch? _startupSwitch;
     private CaptureExclusionGuard? _capture;
     private DuplicateDisplayHider? _duplicates;
@@ -187,7 +189,7 @@ public partial class App : System.Windows.Application
 
         // Settings never block startup: an unreadable file means defaults (the repository already logged why).
         _settingsService = _services.GetRequiredService<SettingsService>();
-        await _settingsService.LoadAsync(_lifetime.Token);
+        var loaded = await _settingsService.LoadAsync(_lifetime.Token);
         if (_services is null)
             return; // shut down while the file was being read
         var settings = _settingsService.Current;
@@ -366,12 +368,7 @@ public partial class App : System.Windows.Application
         _position = new IslandPositionController(_window, viewModel, _services.GetRequiredService<IWindowEnvironment>(), _log, settings.Island);
         _transition = new IslandTransitionController(_window, viewModel, motionOff);
         // ADR-0027: the outline before the first placement, so the Notch is never seen floating; it follows the setting and High Contrast after that.
-        _window.IslandPalette = () =>
-        [
-            new ResourceDictionary { Source = new Uri("Themes/" + ThemeApplier.Dark, UriKind.Relative) },
-            new ResourceDictionary { Source = new Uri("Themes/" + ThemeApplier.Island, UriKind.Relative) },
-            new ResourceDictionary { Source = new Uri("Themes/Components.xaml", UriKind.Relative) }
-        ];
+        _window.IslandPalette = IslandPalette.Load;
         IslandStyleApplier.Apply(settings.Appearance.IslandStyle, viewModel, _shell, _window, _position, place: false);
         _shell.SetEyes(settings.Appearance.Eyes); // ADR-0043
         _activity.AttachWindow(_window); // the line around the Pill follows the activity (ADR-0033)
@@ -467,7 +464,14 @@ public partial class App : System.Windows.Application
             capture: _capture,
             updates: _updatePrompt,
             translation: _translationSettings,
-            openShortcut: _openShortcutSettings);
+            openShortcut: _openShortcutSettings,
+            showIntroduction: () => _introduction?.Show());
+        _introduction = new IntroductionLauncher(
+            _settingsService,
+            _settingsWindow.NewModel,
+            () => openShortcut.State == Lunar.Application.Shell.UseCases.OpenShortcutState.Working ? _settingsService.Current.Island.OpenShortcut : null,
+            _capture,
+            _log);
         _settingsApplier = new SettingsApplier(
             _settingsService,
             toUi,
@@ -503,9 +507,13 @@ public partial class App : System.Windows.Application
             ShowHiddenReason();
         };
         _ = _translate.StartAsync(); // registers the shortcut; a shortcut another app holds is said in Settings
-        _ = openShortcut.StartAsync(_lifetime.Token); // the same for the one that opens the island (ADR-0032)
+        var shortcutReady = openShortcut.StartAsync(_lifetime.Token); // the same for the one that opens the island (ADR-0032)
         _instance.ActivationRequested += OnActivationRequested;
         _log.Write(new DiagnosticEvent(DiagnosticLevel.Information, "app.start.primary", "App", "Start"));
+
+        // ADR-0039: only on the very first start, after the shortcut is known to work or not, because the introduction names it.
+        if (IntroductionLauncher.IsFirstStart(loaded))
+            _ = IntroduceAsync(shortcutReady);
 
         // The window is already on screen; the cards fill in as each reading arrives.
         // Working folders that a killed run left behind are removed now, off the UI thread, before any conversion of this run starts.
@@ -523,6 +531,20 @@ public partial class App : System.Windows.Application
         // ADR-0025: an installer left from an update is removed off the UI thread, then the daily check is scheduled (the first one after 30 s).
         var updates = _services.GetRequiredService<Lunar.Application.Updates.UpdateService>();
         await Task.Run(updates.Start);
+    }
+
+    private async Task IntroduceAsync(Task ready)
+    {
+        try
+        {
+            await ready;
+        }
+        catch (OperationCanceledException)
+        {
+            return; // shutting down
+        }
+
+        _introduction?.Show();
     }
 
     // ADR-0015: a token pasted earlier (from "claude setup-token") can never read usage, so it is deleted once instead of staying on disk.
@@ -655,6 +677,8 @@ public partial class App : System.Windows.Application
             _instance.ActivationRequested -= OnActivationRequested;
         _settingsApplier?.Dispose();
         _settingsApplier = null;
+        _introduction?.Dispose();
+        _introduction = null;
         _settingsWindow?.Dispose();
         _settingsWindow = null;
         _startupSwitch = null;

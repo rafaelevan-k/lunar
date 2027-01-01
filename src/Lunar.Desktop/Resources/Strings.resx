@@ -609,6 +609,26 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Settings.CategoryIsland" xml:space="preserve"><value>Island</value></data>
   <data name="Settings.CategoryNotices" xml:space="preserve"><value>Notices</value></data>
   <data name="Settings.PressKeys" xml:space="preserve"><value>Press the keys…</value></data>
+  <data name="Settings.IntroductionHeading" xml:space="preserve"><value>Introduction</value></data>
+  <data name="Settings.ShowIntroduction" xml:space="preserve"><value>Show the introduction</value></data>
+  <data name="Intro.Title" xml:space="preserve"><value>Welcome to Lunar</value></data>
+  <data name="Intro.Step" xml:space="preserve"><value>Step {0} of {1}</value></data>
+  <data name="Intro.Skip" xml:space="preserve"><value>Skip</value></data>
+  <data name="Intro.Back" xml:space="preserve"><value>Back</value></data>
+  <data name="Intro.Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Intro.Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Intro.OpenHeading" xml:space="preserve"><value>The island at the top of your screen</value></data>
+  <data name="Intro.Open" xml:space="preserve"><value>Click it to open it.</value></data>
+  <data name="Intro.CloseOutside" xml:space="preserve"><value>Click anywhere else to close it.</value></data>
+  <data name="Intro.CloseInside" xml:space="preserve"><value>Click the line or the eyes at its top to close it.</value></data>
+  <data name="Intro.Tray" xml:space="preserve"><value>The Lunar icon near the clock opens it too. Right-click that icon for Settings.</value></data>
+  <data name="Intro.ShowsHeading" xml:space="preserve"><value>It shows what is going on</value></data>
+  <data name="Intro.Shows" xml:space="preserve"><value>Music, a Pomodoro or a recording shows in the closed island. Click it for the controls.</value></data>
+  <data name="Intro.Drop" xml:space="preserve"><value>Drop a picture, PDF or Word file on it to convert it.</value></data>
+  <data name="Intro.Shortcut" xml:space="preserve"><value>{0} opens it from any app.</value></data>
+  <data name="Intro.NoShortcut" xml:space="preserve"><value>You can choose a shortcut that opens it in Settings → Island.</value></data>
+  <data name="Intro.LookHeading" xml:space="preserve"><value>Make it yours</value></data>
+  <data name="Intro.Later" xml:space="preserve"><value>Each choice applies at once. You can change it later in Settings.</value></data>
   <data name="Settings.ShortcutFieldHint" xml:space="preserve"><value>Click the field and press the new keys. Esc keeps the old ones.</value></data>
   <data name="Notice.Percent" xml:space="preserve"><value>{0}%</value></data>
   <data name="Notice.Charger" xml:space="preserve"><value>Plugged in</value></data>

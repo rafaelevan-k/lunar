@@ -24,6 +24,7 @@ internal sealed class SettingsWindowLauncher : IDisposable
     private readonly Lunar.Desktop.Features.Updates.UpdatePromptViewModel? _updates;
     private readonly Lunar.Desktop.Features.Translate.TranslationSettingsViewModel? _translation;
     private readonly OpenShortcutViewModel? _openShortcut;
+    private readonly Action? _showIntroduction;
     private SettingsWindow? _window;
     private SettingsViewModel? _model;
     private bool _disposed;
@@ -40,8 +41,10 @@ internal sealed class SettingsWindowLauncher : IDisposable
         CaptureExclusionGuard? capture = null,
         Lunar.Desktop.Features.Updates.UpdatePromptViewModel? updates = null,
         Lunar.Desktop.Features.Translate.TranslationSettingsViewModel? translation = null,
-        OpenShortcutViewModel? openShortcut = null)
+        OpenShortcutViewModel? openShortcut = null,
+        Action? showIntroduction = null)
     {
+        _showIntroduction = showIntroduction;
         _translation = translation;
         _openShortcut = openShortcut;
         _settings = settings;
@@ -62,6 +65,15 @@ internal sealed class SettingsWindowLauncher : IDisposable
 
     internal void Show() => Show(null);
 
+    /// <summary>A new view model of the settings; whoever asks for it disposes it.</summary>
+    internal SettingsViewModel NewModel() =>
+        new(_settings, _environment, _folders, _post, _diagnosticsInUse, _log, _startup, _capture, _updates)
+        {
+            Translation = _translation,
+            OpenShortcut = _openShortcut,
+            ShowIntroductionCommand = _showIntroduction is { } show ? new RelayCommand(show) : null
+        };
+
     /// <param name="category">The category to show; null leaves an open window where it is and opens a new one on General.</param>
     internal void Show(SettingsCategory? category)
     {
@@ -79,7 +91,7 @@ internal sealed class SettingsWindowLauncher : IDisposable
             return;
         }
 
-        _model = new SettingsViewModel(_settings, _environment, _folders, _post, _diagnosticsInUse, _log, _startup, _capture, _updates) { Translation = _translation, OpenShortcut = _openShortcut };
+        _model = NewModel();
         _window = new SettingsWindow { DataContext = _model };
         if (category is { } first)
             _window.Select(first);

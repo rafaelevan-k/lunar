@@ -34,6 +34,8 @@ Version 1.2.x · Windows 11 x64.
 
 ## 2. The island
 
+The first time Lunar starts on a PC, a small window introduces it in three steps: how to open and close the island, what it shows, and how it looks. **Skip** ends it at any time, and it does not come back by itself. **Settings → General → Show the introduction** opens it again. If you update Lunar, it does not open by itself.
+
 | What you do | What happens |
 |---|---|
 | Click the eyes | The island opens. Click the line at its top to close it |
@@ -288,7 +290,7 @@ Open it from the tray icon → **Settings**. Choose a category at the left, with
 
 | Category | Choices |
 |---|---|
-| General | **Start with Windows** (the same switch as in the tray menu). **Language**: Match Windows, English or Bahasa Indonesia (applies the next time Lunar starts). **Reset all settings**: everything goes back to its default, which also turns the Usage page off |
+| General | **Start with Windows** (the same switch as in the tray menu). **Show the introduction** (see 2). **Language**: Match Windows, English or Bahasa Indonesia (applies the next time Lunar starts). **Reset all settings**: everything goes back to its default, which also turns the Usage page off |
 | Island | Which display shows Lunar, and the distance from the top of the screen. **Close the island when I click somewhere else**, **Show a small card when I click a running activity** and **Hide the island in full-screen apps** (all on by default). The shortcut that opens the island, and the order of the pages (see 2) |
 | Appearance | Theme: Match Windows, Dark or Light. **Island style**: Pill or Notch. **When to show the eyes**: while closed, always or never. **Reduce motion**: no slides, fades or confetti; Windows' own animation setting is always respected. **Animated eyes**. **Show music in the collapsed island** |
 | Notices | **Short notices in the island** (on by default) and **Also for volume and brightness** (off by default, see 2) |
