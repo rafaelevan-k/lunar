@@ -72,6 +72,11 @@ Already in this repository, not in the download yet:
 - **Springy movement.** The island grows and shrinks as one shape, and the track's picture or the time left travels along.
 - **A small card** for the music, focus session or recording you click, one button away from the whole island.
 - **Two activities at once:** the second one is a small circle beside the island.
+- **Short notices** when the charger or a Bluetooth device connects, the battery is low or a conversion is done.
+- **Drop a file on the closed island** to convert it.
+- **Your island:** choose when the eyes show, put the pages in your order and hide the ones you do not use.
+- **Tidier Settings** in categories, and shortcuts you set by pressing them.
+- **A short introduction** the first time Lunar starts.
 
 ### New in 1.1.2
 
