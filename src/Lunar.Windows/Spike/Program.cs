@@ -8,8 +8,11 @@ namespace Lunar.Windows.Spike;
 internal static class Program
 {
     [STAThread]
-    private static async Task<int> Main()
+    private static async Task<int> Main(string[] args)
     {
+        if (args.Length > 0)
+            return await Dock.DockProbe.RunAsync(args) ? 0 : 2;
+
         // No device identifiers, SSIDs, titles, paths or raw exception messages.
         Run("CoreAudio", NativeProbes.Audio);
         Run("NativeWifi", NativeProbes.Wifi);

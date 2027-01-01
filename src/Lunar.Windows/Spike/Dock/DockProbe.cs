@@ -1,0 +1,23 @@
+namespace Lunar.Windows.Spike.Dock;
+
+/// <summary>Sprint 17: what Windows lets a dock do. Temporary, not the product. No window titles, file names or addresses are written.</summary>
+internal static class DockProbe
+{
+    internal static async Task<bool> RunAsync(string[] args)
+    {
+        switch (args)
+        {
+            case ["taskbar", "state"]:
+                Console.WriteLine(TaskbarProbe.Describe());
+                return true;
+            case ["taskbar", "hold", var how, var seconds]:
+                await TaskbarProbe.HoldAsync(how, double.Parse(seconds, System.Globalization.CultureInfo.InvariantCulture));
+                return true;
+            case ["taskbar", "guard", var parent]:
+                TaskbarProbe.Guard(int.Parse(parent, System.Globalization.CultureInfo.InvariantCulture));
+                return true;
+            default:
+                return false;
+        }
+    }
+}
