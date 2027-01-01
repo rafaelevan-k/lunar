@@ -4,24 +4,19 @@ using System.Windows.Threading;
 namespace Lunar.Desktop.Shell;
 
 /// <summary>
-/// Plays the pill-to-panel and panel-to-pill animation (FE-10) for the transitions the view model starts, and reports
-/// each animation's end back with its transition id. The state machine (BE-09) decides what happens; this class only
-/// draws it:
-/// - Expanding: the window is already at the expanded height (IslandPositionController; its width never changes, FE-33), the pill glides
-///   from the idle size to the window size.
-/// - Collapsing: the pill glides to the idle size, and the window loses its height only when the animation has finished.
-/// - Interruption: a reversal starts from the pill's live size, so there is no jump, and the replaced animation's
-///   completion is never reported; a late or repeated completion is also ignored by the state machine.
-/// - Reduced motion: no animation. The pill is placed at once and the transition is completed on the next dispatcher
+/// Moves the island between pill and panel (FE-10, ADR-0035) for the transitions the view model starts, and reports each arrival back with its
+/// transition id. The state machine (BE-09) decides what happens; this class only moves the outline:
+/// - Expanding: the window is already at the expanded height (IslandPositionController; its width never changes, FE-33) and the outline grows on a
+///   spring. The island is reported open when the outline first reaches the panel, so it can be used during the last small swing.
+/// - Collapsing: the outline shrinks to the idle size, and the window loses its height only when it rests.
+/// - Interruption: a reversal keeps the outline's live size and speed, so there is no jump, and the replaced movement is never reported; a late or
+///   repeated completion is also ignored by the state machine.
+/// - Reduced motion: no movement. The pill is placed at once and the transition is completed on the next dispatcher
 ///   turn (never from inside the property-change notification that started it).
-/// It owns no timer; the animation runs on WPF's render thread. Must be used on the UI thread.
+/// It owns no timer; a movement is drawn once per frame of WPF and nothing runs at rest. Must be used on the UI thread.
 /// </summary>
 public sealed class IslandTransitionController : IDisposable
 {
-    internal static readonly TimeSpan ExpandDuration = TimeSpan.FromMilliseconds(260);
-    internal static readonly TimeSpan CollapseDuration = TimeSpan.FromMilliseconds(200);
-    internal static readonly TimeSpan WidthChangeDuration = TimeSpan.FromMilliseconds(180);
-
     private readonly IslandWindow _window;
     private readonly IslandViewModel _viewModel;
     private bool _reduceMotion;
@@ -68,14 +63,15 @@ public sealed class IslandTransitionController : IDisposable
         switch (_viewModel.State)
         {
             case IslandVisualState.Expanding:
-                Run(_viewModel.IdleWidth, _viewModel.IdleHeight, _window.Width, _window.Height, ExpandDuration, () => _viewModel.CompleteExpansion(id), id);
+                Run(IdleSize, _window.PanelSize, IslandMotion.Open, () => _viewModel.CompleteExpansion(id), id);
                 break;
             case IslandVisualState.Collapsing:
-                Run(_window.Width, _window.Height, _viewModel.IdleWidth, _viewModel.IdleHeight, CollapseDuration, () => _viewModel.CompleteCollapse(id), id);
+                Run(_window.PanelSize, IdleSize, IslandMotion.Close, () => _viewModel.CompleteCollapse(id), id);
                 break;
             default:
-                // Not animating: a completion (or exit) has finished the transition, so the pill takes its resting size.
-                _window.ResetPill(!_viewModel.IsExpandedLayout, _viewModel.IdleWidth, _viewModel.IdleHeight);
+                // A completion (or exit) has finished the transition. An open island may still be on its last small swing; it rests by itself.
+                if (!(_viewModel.IsExpandedLayout && _window.IsMoving))
+                    Rest();
                 break;
         }
     }
@@ -92,18 +88,25 @@ public sealed class IslandTransitionController : IDisposable
             return;
         }
 
-        _window.AnimatePill(width, _viewModel.IdleHeight, width, _viewModel.IdleHeight, WidthChangeDuration, () =>
-        {
-            if (!_disposed && _viewModel.State == IslandVisualState.Idle)
-                _window.ResetPill(idle: true, _viewModel.IdleWidth, _viewModel.IdleHeight);
-        });
+        var target = IdleSize;
+        var now = _window.OutlineSize;
+        var stage = new System.Windows.Size(Math.Max(now.Width, target.Width), target.Height);
+        _window.MovePill(now, target, stage, target, IslandMotion.Resize, () => { }, Rest);
     }
 
-    private void Run(double fromWidth, double fromHeight, double width, double height, TimeSpan duration, Action complete, long id)
+    private System.Windows.Size IdleSize => new(_viewModel.IdleWidth, _viewModel.IdleHeight);
+
+    private void Rest()
+    {
+        if (!_disposed)
+            _window.ResetPill(!_viewModel.IsExpandedLayout, _viewModel.IdleWidth, _viewModel.IdleHeight);
+    }
+
+    private void Run(System.Windows.Size rest, System.Windows.Size to, IslandMotion motion, Action complete, long id)
     {
         if (_reduceMotion)
         {
-            _window.AnimatePill(fromWidth, fromHeight, width, height, TimeSpan.Zero, () => { });
+            _window.PlaceOutline(to);
             _window.Dispatcher.BeginInvoke(DispatcherPriority.Send, () =>
             {
                 if (!_disposed && _viewModel.TransitionId == id)
@@ -112,10 +115,10 @@ public sealed class IslandTransitionController : IDisposable
             return;
         }
 
-        _window.AnimatePill(fromWidth, fromHeight, width, height, duration, () =>
-        {
-            if (!_disposed)
-                complete();
-        });
+        // Open, the island can be used as soon as it looks finished; closed, the window may lose its height only when nothing moves any more.
+        var opening = motion == IslandMotion.Open;
+        _window.MovePill(rest, to, _window.PanelSize, IdleSize, motion,
+            opening ? complete : () => { },
+            opening ? Rest : complete);
     }
 }

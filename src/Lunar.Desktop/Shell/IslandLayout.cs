@@ -35,6 +35,12 @@ public static class IslandLayout
     /// <summary>Space kept between an expanded island and the work-area edges, in DIPs.</summary>
     public const double EdgeMargin = 8;
 
+    /// <summary>
+    /// Transparent room beside and below the panel, for the moment the spring goes past it (ADR-0035). It fits inside <see cref="EdgeMargin"/>, so
+    /// the window never leaves the work area.
+    /// </summary>
+    public const double MotionRoom = 8;
+
     public static IslandLayoutLimits LimitsFor(bool expanded, DisplayInfo display, double topOffsetDip) =>
         LimitsFor(expanded, display, topOffsetDip, IslandStyle.Pill);
 

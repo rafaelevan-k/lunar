@@ -239,13 +239,13 @@ public sealed class IslandActivityTests
 
         public void WaitForPillSize(double width, double height)
         {
-            Pump(() => Math.Abs(PillBorder.ActualWidth - width) < 0.5 && Math.Abs(PillBorder.ActualHeight - height) < 0.5 && !PillBorder.HasAnimatedProperties);
+            Pump(() => Math.Abs(PillBorder.ActualWidth - width) < 0.5 && Math.Abs(PillBorder.ActualHeight - height) < 0.5 && !Window.IsMoving);
             Settle();
         }
 
         public void WaitForPillWidth(double width)
         {
-            Pump(() => Math.Abs(PillBorder.ActualWidth - width) < 0.5 && !PillBorder.HasAnimatedProperties);
+            Pump(() => Math.Abs(PillBorder.ActualWidth - width) < 0.5 && !Window.IsMoving);
             Settle();
         }
 
@@ -516,7 +516,7 @@ public sealed class IslandActivityTests
 
         rig.StartRecording();
 
-        Assert.False(rig.PillBorder.HasAnimatedProperties);
+        Assert.False(rig.Window.IsMoving);
         Assert.Equal(232d, rig.PillBorder.Width);
         Assert.True(Motion.GetReduceMotion(rig.Pill)); // inherited by the lines, which then draw a still dot
     });
@@ -844,12 +844,20 @@ public sealed class IslandActivityTests
         {
             rig.Expand();
             Assert.Equal(left, rig.Window.Left);
-            Assert.InRange(Math.Abs(rig.PillBorder.ActualWidth - rig.PillBorder.Clip!.Bounds.Width), 0, 1);
+            AssertCutToTheOutline();
             rig.Collapse();
-            Assert.InRange(Math.Abs(rig.PillBorder.ActualHeight - rig.PillBorder.Clip!.Bounds.Height), 0, 1);
+            AssertCutToTheOutline();
         }
 
         Assert.Equal(left, rig.Window.Left); // never moves sideways (FE-33), in this style too
+
+        // Moving or at rest, the content is cut to the outline that is drawn.
+        void AssertCutToTheOutline()
+        {
+            var cut = rig.Window.ViewHost.Clip!.Bounds;
+            Assert.InRange(Math.Abs(rig.Window.OutlineSize.Width - cut.Width), 0, 1);
+            Assert.InRange(Math.Abs(rig.Window.OutlineSize.Height - cut.Height), 0, 1);
+        }
     });
 
     [Fact]

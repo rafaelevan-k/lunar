@@ -59,6 +59,9 @@ public sealed class IslandPositionControllerTests
     private static Rect PixelsOf(IslandWindow window)
     {
         Assert.True(GetWindowRect(new WindowInteropHelper(window).Handle, out var rect));
+        var room = (int)Math.Round(IslandLayout.MotionRoom * VisualTreeHelper.GetDpi(window).DpiScaleX);
+        rect.Left += room; // the island itself, without the transparent room for the spring beside it (ADR-0035)
+        rect.Right -= room;
         return rect;
     }
 

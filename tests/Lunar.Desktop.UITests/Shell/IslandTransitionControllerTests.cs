@@ -81,7 +81,7 @@ public sealed class IslandTransitionControllerTests
 
     // An idle pill rests at its own size in the middle of the window (FE-33); an expanded one fills the window.
     private static bool PillIsAtRest(Border pill, bool idle) =>
-        !pill.HasAnimatedProperties && (idle
+        (idle
             ? pill.Width == IslandLayout.IdleWidth && pill.Height == IslandLayout.IdleHeight && pill.HorizontalAlignment == HorizontalAlignment.Center && pill.VerticalAlignment == VerticalAlignment.Top
             : double.IsNaN(pill.Width) && double.IsNaN(pill.Height) && pill.HorizontalAlignment == HorizontalAlignment.Stretch && pill.VerticalAlignment == VerticalAlignment.Stretch);
 
@@ -96,12 +96,12 @@ public sealed class IslandTransitionControllerTests
         Assert.Equal(IslandVisualState.Expanding, rig.ViewModel.State);
         Assert.Equal(380d, rig.Pill.Width);
         Assert.Equal(320d, rig.Pill.Height);
-        Assert.False(rig.Pill.HasAnimatedProperties); // no animation
+        Assert.False(rig.Window.IsMoving); // no animation
 
         Pump(() => rig.ViewModel.State == IslandVisualState.Expanded, 1000);
         Assert.Equal(IslandVisualState.Expanded, rig.ViewModel.State);
         Assert.True(PillIsAtRest(rig.Pill, idle: false));
-        Assert.Equal(380d, rig.Window.Width);
+        Assert.Equal(380d, rig.Window.PanelSize.Width);
 
         rig.ViewModel.Toggle();
         Assert.Equal(160d, rig.Pill.Width);
@@ -109,8 +109,8 @@ public sealed class IslandTransitionControllerTests
         Pump(() => rig.ViewModel.State == IslandVisualState.Idle, 1000);
         Assert.Equal(IslandVisualState.Idle, rig.ViewModel.State);
         Assert.True(PillIsAtRest(rig.Pill, idle: true));
-        Assert.Equal(380d, rig.Window.Width);
-        Assert.Equal(36d, rig.Window.Height);
+        Assert.Equal(380d, rig.Window.PanelSize.Width);
+        Assert.Equal(36d, rig.Window.PanelSize.Height);
     });
 
     [Fact]
@@ -122,14 +122,14 @@ public sealed class IslandTransitionControllerTests
         rig.ViewModel.Toggle();
 
         Assert.Equal(380d, rig.Pill.Width); // placed at once: reduced motion now applies
-        Assert.False(rig.Pill.HasAnimatedProperties);
+        Assert.False(rig.Window.IsMoving);
         Pump(() => rig.ViewModel.State == IslandVisualState.Expanded, 1000);
         Assert.Equal(IslandVisualState.Expanded, rig.ViewModel.State);
 
         rig.Transition.SetReduceMotion(false);
         rig.ViewModel.Toggle();
 
-        Assert.True(rig.Pill.HasAnimatedProperties); // and now it glides again
+        Assert.True(rig.Window.IsMoving); // and now it glides again
         Pump(() => rig.ViewModel.State == IslandVisualState.Idle, 3000);
         Assert.Equal(IslandVisualState.Idle, rig.ViewModel.State);
     });
@@ -141,32 +141,112 @@ public sealed class IslandTransitionControllerTests
 
         rig.ViewModel.Toggle();
         Assert.Equal(IslandVisualState.Expanding, rig.ViewModel.State);
-        Assert.True(rig.Pill.HasAnimatedProperties);
-        Assert.Equal(380d, rig.Window.Width); // the window is already at the expanded size while the pill grows
+        Assert.True(rig.Window.IsMoving);
+        Assert.Equal(380d, rig.Window.PanelSize.Width); // the window is already at the expanded size while the pill grows
 
         // The pill really grows from the idle size: sizes in between are rendered, and it never starts at full size.
         var heights = new List<double>();
         Pump(() =>
         {
-            heights.Add(rig.Pill.ActualHeight);
+            heights.Add(rig.Window.OutlineSize.Height);
             return rig.ViewModel.State == IslandVisualState.Expanded;
         });
         Assert.Contains(heights, h => h is > 60 and < 300);
-        Assert.True(heights[0] < 100, $"The first rendered height was {heights[0]}, expected near the idle 44.");
-        Assert.Equal(heights.OrderBy(h => h), heights.Where(h => h <= 320)); // grows, never shrinks, while expanding
-        Pump(() => rig.ViewModel.State == IslandVisualState.Expanded);
+        Assert.True(heights[0] < 100, $"The first rendered height was {heights[0]}, expected near the idle 36.");
+        Assert.Equal(heights.Order(), heights); // grows, never shrinks, until it arrives
         Assert.Equal(IslandVisualState.Expanded, rig.ViewModel.State);
+        Assert.True(rig.Window.IsMoving); // it can be used already, during the last small swing
+        Pump(() => !rig.Window.IsMoving);
         Assert.True(PillIsAtRest(rig.Pill, idle: false));
 
         rig.ViewModel.Toggle();
         Assert.Equal(IslandVisualState.Collapsing, rig.ViewModel.State);
-        Assert.Equal(380d, rig.Window.Width); // the window keeps its width throughout (FE-33)
+        Assert.Equal(380d, rig.Window.PanelSize.Width); // the window keeps its width throughout (FE-33)
         Pump(() => rig.ViewModel.State == IslandVisualState.Idle);
 
         Assert.Equal(IslandVisualState.Idle, rig.ViewModel.State);
         Assert.True(PillIsAtRest(rig.Pill, idle: true));
-        Assert.Equal(380d, rig.Window.Width);
-        Assert.Equal(36d, rig.Window.Height);
+        Assert.Equal(380d, rig.Window.PanelSize.Width);
+        Assert.Equal(36d, rig.Window.PanelSize.Height);
+    });
+
+    // ADR-0035 §2: opening goes a little past the panel, inside the room the window has for it, and settles exactly.
+    [Theory]
+    [InlineData(1.0 / 30)]
+    [InlineData(1.0 / 144)]
+    public void OpeningGoesSlightlyPastThePanelAndSettles(double frame) => RunOnSta(() =>
+    {
+        using var rig = Start(reduceMotion: false);
+        rig.ViewModel.Toggle();
+        var highest = 0d;
+        var widest = 0d;
+        for (var i = 0; i < 1000 && rig.Window.IsMoving; i++)
+        {
+            rig.Window.Advance(frame);
+            highest = Math.Max(highest, rig.Window.OutlineSize.Height);
+            widest = Math.Max(widest, rig.Window.OutlineSize.Width);
+        }
+
+        Assert.False(rig.Window.IsMoving);
+        Assert.InRange(highest, 320.1, 320 + IslandLayout.MotionRoom);
+        Assert.InRange(widest, 380.1, 380 + (2 * IslandLayout.MotionRoom));
+        Assert.Equal(new Size(380, 320), rig.Window.PanelSize);
+        Assert.True(PillIsAtRest(rig.Pill, idle: false));
+    });
+
+    // §3: closing never makes the pill visibly smaller than it rests, or the eyes would be cut.
+    [Fact]
+    public void ClosingDoesNotSwingPastThePill() => RunOnSta(() =>
+    {
+        using var rig = Start(reduceMotion: false);
+        rig.ViewModel.Toggle();
+        while (rig.Window.IsMoving)
+            rig.Window.Advance(1.0 / 60);
+        rig.ViewModel.Toggle();
+        var lowest = double.MaxValue;
+        while (rig.Window.IsMoving)
+        {
+            rig.Window.Advance(1.0 / 144);
+            lowest = Math.Min(lowest, rig.Window.OutlineSize.Height);
+        }
+
+        Assert.InRange(lowest, 35.5, 36.5);
+        Assert.Equal(IslandVisualState.Idle, rig.ViewModel.State);
+    });
+
+    // §7: turning around keeps the size, so there is no jump.
+    [Fact]
+    public void TurningAroundStartsFromTheSizeOnScreen() => RunOnSta(() =>
+    {
+        using var rig = Start(reduceMotion: false);
+        rig.ViewModel.Toggle();
+        for (var i = 0; i < 6; i++)
+            rig.Window.Advance(1.0 / 60);
+        var before = rig.Window.OutlineSize;
+
+        rig.ViewModel.Toggle();
+
+        Assert.Equal(before, rig.Window.OutlineSize);
+        rig.Window.Advance(1.0 / 60);
+        Assert.InRange(Math.Abs(rig.Window.OutlineSize.Height - before.Height), 0, 40);
+        Assert.InRange(before.Height, 60, 318);
+    });
+
+    // FR-SHL-02: the window's width and left edge never change, and the content is laid out once.
+    [Fact]
+    public void TheWindowAndTheContentKeepTheirSizeWhileTheOutlineMoves() => RunOnSta(() =>
+    {
+        using var rig = Start(reduceMotion: false);
+        var (left, width) = (rig.Window.Left, rig.Window.Width);
+        Assert.Equal(380 + (2 * IslandLayout.MotionRoom), width);
+        rig.ViewModel.Toggle();
+        while (rig.Window.IsMoving)
+        {
+            Assert.Equal(width, rig.Window.Width);
+            Assert.InRange(rig.Window.Left, left - 0.5, left + 0.5); // the same physical pixel
+            Assert.Equal((380d, 320d), (rig.Pill.Width, rig.Pill.Height));
+            rig.Window.Advance(1.0 / 60);
+        }
     });
 
     [Fact]
@@ -181,7 +261,7 @@ public sealed class IslandTransitionControllerTests
         };
 
         rig.ViewModel.Toggle(); // Expanding
-        Pump(() => rig.Pill.ActualHeight > 60, 1000); // part way
+        Pump(() => rig.Window.OutlineSize.Height > 60, 1000); // part way
         Assert.Equal(IslandVisualState.Expanding, rig.ViewModel.State);
         rig.ViewModel.Toggle(); // reverse
 
@@ -189,7 +269,7 @@ public sealed class IslandTransitionControllerTests
 
         Assert.Equal([IslandVisualState.Expanding, IslandVisualState.Collapsing, IslandVisualState.Idle], states);
         Assert.True(PillIsAtRest(rig.Pill, idle: true));
-        Assert.Equal(380d, rig.Window.Width);
+        Assert.Equal(380d, rig.Window.PanelSize.Width);
     });
 
     [Theory]
@@ -208,12 +288,12 @@ public sealed class IslandTransitionControllerTests
         }
 
         var expected = clicks % 2 == 1 ? IslandVisualState.Expanded : IslandVisualState.Idle;
-        Pump(() => rig.ViewModel.State == expected);
+        Pump(() => rig.ViewModel.State == expected && !rig.Window.IsMoving);
 
         Assert.Equal(expected, rig.ViewModel.State);
         Assert.Equal(0, rig.ViewModel.TransitionId);
         Assert.True(PillIsAtRest(rig.Pill, idle: expected == IslandVisualState.Idle));
-        Assert.Equal(380d, rig.Window.Width);
+        Assert.Equal(380d, rig.Window.PanelSize.Width);
     });
 
     [Fact]
@@ -222,7 +302,7 @@ public sealed class IslandTransitionControllerTests
         using var rig = Start(reduceMotion: false);
         rig.ViewModel.Toggle();
         var content = rig.Window.MeasureContent(new Size(1000, 1000));
-        Pump(() => rig.Pill.ActualHeight > 60, 1000);
+        Pump(() => rig.Window.OutlineSize.Height > 60, 1000);
 
         var during = rig.Window.MeasureContent(new Size(1000, 1000));
 
@@ -234,14 +314,14 @@ public sealed class IslandTransitionControllerTests
     {
         var rig = Start(reduceMotion: false);
         rig.ViewModel.Toggle();
-        Assert.True(rig.Pill.HasAnimatedProperties);
+        Assert.True(rig.Window.IsMoving);
 
         rig.Transition.Dispose();
 
         Assert.True(PillIsAtRest(rig.Pill, idle: false));
         rig.Transition.Dispose(); // idempotent
         rig.ViewModel.Toggle(); // no longer animated by the disposed controller
-        Assert.False(rig.Pill.HasAnimatedProperties);
+        Assert.False(rig.Window.IsMoving);
         rig.Position.Dispose();
         rig.Window.Close();
     });

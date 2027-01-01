@@ -117,11 +117,12 @@ public sealed class IslandPositionController : IDisposable
         var (width, height) = IslandLayout.Fit(limits, content.Width, content.Height);
         if (!_viewModel.IsExpandedLayout)
             _window.HoldPill(_viewModel.IdleWidth, _viewModel.IdleHeight);
-        _window.ApplySize(limits, width, height);
+        _window.ApplySize(limits, width, height, _viewModel.IsExpandedLayout);
         var rect = IslandPlacement.PlaceTopCenter(display, width, height, TopOffset);
 
         var dpi = VisualTreeHelper.GetDpi(_window);
         var (left, top) = ToWindowOrigin(rect, dpi.DpiScaleX, dpi.DpiScaleY);
+        left -= IslandLayout.MotionRoom; // the window's transparent room beside the island (ADR-0035)
         if (_window.Left != left)
             _window.Left = left;
         if (_window.Top != top)

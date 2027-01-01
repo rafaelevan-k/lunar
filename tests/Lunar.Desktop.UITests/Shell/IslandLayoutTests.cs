@@ -16,6 +16,9 @@ namespace Lunar.Desktop.UITests.Shell;
 // Rules are pure; the controller cases use real WPF windows on an STA thread and a fake display environment.
 public sealed class IslandLayoutTests
 {
+    // The window is wider than the island: transparent room for the spring on both sides (ADR-0035).
+    private const double Sides = 2 * IslandLayout.MotionRoom;
+
     private static DisplayInfo Display(int width, int height, int dpi, int taskbar = 40) =>
         new("\\\\.\\DISPLAY1", true, new PixelRect(0, 0, width, height), new PixelRect(0, 0, width, height - taskbar), dpi, dpi);
 
@@ -179,24 +182,25 @@ public sealed class IslandLayoutTests
             window.Show();
             try
             {
-                Assert.Equal(380d, window.Width);
-                Assert.Equal(36d, window.Height);
+                Assert.Equal(380d, window.PanelSize.Width);
+                Assert.Equal(36d, window.PanelSize.Height);
 
                 viewModel.Toggle(); // Expanding uses the expanded layout
-                Assert.Equal(380d, window.Width);
-                Assert.Equal(320d, window.Height);
-                Assert.Equal(380d, window.MinWidth);
+                Assert.Equal(380d, window.PanelSize.Width);
+                Assert.Equal(320d, window.PanelSize.Height);
+                Assert.Equal(380d + Sides, window.MinWidth);
                 Assert.True(window.MaxWidth > 380d);
 
                 viewModel.CompleteExpansion();
-                Assert.Equal(380d, window.Width);
+                Assert.Equal(380d, window.PanelSize.Width);
 
                 viewModel.Collapse();
-                Assert.Equal(380d, window.Width); // the width never changes (FE-33)
+                Assert.Equal(380d, window.PanelSize.Width); // the width never changes (FE-33)
                 viewModel.CompleteCollapse();
-                Assert.Equal(380d, window.Width);
-                Assert.Equal(36d, window.Height);
+                Assert.Equal(380d, window.PanelSize.Width);
+                Assert.Equal(36d, window.PanelSize.Height);
                 Assert.Equal(36d, window.MaxHeight);
+                Assert.Equal(380d + Sides, window.Width);
             }
             finally
             {
@@ -218,9 +222,9 @@ public sealed class IslandLayoutTests
                 viewModel.Toggle();
 
                 var expected = IslandPlacement.PlaceTopCenter(display, 380, 320, 8);
-                Assert.Equal(expected.X, (int)Math.Round(window.Left * scale));
+                Assert.Equal(expected.X, (int)Math.Round((window.Left + IslandLayout.MotionRoom) * scale));
                 Assert.Equal(expected.Y, (int)Math.Round(window.Top * scale));
-                Assert.Equal(expected.Width, (int)Math.Round(window.Width * scale));
+                Assert.Equal(expected.Width, (int)Math.Round(window.PanelSize.Width * scale));
             }
             finally
             {
@@ -244,8 +248,8 @@ public sealed class IslandLayoutTests
                 viewModel.Toggle();
                 window.ViewContent = new Border { Width = 500, Height = 400 };
 
-                Assert.True(window.Width >= 500d);
-                Assert.True(window.Height >= 400d);
+                Assert.True(window.PanelSize.Width >= 500d);
+                Assert.True(window.PanelSize.Height >= 400d);
 
                 window.ViewContent = new Border { Width = 9000, Height = 9000 };
 
@@ -253,8 +257,8 @@ public sealed class IslandLayoutTests
                 Assert.Equal(window.MaxHeight, window.Height);
 
                 window.ViewContent = null;
-                Assert.Equal(380d, window.Width);
-                Assert.Equal(320d, window.Height);
+                Assert.Equal(380d, window.PanelSize.Width);
+                Assert.Equal(320d, window.PanelSize.Height);
             }
             finally
             {
@@ -275,7 +279,7 @@ public sealed class IslandLayoutTests
                 window.ViewContent = new Border { Width = 900, Height = 900 };
 
                 Assert.Equal(160d, Assert.IsType<Border>(window.Content).Width); // the pill keeps its size; only the window beside it follows the content
-                Assert.Equal(36d, window.Height);
+                Assert.Equal(36d, window.PanelSize.Height);
             }
             finally
             {
@@ -302,8 +306,8 @@ public sealed class IslandLayoutTests
         {
             viewModel.Toggle();
 
-            Assert.True(window.Width <= 300d - (2 * IslandLayout.EdgeMargin) + 0.01);
-            Assert.True(window.Height <= 300d - 8 - IslandLayout.EdgeMargin + 0.01);
+            Assert.True(window.PanelSize.Width <= 300d - (2 * IslandLayout.EdgeMargin) + 0.01);
+            Assert.True(window.PanelSize.Height <= 300d - 8 - IslandLayout.EdgeMargin + 0.01);
         }
         finally
         {

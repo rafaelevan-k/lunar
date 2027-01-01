@@ -65,7 +65,8 @@ public sealed class IslandWindowTests
     {
         var window = new IslandWindow();
         var pill = Assert.IsType<Border>(window.Content);
-        var host = Assert.IsType<ContentControl>(pill.Child);
+        var layers = Assert.IsType<Grid>(pill.Child); // the moving outline is drawn behind the content (ADR-0035)
+        var host = Assert.Single(layers.Children.OfType<ContentControl>());
 
         Assert.Null(window.ViewContent);
         var content = new TextBlock();

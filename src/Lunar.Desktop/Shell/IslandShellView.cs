@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media.Animation;
+using System.Windows.Media;
 using Lunar.Desktop.Behaviors;
 using Lunar.Desktop.Controls;
 using Lunar.Desktop.Features.Eyes;
@@ -11,21 +11,28 @@ namespace Lunar.Desktop.Shell;
 
 /// <summary>
 /// What the island window shows (FE-11): the eyes in a fixed strip at the top, which is the whole idle pill and stays
-/// clickable when expanded, and the page swiper below it. The swiper is invisible and does not take input unless the
-/// island is fully expanded, so while the pill grows or shrinks (FE-10) only the eyes are seen and the pages never reflow
-/// at the in-between sizes; it fades in once the expansion has finished and out as soon as a collapse starts.
+/// clickable when expanded, and the page swiper below it. The swiper does not take input unless the island is expanded.
+/// While the island grows or shrinks (ADR-0035) the pages keep their final layout: they are drawn once as a picture that is as wide as the
+/// outline and appears from 40 % of the growth, so they never reflow at the in-between sizes.
 /// Must be used on the UI thread.
 /// </summary>
-public sealed class IslandShellView : Grid, IDisposable
+public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
 {
-    internal static readonly TimeSpan FadeIn = TimeSpan.FromMilliseconds(150);
-    internal static readonly TimeSpan FadeOut = TimeSpan.FromMilliseconds(80);
-
     private readonly IslandViewModel _viewModel;
     private readonly EyesView _eyes;
     private readonly ConfettiBurst _confetti = new();
-    private readonly ContentControl _idleActivity = new() { Focusable = false, IsTabStop = false, Visibility = Visibility.Collapsed };
+    private readonly ContentControl _idleActivity = new()
+    {
+        Focusable = false,
+        IsTabStop = false,
+        Visibility = Visibility.Collapsed,
+        HorizontalAlignment = HorizontalAlignment.Center
+    };
+    private readonly ScaleTransform _pageScale = new(1, 1);
+    private double _idleInset;
+    private double _idleBorder = 1;
     private bool _reduceMotion;
+    private bool _moving;
     private bool _disposed;
 
     public IslandShellView(EyesView eyes, SwiperView swiper, IslandViewModel viewModel, bool reduceMotion)
@@ -45,6 +52,8 @@ public sealed class IslandShellView : Grid, IDisposable
         SetRow(eyes, 0);
         SetRow(swiper, 1);
         Children.Add(eyes);
+        swiper.RenderTransformOrigin = new Point(0.5, 0);
+        swiper.RenderTransform = _pageScale;
         SetRow(_idleActivity, 0);
         Children.Add(_idleActivity);
         Children.Add(swiper);
@@ -63,7 +72,8 @@ public sealed class IslandShellView : Grid, IDisposable
         // Every reusable control below reads reduced motion from here.
         Motion.SetReduceMotion(this, reduceMotion);
 
-        Apply(viewModel.IsExpanded, animate: false);
+        Apply();
+        ApplyIdleWidth();
         viewModel.PropertyChanged += OnViewModelChanged;
     }
 
@@ -77,8 +87,9 @@ public sealed class IslandShellView : Grid, IDisposable
     {
         var notch = style == Lunar.Application.Settings.Models.IslandStyle.Notch;
         RowDefinitions[0].Height = new GridLength(Math.Max(0, idleHeight - border.Top - border.Bottom));
-        var inset = notch ? IslandOutline.Shoulder + 4 : 0;
-        _idleActivity.Margin = new Thickness(inset, 0, inset, 0);
+        _idleInset = notch ? IslandOutline.Shoulder + 4 : 0;
+        _idleBorder = border.Left;
+        ApplyIdleWidth();
         Swiper.SetNotchChrome(notch);
     }
 
@@ -151,35 +162,67 @@ public sealed class IslandShellView : Grid, IDisposable
         return pages;
     }
 
+    // What the closed island shows is as wide as the closed pill, also while the outline around it is still larger (ADR-0035).
+    private void ApplyIdleWidth() =>
+        _idleActivity.Width = Math.Max(0, _viewModel.IdleWidth - (2 * (_idleInset + _idleBorder)));
+
+    void IIslandMotionContent.BeginMotion()
+    {
+        _moving = true;
+        if (Swiper.Visibility == Visibility.Visible && Swiper.CacheMode is null)
+            Swiper.CacheMode = new BitmapCache { RenderAtScale = VisualTreeHelper.GetDpi(this).DpiScaleX, SnapsToDevicePixels = true };
+    }
+
+    void IIslandMotionContent.Move(double grown, double scale)
+    {
+        if (!_viewModel.IsExpandedLayout)
+            return; // only the closed pill changes its width; the pages are not shown
+        Swiper.Opacity = Math.Clamp((grown - IslandMotion.ContentFrom) / (1 - IslandMotion.ContentFrom), 0, 1);
+        _pageScale.ScaleX = _pageScale.ScaleY = scale;
+    }
+
+    void IIslandMotionContent.EndMotion()
+    {
+        _moving = false;
+        Swiper.CacheMode = null; // sharp text again
+        _pageScale.ScaleX = _pageScale.ScaleY = 1;
+        Apply();
+    }
+
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (_disposed)
             return;
         if (e.PropertyName == nameof(IslandViewModel.IsExpanded))
-            Apply(_viewModel.IsExpanded, animate: true);
+        {
+            Apply();
+        }
         else if (e.PropertyName == nameof(IslandViewModel.State))
+        {
             ApplyIdleActivity();
+            Apply();
+        }
+        else if (e.PropertyName == nameof(IslandViewModel.IdleWidth))
+        {
+            ApplyIdleWidth();
+        }
     }
 
-    private void Apply(bool expanded, bool animate)
+    private void Apply()
     {
         // FE-25: while the island is only the pill the pages are Hidden, not just transparent. Hidden still measures (the window sizes the
         // expanded island from the pages), but nothing below is drawn, hit-tested or announced, and every IsVisible-aware animation
         // (loading placeholders, an indeterminate progress bar of a conversion running in the background) stops until the island opens.
-        // Visible again as soon as the expansion starts, before the fade-in.
+        // Visible again as soon as the expansion starts, before the page appears.
         Swiper.Visibility = _viewModel.IsExpandedLayout ? Visibility.Visible : Visibility.Hidden;
-        Swiper.IsHitTestVisible = expanded;
-        var target = expanded ? 1.0 : 0.0;
-        Swiper.BeginAnimation(OpacityProperty, null);
-        if (!animate || _reduceMotion)
-        {
-            Swiper.Opacity = target;
-            return;
-        }
+        Swiper.IsHitTestVisible = _viewModel.IsExpanded;
+        if (_moving)
+            return; // the movement decides how much of the pages is seen
 
-        var from = Swiper.Opacity;
-        Swiper.Opacity = target;
-        Swiper.BeginAnimation(OpacityProperty,
-            new DoubleAnimation(from, target, expanded ? FadeIn : FadeOut) { FillBehavior = FillBehavior.Stop });
+        // Without a movement (reduced motion) the pages are there or not. A movement that is about to start takes over from here.
+        if (_viewModel.IsExpanded)
+            Swiper.Opacity = 1;
+        else if (_reduceMotion || _viewModel.State is IslandVisualState.Idle or IslandVisualState.Expanding)
+            Swiper.Opacity = 0;
     }
 }

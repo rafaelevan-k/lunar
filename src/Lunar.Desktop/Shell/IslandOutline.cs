@@ -28,7 +28,7 @@ internal static class IslandOutline
     internal const double MaxBottomRadius = 28;
 
     /// <summary>The Notch outline for a pill of this size, or null when it is too small to draw.</summary>
-    internal static Geometry? Notch(double width, double height, bool shoulders)
+    internal static Geometry? Notch(double width, double height, bool shoulders, double left = 0)
     {
         if (!double.IsFinite(width) || !double.IsFinite(height) || width <= 2 || height <= 2)
             return null;
@@ -50,6 +50,8 @@ internal static class IslandOutline
             figure.Segments.Add(new ArcSegment(new Point(0, 0), new Size(s, s), 0, false, SweepDirection.Counterclockwise, true));
 
         var geometry = new PathGeometry([figure]);
+        if (left != 0)
+            geometry.Transform = new TranslateTransform(left, 0);
         geometry.Freeze();
         return geometry;
     }

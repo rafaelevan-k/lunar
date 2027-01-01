@@ -121,7 +121,7 @@ public sealed class IslandLookTests
     {
         private readonly List<IDisposable> _owned = [];
 
-        public Rig(string palette = "Colors.Dark.xaml")
+        public Rig(string palette = "Colors.Dark.xaml", bool reduceMotion = true)
         {
             var dispatcher = Dispatcher.CurrentDispatcher;
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
@@ -182,8 +182,8 @@ public sealed class IslandLookTests
                 new UsagePage { DataContext = usage }
             ];
             var swiper = new SwiperView();
-            swiper.Initialize(Navigation, Pages, true);
-            Shell = Own(new IslandShellView(new EyesView(), swiper, Island, true));
+            swiper.Initialize(Navigation, Pages, reduceMotion);
+            Shell = Own(new IslandShellView(new EyesView(), swiper, Island, reduceMotion));
             Window = new IslandWindow { DataContext = Island, ViewContent = Shell, ShowActivated = false };
             Window.SetResourceReference(Control.ForegroundProperty, "Lunar.Brush.TextPrimary"); // the app gets this from its own resources; a theme on the window does not reach it
 
@@ -200,7 +200,7 @@ public sealed class IslandLookTests
             var dpi = (int)Math.Round(VisualTreeHelper.GetDpi(Window).DpiScaleX * 96);
             var display = new DisplayInfo("DISPLAY1", true, new PixelRect(0, 0, 1920, 1080), new PixelRect(0, 0, 1920, 1020), dpi, dpi);
             Position = Own(new IslandPositionController(Window, Island, new OneDisplay(display), new NoLog(), new IslandSettings { TopOffsetDip = 100 }));
-            Own(new IslandTransitionController(Window, Island, true));
+            Own(new IslandTransitionController(Window, Island, reduceMotion));
             Activity = Own(new IslandActivityController(Island, Shell, Records, RecordingView, Focus, new FocusPillView { DataContext = Focus }, MediaPill, MediaView));
             IslandStyleApplier.Apply(IslandStyle.Pill, Island, Shell, Window, Position, place: false); // as App does before the first show
             Activity.AttachWindow(Window);
@@ -442,6 +442,156 @@ public sealed class IslandLookTests
             }
         }
     });
+
+    // ---- movement (ADR-0035) ------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void WhileTheIslandMovesThePageIsAPictureThatGrowsWithTheOutline() => RunOnSta(() =>
+    {
+        using var rig = new Rig(reduceMotion: false);
+        var swiper = rig.Shell.Swiper;
+        var scale = (ScaleTransform)swiper.RenderTransform;
+
+        rig.Island.Toggle();
+
+        Assert.IsType<BitmapCache>(swiper.CacheMode);
+        Assert.Equal(0, swiper.Opacity); // nothing of the page at the closed pill
+        Assert.InRange(scale.ScaleX, 0.3, 0.5);
+        var before = (Opacity: 0d, Scale: 0d);
+        while (rig.Island.State == IslandVisualState.Expanding)
+        {
+            rig.Window.Advance(1.0 / 120);
+            Assert.True(swiper.Opacity >= before.Opacity && scale.ScaleX >= before.Scale);
+            before = (swiper.Opacity, scale.ScaleX);
+        }
+
+        Assert.InRange(swiper.Opacity, 0.98, 1);
+        while (rig.Window.IsMoving)
+            rig.Window.Advance(1.0 / 120);
+        Assert.Null(swiper.CacheMode); // live and sharp again
+        Assert.Equal((1d, 1d, 1d), (swiper.Opacity, scale.ScaleX, scale.ScaleY));
+
+        rig.Island.Toggle();
+        Assert.IsType<BitmapCache>(swiper.CacheMode);
+        while (rig.Window.IsMoving)
+            rig.Window.Advance(1.0 / 120);
+        Assert.Equal(Visibility.Hidden, swiper.Visibility);
+        Assert.Null(swiper.CacheMode);
+        Assert.Equal(0, swiper.Opacity);
+    });
+
+    /// <summary>Opt-in: how the real pages move on this PC, against the pass mark of ADR-0034, and a strip of pictures of it.</summary>
+    [Fact]
+    public void MeasuresTheMovementOfTheRealPages()
+    {
+        var dir = System.Environment.GetEnvironmentVariable("LUNAR_MEASURE_DIR");
+        if (string.IsNullOrEmpty(dir))
+            Assert.Skip("Measures frame times for a few minutes; set LUNAR_MEASURE_DIR to a folder to run it.");
+        RunOnSta(() =>
+        {
+            using var file = new StreamWriter(System.IO.Path.Combine(dir, "pages.csv"));
+            file.WriteLine("outline;page;direction;frames;p95Ms;maxMs;within20Percent;over50;verdict");
+            foreach (var style in new[] { IslandStyle.Pill, IslandStyle.Notch })
+            {
+                using var rig = new Rig(reduceMotion: false);
+                rig.UseStyle(style);
+                rig.Play(Song(Color.FromRgb(200, 60, 120)));
+                for (var page = 0; page < rig.Pages.Count; page++)
+                {
+                    rig.Navigation.GoTo(page);
+                    Move(rig); // once, unmeasured: everything is loaded
+                    Move(rig);
+                    List<double> opening = [];
+                    List<double> closing = [];
+                    for (var i = 0; i < 20; i++)
+                    {
+                        opening.AddRange(Move(rig));
+                        closing.AddRange(Move(rig));
+                    }
+
+                    foreach (var (direction, frames) in new[] { ("open", opening), ("close", closing) })
+                    {
+                        var sorted = frames.Order().ToList();
+                        var within = 100.0 * sorted.Count(f => f <= 20) / sorted.Count;
+                        var over = sorted.Count(f => f > 50);
+                        file.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                            $"{style};{rig.Navigation.Titles[page]};{direction};{sorted.Count};{sorted[(int)(0.95 * sorted.Count)]:0.0};{sorted[^1]:0.0};{within:0.0};{over};{(within >= 95 && over == 0 ? "PASS" : "FAIL")}"));
+                    }
+                }
+
+                rig.Navigation.GoTo(1);
+                Strip(rig, System.IO.Path.Combine(dir, $"strip-{style.ToString().ToLowerInvariant()}.png"));
+            }
+        });
+    }
+
+    // One movement on WPF's own clock; the times between its frames in milliseconds.
+    private static List<double> Move(Rig rig)
+    {
+        List<double> frames = [];
+        TimeSpan? last = null;
+        var loop = new DispatcherFrame();
+        var limit = DateTime.UtcNow.AddSeconds(10);
+        void OnFrame(object? sender, EventArgs e)
+        {
+            var now = ((RenderingEventArgs)e).RenderingTime;
+            if (now == last)
+                return;
+            if (last is { } before)
+                frames.Add((now - before).TotalMilliseconds);
+            last = now;
+            loop.Continue = rig.Window.IsMoving && DateTime.UtcNow < limit;
+        }
+
+        rig.Island.Toggle();
+        CompositionTarget.Rendering += OnFrame;
+        Dispatcher.PushFrame(loop);
+        CompositionTarget.Rendering -= OnFrame;
+        Assert.False(rig.Window.IsMoving);
+        var until = DateTime.UtcNow.AddMilliseconds(120);
+        Pump(() => DateTime.UtcNow > until);
+        return frames;
+    }
+
+    private static void Strip(Rig rig, string path)
+    {
+        int[] times = [0, 50, 100, 150, 200, 260, 340, 460];
+        List<RenderTargetBitmap> shots = [];
+        for (var direction = 0; direction < 2; direction++)
+        {
+            rig.Island.Toggle();
+            var at = 0;
+            foreach (var time in times)
+            {
+                for (; at < time; at += 5)
+                    rig.Window.Advance(0.005);
+                rig.Window.UpdateLayout();
+                var shot = new RenderTargetBitmap((int)Math.Ceiling(rig.Window.PanelSize.Width) + 16, (int)Math.Ceiling(rig.Window.PanelSize.Height) + 8, 96, 96, PixelFormats.Pbgra32);
+                shot.Render(rig.PillBorder);
+                shots.Add(shot);
+            }
+
+            while (rig.Window.IsMoving)
+                rig.Window.Advance(0.005);
+        }
+
+        const double shrink = 0.6;
+        var cell = new Size(shots.Max(s => s.PixelWidth) * shrink, shots.Max(s => s.PixelHeight) * shrink);
+        var visual = new DrawingVisual();
+        using (var draw = visual.RenderOpen())
+        {
+            draw.DrawRectangle(Brushes.LightSteelBlue, null, new Rect(0, 0, cell.Width * times.Length, cell.Height * 2));
+            for (var i = 0; i < shots.Count; i++)
+                draw.DrawImage(shots[i], new Rect(i % times.Length * cell.Width, i / times.Length * cell.Height, shots[i].PixelWidth * shrink, shots[i].PixelHeight * shrink));
+        }
+
+        var bitmap = new RenderTargetBitmap((int)(cell.Width * times.Length), (int)(cell.Height * 2), 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var file = File.Create(path);
+        encoder.Save(file);
+    }
 
     // ---- pictures for the owner ---------------------------------------------------------------------------------------
 

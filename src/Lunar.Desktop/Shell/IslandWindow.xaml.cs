@@ -78,16 +78,24 @@ public partial class IslandWindow : Window
 
     private void ApplyLine()
     {
+        if (_moving)
+            return; // the frame draws the line now; it is put back when the movement ends
         if (_palette.Count == 0)
         {
             Pill.SetResourceReference(System.Windows.Controls.Border.BorderBrushProperty, "Lunar.Brush.Border"); // High Contrast: the system's own outline
             return;
         }
 
+        Pill.BorderBrush = LineBrush();
+    }
+
+    private System.Windows.Media.SolidColorBrush LineBrush()
+    {
+
         var brush = new System.Windows.Media.SolidColorBrush(IslandLine.For(_lineActivity,
             TryFindResource("Lunar.Color.Recording") as System.Windows.Media.Color?, TryFindResource("Lunar.Color.Accent") as System.Windows.Media.Color?, _lineMedia));
         brush.Freeze();
-        Pill.BorderBrush = brush;
+        return brush;
     }
 
     // The Border draws rounded corners but does not cut its content, so the content is cut to the same outline at every size the pill passes through (FE-33).
@@ -95,6 +103,12 @@ public partial class IslandWindow : Window
 
     private void UpdateClip()
     {
+        if (_moving)
+        {
+            DrawOutline(); // cut to the moving outline instead
+            return;
+        }
+
         if (_style == Lunar.Application.Settings.Models.IslandStyle.Notch)
         {
             // The pill itself is cut to the Notch (which also keeps clicks off the shoulders' empty corners), and the content to the inside of its border.
@@ -125,8 +139,9 @@ public partial class IslandWindow : Window
         if (!IsVisible || PresentationSource.FromVisual(Pill) is null)
             return null;
 
-        var from = Pill.PointToScreen(new Point(0, 0));
-        var to = Pill.PointToScreen(new Point(Pill.ActualWidth, Pill.ActualHeight));
+        var shape = _moving ? MovingOutline() : new Rect(0, 0, Pill.ActualWidth, Pill.ActualHeight);
+        var from = Pill.PointToScreen(shape.TopLeft);
+        var to = Pill.PointToScreen(shape.BottomRight);
         var left = (int)Math.Floor(from.X);
         var top = (int)Math.Floor(from.Y);
         return new Lunar.Application.Shell.Models.PixelRect(left, top,
@@ -165,50 +180,183 @@ public partial class IslandWindow : Window
         return new Size(ViewHost.DesiredSize.Width + chromeWidth, ViewHost.DesiredSize.Height + chromeHeight);
     }
 
-    private int _pillAnimation;
+    private readonly IslandSpring _width = new(0);
+    private readonly IslandSpring _height = new(0);
+    private bool _moving;
+    private double _lengthPeriod;
+    private double _damping;
+    private Size _stage;
+    private Size _closed;
+    private Size _from;
+    private bool _arrived;
+    private TimeSpan? _lastFrame;
+    private Action? _onArrived;
+    private Action? _onSettled;
+
+    /// <summary>The outline is moving, or on its last small swing.</summary>
+    internal bool IsMoving => _moving;
+
+    /// <summary>The outline's size now: the moving one, or the pill at rest.</summary>
+    internal Size OutlineSize => _moving ? MovingOutline().Size : new Size(Pill.ActualWidth, Pill.ActualHeight);
+
+    /// <summary>The panel's size: the window without the room for the spring.</summary>
+    internal Size PanelSize { get; private set; } = new(IslandLayout.IdleWidth, IslandLayout.IdleHeight);
 
     /// <summary>
-    /// Glides the pill to <paramref name="toWidth"/> x <paramref name="toHeight"/>, centred at the top, and calls
-    /// <paramref name="completed"/> when it arrives. It starts from the live size when an animation is running (a
-    /// reversal, so there is no jump) and from <paramref name="restWidth"/> x <paramref name="restHeight"/> otherwise:
-    /// the pill's rendered size cannot be trusted at that point, because resizing the window re-lays it out at once. A newer call replaces a running one; the replaced
-    /// animation's completion is never reported. With a zero <paramref name="duration"/> the pill jumps and
-    /// <paramref name="completed"/> is not called (the caller completes at once).
+    /// Moves the outline to <paramref name="to"/>, centred at the top, on a spring (ADR-0035). The content gets the size of
+    /// <paramref name="stage"/> once and keeps it, so no frame needs a new layout; only the outline that cuts it moves. While a movement runs it
+    /// turns around from where it is, with the speed it has; otherwise it starts at <paramref name="rest"/>. <paramref name="arrived"/> is called
+    /// when the outline first reaches its target, which is when the island can be used, and <paramref name="settled"/> when it rests. A newer
+    /// call replaces both. UI thread only.
     /// </summary>
-    internal void AnimatePill(double restWidth, double restHeight, double toWidth, double toHeight, TimeSpan duration, Action completed)
+    /// <param name="closed">The closed pill's size: where the content's own growth counts from.</param>
+    internal void MovePill(Size rest, Size to, Size stage, Size closed, IslandMotion motion, Action arrived, Action settled)
     {
-        ArgumentNullException.ThrowIfNull(completed);
-        var version = ++_pillAnimation;
-        // While animating, the explicit size is the live animated value; at rest it is unset.
-        var from = double.IsNaN(Pill.Width) || double.IsNaN(Pill.Height) ? new Size(restWidth, restHeight) : new Size(Pill.Width, Pill.Height);
+        ArgumentNullException.ThrowIfNull(motion);
+        ArgumentNullException.ThrowIfNull(arrived);
+        ArgumentNullException.ThrowIfNull(settled);
+        if (!_moving)
+        {
+            _width.Place(rest.Width);
+            _height.Place(rest.Height);
+        }
 
+        _from = new Size(Math.Max(0, _width.Value), Math.Max(0, _height.Value));
+        _width.Target = to.Width;
+        _height.Target = to.Height;
+        _lengthPeriod = motion.Period;
+        _damping = motion.Damping;
+        _stage = stage;
+        _closed = closed;
+        _arrived = false;
+        _onArrived = arrived;
+        _onSettled = settled;
+        PlacePill(stage.Width, stage.Height);
+        if (!_moving)
+        {
+            _moving = true;
+            _lastFrame = null;
+            // The frame draws the shape from now on; the pill keeps its border thickness, so the content does not shift by a pixel.
+            Pill.Background = null;
+            Pill.BorderBrush = null;
+            Pill.Clip = null;
+            System.Windows.Media.CompositionTarget.Rendering += OnRendering;
+        }
+
+        (ViewContent as IIslandMotionContent)?.BeginMotion(); // also when a movement turns around: the pages may only now be shown
+        DrawOutline();
+    }
+
+    private void OnRendering(object? sender, EventArgs e)
+    {
+        var now = ((System.Windows.Media.RenderingEventArgs)e).RenderingTime;
+        if (now == _lastFrame)
+            return; // WPF can ask more than once for the same frame
+        var seconds = _lastFrame is { } last ? (now - last).TotalSeconds : 1.0 / 60;
+        _lastFrame = now;
+        Advance(seconds);
+    }
+
+    /// <summary>One frame. Tests call it with their own time.</summary>
+    internal void Advance(double seconds)
+    {
+        if (!_moving)
+            return;
+        _width.Step(seconds, _lengthPeriod * IslandMotion.WidthLead, _damping);
+        _height.Step(seconds, _lengthPeriod, _damping);
+        var settled = _width.IsSettled && _height.IsSettled;
+        if (settled)
+        {
+            _width.Place(_width.Target);
+            _height.Place(_height.Target);
+        }
+
+        DrawOutline();
+        if (!_arrived && (settled || (HasArrived(_width, _from.Width) && HasArrived(_height, _from.Height))))
+        {
+            _arrived = true;
+            _onArrived?.Invoke(); // may start another movement, which clears _arrived again
+        }
+
+        if (settled && _arrived && _moving)
+        {
+            var done = _onSettled;
+            StopMoving();
+            done?.Invoke();
+        }
+    }
+
+    // Within 2 DIP of the target, or past it: the shape looks finished and the rest is the last small swing. The width is ahead, so it may already be
+    // swinging when the height arrives.
+    private static bool HasArrived(IslandSpring spring, double from) =>
+        Math.Abs(spring.Value - spring.Target) < 2 || (spring.Value - spring.Target) * (from - spring.Target) < 0;
+
+    private void StopMoving()
+    {
+        if (!_moving)
+            return;
+        _moving = false;
+        System.Windows.Media.CompositionTarget.Rendering -= OnRendering;
+        _onArrived = _onSettled = null;
+        MovingFrame.Clear();
+        Pill.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "Lunar.Brush.Background");
+        ApplyLine();
+        (ViewContent as IIslandMotionContent)?.EndMotion();
+        UpdateClip();
+    }
+
+    // In the pill's own coordinates: centred, the top edge fixed, never outside the room the window has for it.
+    private Rect MovingOutline()
+    {
+        var width = Math.Clamp(_width.Value, 1, Math.Max(1, _stage.Width + (2 * IslandLayout.MotionRoom)));
+        var height = Math.Clamp(_height.Value, 1, Math.Max(1, Math.Max(_stage.Height, _height.Target) + IslandLayout.MotionRoom));
+        return new Rect((_stage.Width - width) / 2, 0, width, height);
+    }
+
+    private void DrawOutline()
+    {
+        var shape = MovingOutline();
+        var border = Pill.BorderThickness;
+        var fill = TryFindResource("Lunar.Brush.Background") as System.Windows.Media.Brush;
+        var stroke = _palette.Count == 0 ? TryFindResource("Lunar.Brush.Border") as System.Windows.Media.Brush : LineBrush();
+        var inner = new Rect(shape.X, 0, Math.Max(0, shape.Width - border.Left - border.Right), Math.Max(0, shape.Height - border.Top - border.Bottom));
+        System.Windows.Media.Geometry? clip;
+        if (_style == Lunar.Application.Settings.Models.IslandStyle.Notch)
+        {
+            var shoulders = !SystemParameters.HighContrast;
+            var outline = IslandOutline.Notch(shape.Width, shape.Height, shoulders, shape.X - border.Left);
+            MovingFrame.Draw(outline, fill, outline, stroke, border.Left);
+            clip = IslandOutline.Notch(inner.Width, inner.Height, shoulders, inner.X);
+        }
+        else
+        {
+            var radius = Math.Min(shape.Height / 2, StadiumRadiusConverter.MaxRadius);
+            var half = border.Left / 2;
+            // The frame lies inside the border, so its zero is one border further in than the pill's.
+            var line = Rounded(new Rect(shape.X - border.Left + half, half - border.Top, Math.Max(0, shape.Width - border.Left), Math.Max(0, shape.Height - border.Top)), radius);
+            MovingFrame.Draw(line, fill, line, stroke, border.Left);
+            clip = Rounded(inner, Math.Max(0, radius - border.Left));
+        }
+
+        ViewHost.Clip = clip;
+        var travel = PanelSize.Height - _closed.Height;
+        var grown = travel > 1 ? (_height.Value - _closed.Height) / travel : 0; // only the closed pill changes its width: no page is seen
+        (ViewContent as IIslandMotionContent)?.Move(grown, _stage.Width > 0 ? shape.Width / _stage.Width : 1);
+    }
+
+    private static System.Windows.Media.RectangleGeometry Rounded(Rect rect, double radius)
+    {
+        var geometry = new System.Windows.Media.RectangleGeometry(rect, radius, radius);
+        geometry.Freeze();
+        return geometry;
+    }
+
+    private void PlacePill(double width, double height)
+    {
         Pill.HorizontalAlignment = HorizontalAlignment.Center;
         Pill.VerticalAlignment = VerticalAlignment.Top;
-        Pill.BeginAnimation(WidthProperty, null);
-        Pill.BeginAnimation(HeightProperty, null);
-        Pill.Width = toWidth;
-        Pill.Height = toHeight;
-        if (duration <= TimeSpan.Zero)
-            return;
-
-        var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut };
-        var width = new System.Windows.Media.Animation.DoubleAnimation(from.Width, toWidth, duration)
-        {
-            EasingFunction = ease,
-            FillBehavior = System.Windows.Media.Animation.FillBehavior.HoldEnd
-        };
-        var height = new System.Windows.Media.Animation.DoubleAnimation(from.Height, toHeight, duration)
-        {
-            EasingFunction = ease,
-            FillBehavior = System.Windows.Media.Animation.FillBehavior.HoldEnd
-        };
-        height.Completed += (_, _) =>
-        {
-            if (version == _pillAnimation) // a replaced animation is never reported
-                completed();
-        };
-        Pill.BeginAnimation(WidthProperty, width);
-        Pill.BeginAnimation(HeightProperty, height);
+        Pill.Width = width;
+        Pill.Height = height;
     }
 
     /// <summary>
@@ -220,24 +368,23 @@ public partial class IslandWindow : Window
     {
         if (!double.IsNaN(Pill.Width) && !double.IsNaN(Pill.Height))
             return;
-        Pill.HorizontalAlignment = HorizontalAlignment.Center;
-        Pill.VerticalAlignment = VerticalAlignment.Top;
-        Pill.Width = width;
-        Pill.Height = height;
+        PlacePill(width, height);
     }
 
-    /// <summary>Stops any animation. An idle pill rests at its own size in the middle of the window; an expanded one fills the window.</summary>
+    /// <summary>Reduced motion: the pill has its new size at once.</summary>
+    internal void PlaceOutline(Size size)
+    {
+        StopMoving();
+        PlacePill(size.Width, size.Height);
+    }
+
+    /// <summary>Stops any movement. An idle pill rests at its own size in the middle of the window; an expanded one fills the window.</summary>
     internal void ResetPill(bool idle, double idleWidth = IslandLayout.IdleWidth, double idleHeight = IslandLayout.IdleHeight)
     {
-        _pillAnimation++; // invalidates a running animation's completion
-        Pill.BeginAnimation(WidthProperty, null);
-        Pill.BeginAnimation(HeightProperty, null);
+        StopMoving(); // a replaced movement is never reported
         if (idle)
         {
-            Pill.HorizontalAlignment = HorizontalAlignment.Center;
-            Pill.VerticalAlignment = VerticalAlignment.Top;
-            Pill.Width = idleWidth;
-            Pill.Height = idleHeight;
+            PlacePill(idleWidth, idleHeight);
             return;
         }
 
@@ -255,13 +402,19 @@ public partial class IslandWindow : Window
             InvalidateMeasureDeep(System.Windows.Media.VisualTreeHelper.GetChild(node, i));
     }
 
-    /// <summary>Applies the allowed range and the chosen size in device-independent units.</summary>
-    internal void ApplySize(IslandLayoutLimits limits, double width, double height)
+    /// <summary>Applies the allowed range and the chosen size of the island in device-independent units. The window adds the room for the spring.</summary>
+    internal void ApplySize(IslandLayoutLimits limits, double width, double height, bool expanded)
     {
-        MinWidth = limits.MinWidth;
-        MinHeight = limits.MinHeight;
-        MaxWidth = limits.MaxWidth;
-        MaxHeight = limits.MaxHeight;
+        PanelSize = new Size(width, height);
+        const double sides = 2 * IslandLayout.MotionRoom;
+        var below = expanded ? IslandLayout.MotionRoom : 0;
+        Pill.Margin = new Thickness(IslandLayout.MotionRoom, 0, IslandLayout.MotionRoom, below);
+        MinWidth = limits.MinWidth + sides;
+        MinHeight = limits.MinHeight + below;
+        MaxWidth = limits.MaxWidth + sides;
+        MaxHeight = limits.MaxHeight + below;
+        width += sides;
+        height += below;
         if (Width != width)
             Width = width;
         if (Height != height)
@@ -314,5 +467,6 @@ public partial class IslandWindow : Window
         Deactivated -= OnDeactivated;
         Closed -= OnClosed;
         Pill.SizeChanged -= OnPillSizeChanged;
+        StopMoving();
     }
 }
