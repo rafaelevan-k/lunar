@@ -103,8 +103,80 @@ public sealed class BrightnessWriterTests
         Assert.Equal(100, service.Writes[^1].Percent);
         Assert.Equal(1, service.MaxConcurrent);
         Assert.InRange(service.Writes.Count, 2, 25); // 51 requests: far fewer writes than values, however slow the machine
-        for (var i = 1; i < service.Writes.Count; i++)
-            Assert.True(service.Writes[i].At - service.Writes[i - 1].At >= TimeSpan.FromMilliseconds(55), "Two writes came too close.");
+    }
+
+    // On the writer's own clock, moved by the test: real times written down by the service say as much about a busy machine as about the writer.
+    [Fact]
+    public async Task TheNextWriteWaitsForTheWholeIntervalAndCarriesTheNewestValue()
+    {
+        var service = new SlowService { WriteTime = TimeSpan.Zero };
+        var clock = new SteppedClock();
+        using var writer = new BrightnessWriter(service, clock, TimeSpan.FromMilliseconds(60));
+        Assert.True((await writer.RequestAsync(null, 0, Ct)).IsSuccess);
+
+        var waiting = writer.RequestAsync(null, 10, Ct);
+        await clock.TimerStartedAsync(Ct);
+        var newest = writer.RequestAsync(null, 30, Ct);
+        clock.Advance(TimeSpan.FromMilliseconds(59));
+        Assert.Equal([0], service.Writes.Select(w => w.Percent));
+        Assert.False(waiting.IsCompleted);
+
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+
+        Assert.True((await waiting).IsSuccess);
+        Assert.True((await newest).IsSuccess);
+        Assert.Equal([0, 30], service.Writes.Select(w => w.Percent));
+    }
+
+    private sealed class SteppedClock : TimeProvider
+    {
+        private readonly Lock _gate = new();
+        private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly List<(long Due, TimerCallback Callback, object? State)> _timers = [];
+        private long _now;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override long GetTimestamp()
+        {
+            lock (_gate)
+                return _now;
+        }
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            lock (_gate)
+                _timers.Add((_now + dueTime.Ticks, callback, state));
+            _started.TrySetResult();
+            return new Timer();
+        }
+
+        public Task TimerStartedAsync(CancellationToken ct) => _started.Task.WaitAsync(TimeSpan.FromSeconds(30), ct);
+
+        public void Advance(TimeSpan time)
+        {
+            List<(long Due, TimerCallback Callback, object? State)> due;
+            lock (_gate)
+            {
+                _now += time.Ticks;
+                due = [.. _timers.Where(t => t.Due <= _now)];
+                _timers.RemoveAll(t => t.Due <= _now);
+            }
+
+            foreach (var timer in due)
+                timer.Callback(timer.State);
+        }
+
+        private sealed class Timer : ITimer
+        {
+            public bool Change(TimeSpan dueTime, TimeSpan period) => true;
+
+            public void Dispose()
+            {
+            }
+
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        }
     }
 
     [Fact]
