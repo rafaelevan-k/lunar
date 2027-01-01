@@ -124,6 +124,7 @@ public sealed partial class SecurityGovernanceTests
         Assert.Equal(
             [
                 "src/Lunar.Conversion/Providers/LibreOfficeRendererProvider.cs", // the optional layout engine, argument list, no shell
+                "src/Lunar.Windows/Dock/WindowsAppCatalog.cs",                   // ADR-0049: a pinned or open program on a drive of this PC, no arguments
                 "src/Lunar.Windows/Environment/WindowsOutputRevealer.cs",        // Explorer, to show a result
                 "src/Lunar.Windows/Environment/WindowsSettingsLauncher.cs",      // a fixed ms-settings address
                 "src/Lunar.Windows/Notifications/WindowsAppLauncher.cs",         // ADR-0045: an entry of the shell's Applications folder, checked id, no arguments

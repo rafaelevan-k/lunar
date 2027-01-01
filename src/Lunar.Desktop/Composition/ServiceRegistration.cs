@@ -127,6 +127,11 @@ public static class ServiceRegistration
             Environment.ProcessId,
             sp.GetRequiredService<IDiagnosticLog>()));
 
+        // The apps in the dock (ADR-0049). Nothing is followed or read before the dock is turned on.
+        services.AddSingleton<IAppWindows>(sp => new Lunar.Windows.Dock.WindowsAppWindows(sp.GetRequiredService<IDiagnosticLog>()));
+        services.AddSingleton<IAppCatalog>(sp => new Lunar.Windows.Dock.WindowsAppCatalog(sp.GetRequiredService<IAppLauncher>(), sp.GetRequiredService<IDiagnosticLog>()));
+        services.AddSingleton<IShellPanels>(sp => new Lunar.Windows.Dock.WindowsShellPanels(sp.GetRequiredService<IDiagnosticLog>()));
+
         // Update check (ADR-0025, BE-44): one request to GitHub a day unless the user turned it off; nothing is downloaded or run until Install now.
         services.AddSingleton<IUpdateFeed>(sp => new GitHubReleaseFeed(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<IUpdateInstaller>(sp => new MsiUpdateInstaller(sp.GetRequiredService<IDiagnosticLog>()));
