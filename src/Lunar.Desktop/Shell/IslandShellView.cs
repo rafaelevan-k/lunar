@@ -255,6 +255,9 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
 
         // The eyes take the place of a picture or a time that is just leaving, so they come in with the page instead of on top of it.
         _eyes.Opacity = _idleActivity.Content is not null && _viewModel.State == IslandVisualState.Expanding ? seen : 1;
+
+        // The other way round, what the pill shows comes in when the page has nearly gone, and not on top of it. What travels is drawn apart from it.
+        _idleActivity.Opacity = Math.Clamp((IslandMotion.PillFrom - grown) / IslandMotion.PillFrom, 0, 1);
         if (_travel.IsTravelling)
             DrawTravel(grown, scale);
     }
@@ -351,6 +354,7 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
         _moving = false;
         _travel.End();
         _eyes.ClearValue(OpacityProperty);
+        _idleActivity.ClearValue(OpacityProperty);
         Swiper.CacheMode = null; // sharp text again
         _card.CacheMode = null;
         _pageScale.ScaleX = _pageScale.ScaleY = 1;

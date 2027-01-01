@@ -325,6 +325,9 @@ public partial class IslandWindow : Window
         if (settled && _arrived && _moving)
         {
             var done = _onSettled;
+            // The pill takes the outline's final size before anyone resizes the window: Windows can show a frame in the middle of that, and the pill
+            // would still be as wide as the panel in it.
+            PlacePill(_width.Target, _height.Target);
             StopMoving();
             done?.Invoke();
         }

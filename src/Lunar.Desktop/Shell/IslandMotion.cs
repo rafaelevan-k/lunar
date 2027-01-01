@@ -11,6 +11,9 @@ internal sealed record IslandMotion(double Period, double Damping)
     /// <summary>The page starts to appear at this part of the growth.</summary>
     internal const double ContentFrom = 0.4;
 
+    /// <summary>What the closed pill shows (sound bars, buttons) starts to appear at this part of the growth, on the way down.</summary>
+    internal const double PillFrom = 0.5;
+
     internal static readonly IslandMotion Open = new(0.38, 0.78);
 
     /// <summary>A little quicker, and without a swing: 2 % of the panel would be a sixth of the small pill.</summary>
