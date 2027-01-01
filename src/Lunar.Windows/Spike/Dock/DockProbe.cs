@@ -19,6 +19,15 @@ internal static class DockProbe
             case ["usage", var seconds, var every]:
                 UsageProbe.Run(int.Parse(seconds, System.Globalization.CultureInfo.InvariantCulture), int.Parse(every, System.Globalization.CultureInfo.InvariantCulture));
                 return true;
+            case ["apps"]:
+                AppsProbe.List();
+                return true;
+            case ["forward", var process]:
+                AppsProbe.Forward(process);
+                return true;
+            case ["front"]:
+                AppsProbe.Front();
+                return true;
             default:
                 return false;
         }
