@@ -115,9 +115,20 @@ public sealed class IslandPositionController : IDisposable
         var limits = IslandLayout.WindowLimitsFor(_viewModel.IsExpandedLayout, display, TopOffset, _style);
         var content = _window.MeasureContent(new System.Windows.Size(panel.MaxWidth, panel.MaxHeight));
         var (width, height) = IslandLayout.Fit(limits, content.Width, content.Height);
+        double? card = null;
+        if (_viewModel.IsCardLayout && _viewModel.IsExpandedLayout)
+        {
+            // ADR-0036: the window keeps the panel's width and left edge, and the card is as high as it needs at its own width.
+            width = panel.MinWidth;
+            card = Math.Min(IslandLayout.CardWidth, width);
+            var needed = _window.MeasureContent(new System.Windows.Size(card.Value, panel.MaxHeight)).Height;
+            limits = limits with { MinHeight = Math.Min(_viewModel.IdleHeight, panel.MaxHeight) };
+            height = Math.Clamp(needed, limits.MinHeight, limits.MaxHeight);
+        }
+
         if (!_viewModel.IsExpandedLayout)
             _window.HoldPill(_viewModel.IdleWidth, _viewModel.IdleHeight);
-        _window.ApplySize(limits, width, height, _viewModel.IsExpandedLayout);
+        _window.ApplySize(limits, width, height, _viewModel.IsExpandedLayout, card);
         var rect = IslandPlacement.PlaceTopCenter(display, width, height, TopOffset);
 
         var dpi = VisualTreeHelper.GetDpi(_window);
@@ -200,7 +211,7 @@ public sealed class IslandPositionController : IDisposable
 
     private void OnViewModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(IslandViewModel.IsExpandedLayout))
+        if (e.PropertyName == nameof(IslandViewModel.IsExpandedLayout) || (e.PropertyName == nameof(IslandViewModel.IsCardLayout) && _viewModel.IsExpandedLayout))
             Apply();
     }
 

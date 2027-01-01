@@ -55,6 +55,12 @@ public sealed class IslandTransitionController : IDisposable
             return;
         }
 
+        if (e.PropertyName == nameof(IslandViewModel.PagesShown))
+        {
+            GrowIntoPanel();
+            return;
+        }
+
         // The view model raises State first, then IsExpandedLayout (the position controller resizes the window), then TransitionId.
         if (e.PropertyName != nameof(IslandViewModel.TransitionId))
             return;
@@ -63,10 +69,10 @@ public sealed class IslandTransitionController : IDisposable
         switch (_viewModel.State)
         {
             case IslandVisualState.Expanding:
-                Run(IdleSize, _window.PanelSize, IslandMotion.Open, () => _viewModel.CompleteExpansion(id), id);
+                Run(IdleSize, _window.OpenSize, IslandMotion.Open, () => _viewModel.CompleteExpansion(id), id);
                 break;
             case IslandVisualState.Collapsing:
-                Run(_window.PanelSize, IdleSize, IslandMotion.Close, () => _viewModel.CompleteCollapse(id), id);
+                Run(_window.OpenSize, IdleSize, IslandMotion.Close, () => _viewModel.CompleteCollapse(id), id);
                 break;
             default:
                 // A completion (or exit) has finished the transition. An open island may still be on its last small swing; it rests by itself.
@@ -94,6 +100,18 @@ public sealed class IslandTransitionController : IDisposable
         _window.MovePill(now, target, stage, target, IslandMotion.Resize, () => { }, Rest);
     }
 
+    // ADR-0036: the card becomes the panel. The island stays open, so no state changes; the window already has the panel's size.
+    private void GrowIntoPanel()
+    {
+        if (_reduceMotion)
+        {
+            Rest();
+            return;
+        }
+
+        _window.MovePill(_window.OutlineSize, _window.PanelSize, _window.PanelSize, IdleSize, IslandMotion.Open, () => { }, Rest);
+    }
+
     private System.Windows.Size IdleSize => new(_viewModel.IdleWidth, _viewModel.IdleHeight);
 
     private void Rest()
@@ -117,7 +135,7 @@ public sealed class IslandTransitionController : IDisposable
 
         // Open, the island can be used as soon as it looks finished; closed, the window may lose its height only when nothing moves any more.
         var opening = motion == IslandMotion.Open;
-        _window.MovePill(rest, to, _window.PanelSize, IdleSize, motion,
+        _window.MovePill(rest, to, _window.OpenSize, IdleSize, motion,
             opening ? complete : () => { },
             opening ? Rest : complete);
     }

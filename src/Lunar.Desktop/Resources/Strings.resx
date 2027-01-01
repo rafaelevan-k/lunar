@@ -589,6 +589,10 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Settings.AutoCollapse" xml:space="preserve"><value>Close the island when I click somewhere else</value></data>
   <data name="Settings.AutoCollapseHint" xml:space="preserve"><value>For clicks in other apps, on the desktop or on the taskbar. The island stays open while you drag a file, choose a folder or answer a question. Turn this off to keep it open while you work elsewhere.</value></data>
   <data name="Tray.HiddenInFullscreen" xml:space="preserve"><value>Lunar is hidden while an app is full screen</value></data>
+  <data name="Settings.ActivityCard" xml:space="preserve"><value>Show a small card when I click a running activity</value></data>
+  <data name="Settings.ActivityCardHint" xml:space="preserve"><value>For music, a Pomodoro or a recording. All pages in the card opens everything. When off, a click opens the whole island at once.</value></data>
+  <data name="Card.AllPages" xml:space="preserve"><value>All pages</value></data>
+  <data name="Card.FocusProgress" xml:space="preserve"><value>Part of the session that has passed</value></data>
   <data name="Settings.HideInFullscreen" xml:space="preserve"><value>Hide the island in full-screen apps</value></data>
   <data name="Settings.HideInFullscreenHint" xml:space="preserve"><value>For films, games and slide shows on the display the island is on. A recording or a Pomodoro goes on meanwhile. Open in the tray menu still brings the island up.</value></data>
   <data name="Settings.OpenShortcut" xml:space="preserve"><value>Open the island with a shortcut</value></data>

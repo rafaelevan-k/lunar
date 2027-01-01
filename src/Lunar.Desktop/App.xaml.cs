@@ -68,6 +68,7 @@ public partial class App : System.Windows.Application
     private NotesPageViewModel? _notes;
     private Lunar.Desktop.Features.Recorder.RecordsViewModel? _records;
     private IslandActivityController? _activity;
+    private ActivityCards? _activityCards;
     private Lunar.Desktop.Features.MediaControls.MediaPillViewModel? _mediaPill;
     private Lunar.Desktop.Features.Translate.TranslationSettingsViewModel? _translationSettings;
     private Lunar.Desktop.Features.Translate.TranslateCoordinator? _translate;
@@ -325,7 +326,17 @@ public partial class App : System.Windows.Application
         _shell = new IslandShellView(eyesView, swiper, viewModel, motionOff);
         // A finished conversion makes the eyes smile and, while the island is open, throws a little confetti.
         _converterQueue.JobSucceeded += (_, _) => _shell?.Celebrate();
-        var activityPages = new ActivityPages(viewModel, navigation, notesHost); // a click on the pill opens the page of what it shows (ADR-0032 §6)
+        // A click on the pill opens the small card of what it shows, or its page (ADR-0032 §6, ADR-0036).
+        _activityCards = new ActivityCards(viewModel, _records, _pomodoroPage, _media);
+        var activityPages = new ActivityPages(viewModel, navigation, notesHost,
+            activity => _settingsService?.Current.Island.ActivityCard == true && _activityCards?.CanShow(activity) == true);
+        var allPages = new RelayCommand(() => viewModel.ShowPages());
+        _shell.SetCards(new Dictionary<IslandActivity, FrameworkElement>
+        {
+            [IslandActivity.MediaPlaying] = new Lunar.Desktop.Features.Cards.MediaCard { DataContext = _media, AllPagesCommand = allPages },
+            [IslandActivity.FocusCountdown] = new Lunar.Desktop.Features.Cards.FocusCard { DataContext = _pomodoroPage, AllPagesCommand = allPages },
+            [IslandActivity.Recording] = new Lunar.Desktop.Features.Cards.RecordingCard { DataContext = _records, AllPagesCommand = allPages }
+        });
         _activity = new IslandActivityController(
             viewModel,
             _shell,
@@ -664,12 +675,14 @@ public partial class App : System.Windows.Application
         _pomodoroPage?.Dispose();
         _pomodoroPage = null;
         SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
+        _activityCards?.Dispose();
         _activity?.Dispose();
         _mediaPill?.Dispose();
         _translate?.Dispose();
         _translationSettings?.Dispose();
         _openShortcutSettings?.Dispose();
         _opener?.Dispose();
+        _activityCards = null;
         _activity = null;
         _records?.Dispose();
         _records = null;

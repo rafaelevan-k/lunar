@@ -84,6 +84,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         ToggleReduceMotionCommand = Save(s => s with { Appearance = s.Appearance with { ReduceMotion = !s.Appearance.ReduceMotion } }, lifetime);
         ToggleAutoCollapseCommand = Save(s => s with { Appearance = s.Appearance with { AutoCollapse = !s.Appearance.AutoCollapse } }, lifetime);
         ToggleHideInFullscreenCommand = Save(s => s with { Island = s.Island with { HideInFullscreen = !s.Island.HideInFullscreen } }, lifetime);
+        ToggleActivityCardCommand = Save(s => s with { Island = s.Island with { ActivityCard = !s.Island.ActivityCard } }, lifetime);
         ToggleEyesCommand = Save(s => s with { Appearance = s.Appearance with { EyeAnimationEnabled = !s.Appearance.EyeAnimationEnabled } }, lifetime);
         ToggleDiagnosticsCommand = Save(s => s with { Privacy = s.Privacy with { DiagnosticsEnabled = !s.Privacy.DiagnosticsEnabled } }, lifetime);
         ToggleUpdatesCommand = Save(s => s with { Updates = s.Updates with { Check = !s.Updates.Check } }, lifetime);
@@ -151,6 +152,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>The island hides while an app fills its display (ADR-0031).</summary>
     public bool HideInFullscreen => _settings.Current.Island.HideInFullscreen;
+
+    /// <summary>A click on a running activity opens its small card (ADR-0036).</summary>
+    public bool ActivityCard => _settings.Current.Island.ActivityCard;
 
     public bool EyeAnimationEnabled => _settings.Current.Appearance.EyeAnimationEnabled;
 
@@ -239,6 +243,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ToggleAutoCollapseCommand { get; }
 
     public ICommand ToggleHideInFullscreenCommand { get; }
+
+    public ICommand ToggleActivityCardCommand { get; }
 
     public ICommand ToggleEyesCommand { get; }
 
@@ -453,7 +459,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private void Changed()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty)); // every property: the window is small
-        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleHideInFullscreenCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
+        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
             ((AsyncRelayCommand)command).NotifyCanExecuteChanged();
 
         ((RelayCommand)AskResetCommand).NotifyCanExecuteChanged();

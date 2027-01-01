@@ -69,7 +69,10 @@ internal sealed class IslandOpener : IDisposable
         _tookKeyboard = true;
         _keyboard.Take();
         if (_island.IsExpanded)
+        {
+            _island.ShowPages(); // it asks for Lunar, not for one activity (ADR-0036 §6)
             _keyboard.EnterPages();
+        }
         else if (!IsOpen)
             _island.Toggle();
     }

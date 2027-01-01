@@ -67,10 +67,16 @@ While an app fills the display the island is on (a film, a game, a slide show, a
 ### While recording, translating, focusing or playing music
 
 While the island is closed it shows what is running instead of the eyes:
-- **Recording:** Pause and Stop at the left, red sound lines in the middle, the recorded time at the right. The island is a little wider. Pause and Stop work without opening the island; a click on the lines opens the island on the Records page.
-- **Focus session:** the time left in the middle. While paused, the time is dimmed with a pause symbol. A click opens the island on the Pomodoro page.
+- **Recording:** Pause and Stop at the left, red sound lines in the middle, the recorded time at the right. The island is a little wider. Pause and Stop work without opening the island; a click on the lines opens the recording card.
+- **Focus session:** the time left in the middle. While paused, the time is dimmed with a pause symbol. A click opens the focus card.
 - **Screen translation running:** "Translating…" with a Cancel button.
-- **Music or video playing:** the track's picture at the left and sound bars at the right that move with what you hear. The bars take a colour from the picture. When you pause, the bars go flat and the eyes come back after 3 seconds. A click opens the island on the Media page. **Settings → Appearance → Show music in the collapsed island** turns this off.
+- **Music or video playing:** the track's picture at the left and sound bars at the right that move with what you hear. The bars take a colour from the picture. When you pause, the bars go flat and the eyes come back after 3 seconds. A click opens the music card. **Settings → Appearance → Show music in the collapsed island** turns this off.
+
+**The small card.** A click on music, a focus session or a recording opens a small card with only that activity and its buttons:
+- The grid button at the bottom right (**All pages**), or **←** / **→**, turns the card into the whole island, on the page of that activity.
+- The card closes like the island: click the eyes, click anywhere else, or press **Esc**. It also closes when the activity ends.
+- **Ctrl+Alt+L** and the tray's **Open** always open the whole island.
+- **Settings → Display → Show a small card when I click a running activity** turns the card off. A click then opens the page at once.
 
 Order when several run: recording, then translation, then the focus session, then music. Opening the island shows the eyes again. When the focus time is over, the eyes come back and smile.
 
@@ -262,7 +268,7 @@ Open it from the tray icon → **Settings**. Changes apply at once, except where
 | Section | Choices |
 |---|---|
 | Appearance | Theme: Match Windows, Dark or Light. **Island style**: Pill or Notch. **Reduce motion**: no slides, fades or confetti; Windows' own animation setting is always respected. **Animated eyes**: on or off. **Show music in the collapsed island**: on or off |
-| Display | Which display shows Lunar, and the distance from the top of the screen. **Close the island when I click somewhere else** and **Hide the island in full-screen apps** (both on by default). The shortcut that opens the island (see 2) |
+| Display | Which display shows Lunar, and the distance from the top of the screen. **Close the island when I click somewhere else**, **Show a small card when I click a running activity** and **Hide the island in full-screen apps** (all on by default). The shortcut that opens the island (see 2) |
 | Start with Windows | On or off (the same switch as in the tray menu) |
 | Conversions | The default folder for converted files |
 | Language | Match Windows, English or Bahasa Indonesia (applies the next time Lunar starts) |

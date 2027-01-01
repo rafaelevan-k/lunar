@@ -202,6 +202,11 @@ public partial class IslandWindow : Window
     /// <summary>The panel's size: the window without the room for the spring.</summary>
     internal Size PanelSize { get; private set; } = new(IslandLayout.IdleWidth, IslandLayout.IdleHeight);
 
+    private double? _card;
+
+    /// <summary>The open outline's size: the panel, or a card that is narrower than the window in the Notch (ADR-0036).</summary>
+    internal Size OpenSize => _card is { } width ? new Size(width, PanelSize.Height) : PanelSize;
+
     /// <summary>
     /// Moves the outline to <paramref name="to"/>, centred at the top, on a spring (ADR-0035). The content gets the size of
     /// <paramref name="stage"/> once and keeps it, so no frame needs a new layout; only the outline that cuts it moves. While a movement runs it
@@ -339,7 +344,7 @@ public partial class IslandWindow : Window
         }
 
         ViewHost.Clip = clip;
-        var travel = PanelSize.Height - _closed.Height;
+        var travel = OpenSize.Height - _closed.Height;
         var grown = travel > 1 ? (_height.Value - _closed.Height) / travel : 0; // only the closed pill changes its width: no page is seen
         (ViewContent as IIslandMotionContent)?.Move(grown, _stage.Width > 0 ? shape.Width / _stage.Width : 1);
     }
@@ -388,6 +393,12 @@ public partial class IslandWindow : Window
             return;
         }
 
+        if (_card is not null)
+        {
+            PlacePill(OpenSize.Width, OpenSize.Height);
+            return;
+        }
+
         Pill.ClearValue(WidthProperty);
         Pill.ClearValue(HeightProperty);
         Pill.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -403,9 +414,14 @@ public partial class IslandWindow : Window
     }
 
     /// <summary>Applies the allowed range and the chosen size of the island in device-independent units. The window adds the room for the spring.</summary>
-    internal void ApplySize(IslandLayoutLimits limits, double width, double height, bool expanded)
+    /// <param name="card">The width of the card that is shown instead of the panel, or null.</param>
+    internal void ApplySize(IslandLayoutLimits limits, double width, double height, bool expanded, double? card = null)
     {
+        var resting = !_moving && _card is not null && card is not null;
         PanelSize = new Size(width, height);
+        _card = card;
+        if (resting)
+            PlacePill(OpenSize.Width, OpenSize.Height); // an open card follows a new display or scale
         const double sides = 2 * IslandLayout.MotionRoom;
         var below = expanded ? IslandLayout.MotionRoom : 0;
         Pill.Margin = new Thickness(IslandLayout.MotionRoom, 0, IslandLayout.MotionRoom, below);

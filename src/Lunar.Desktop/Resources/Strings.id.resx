@@ -589,6 +589,10 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Settings.AutoCollapse" xml:space="preserve"><value>Tutup island saat saya mengeklik di tempat lain</value></data>
   <data name="Settings.AutoCollapseHint" xml:space="preserve"><value>Untuk klik di aplikasi lain, desktop, atau taskbar. Island tetap terbuka selama Anda menyeret berkas, memilih folder, atau menjawab pertanyaan. Matikan jika island perlu tetap terbuka saat Anda bekerja di tempat lain.</value></data>
   <data name="Tray.HiddenInFullscreen" xml:space="preserve"><value>Lunar disembunyikan saat ada aplikasi layar penuh</value></data>
+  <data name="Settings.ActivityCard" xml:space="preserve"><value>Tampilkan kartu kecil saat saya mengeklik aktivitas yang berjalan</value></data>
+  <data name="Settings.ActivityCardHint" xml:space="preserve"><value>Untuk musik, Pomodoro, atau rekaman. Semua halaman di kartu membuka seluruh isi. Jika mati, klik langsung membuka island penuh.</value></data>
+  <data name="Card.AllPages" xml:space="preserve"><value>Semua halaman</value></data>
+  <data name="Card.FocusProgress" xml:space="preserve"><value>Bagian sesi yang sudah lewat</value></data>
   <data name="Settings.HideInFullscreen" xml:space="preserve"><value>Sembunyikan island di aplikasi layar penuh</value></data>
   <data name="Settings.HideInFullscreenHint" xml:space="preserve"><value>Untuk film, game, dan slide di layar tempat island berada. Rekaman atau Pomodoro tetap berjalan. Buka di menu tray tetap memunculkan island.</value></data>
   <data name="Settings.OpenShortcut" xml:space="preserve"><value>Buka island dengan pintasan</value></data>

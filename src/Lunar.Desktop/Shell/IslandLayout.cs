@@ -32,6 +32,9 @@ public static class IslandLayout
     public const double NotchExpandedMinWidth = 680;
     public const double NotchExpandedMinHeight = 310;
 
+    /// <summary>The card of one activity (ADR-0036): as wide as the Pill's panel in both styles, and only as high as what it shows.</summary>
+    public const double CardWidth = 380;
+
     /// <summary>Space kept between an expanded island and the work-area edges, in DIPs.</summary>
     public const double EdgeMargin = 8;
 

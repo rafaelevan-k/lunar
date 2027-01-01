@@ -166,6 +166,20 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
+              <TextBlock Text="{res:Text Settings.ActivityCard}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
+              <TextBlock Text="{res:Text Settings.ActivityCardHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button x:Name="ActivityCardSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center"
+                    c:SwitchState.IsOn="{Binding ActivityCard}" Command="{Binding ToggleActivityCardCommand}"
+                    automation:AutomationProperties.Name="{res:Text Settings.ActivityCard}"
+                    automation:AutomationProperties.HelpText="{res:Text Settings.ActivityCardHint}" />
+          </Grid>
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
               <TextBlock Text="{res:Text Settings.HideInFullscreen}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
               <TextBlock Text="{res:Text Settings.HideInFullscreenHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
             </StackPanel>

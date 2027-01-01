@@ -99,6 +99,9 @@ public sealed class PomodoroPageViewModel : INotifyPropertyChanged, IObserver<Po
         private set => Set(ref _timeText, value, nameof(TimeText));
     }
 
+    /// <summary>How much of the session has passed, 0 to 1; 0 without one.</summary>
+    public double ElapsedPart => IsActive && _pomodoro.LastMinutes > 0 ? Math.Clamp(1 - (_pomodoro.Remaining.TotalMinutes / _pomodoro.LastMinutes), 0, 1) : 0;
+
     public string TimeName => IsActive ? Strings.Format("Pomodoro.TimeLeftName", TimeText) : Strings.Format("Pomodoro.LengthName", _minutes);
 
     public string PauseResumeText => IsPaused ? Strings.Get("Pomodoro.Resume") : Strings.Get("Pomodoro.Pause");
@@ -207,6 +210,7 @@ public sealed class PomodoroPageViewModel : INotifyPropertyChanged, IObserver<Po
     {
         TimeText = IsActive ? Format(_pomodoro.Remaining) : Format(TimeSpan.FromMinutes(_minutes));
         Raise(nameof(TimeName));
+        Raise(nameof(ElapsedPart));
         ((AsyncRelayCommand)StartCommand).NotifyCanExecuteChanged();
         ((RelayCommand)LessCommand).NotifyCanExecuteChanged();
         ((RelayCommand)MoreCommand).NotifyCanExecuteChanged();

@@ -23,7 +23,17 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
     private readonly ConfettiBurst _confetti = new();
     private readonly TravelLayer _travel = new();
     private Rect _travelFrom; // in the idle activity
-    private Rect _travelTo; // in the swiper at rest
+    private Rect _travelTo; // in the pages or the card at rest
+    private (TravelEnd End, Rect Place)? _leavingCard; // from the middle of the top edge
+    private double? _travelStart; // how far the island had grown when a journey from the card began
+    private readonly ContentControl _card = new()
+    {
+        Focusable = false,
+        IsTabStop = false,
+        Visibility = Visibility.Collapsed,
+        VerticalAlignment = VerticalAlignment.Top
+    };
+    private IReadOnlyDictionary<IslandActivity, FrameworkElement> _cards = new Dictionary<IslandActivity, FrameworkElement>();
     private readonly ContentControl _idleActivity = new()
     {
         Focusable = false,
@@ -60,6 +70,11 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
         SetRow(_idleActivity, 0);
         Children.Add(_idleActivity);
         Children.Add(swiper);
+        _card.RenderTransformOrigin = new Point(0.5, 0);
+        _card.RenderTransform = _pageScale;
+        _card.KeyDown += OnCardKeyDown;
+        SetRow(_card, 1);
+        Children.Add(_card);
 
         // The island's recoverable error, in place under the pages; it takes no room while there is no error.
         Error = new InlineError();
@@ -97,7 +112,32 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
         _idleInset = notch ? IslandOutline.Shoulder + 4 : 0;
         _idleBorder = border.Left;
         ApplyIdleWidth();
+        _card.Margin = notch ? new Thickness(IslandOutline.Shoulder, 0, IslandOutline.Shoulder, 0) : new Thickness(0);
         Swiper.SetNotchChrome(notch);
+    }
+
+    /// <summary>The small cards the island can open instead of its pages (ADR-0036). Call once, on the UI thread.</summary>
+    public void SetCards(IReadOnlyDictionary<IslandActivity, FrameworkElement> cards)
+    {
+        ArgumentNullException.ThrowIfNull(cards);
+        _cards = cards;
+    }
+
+    /// <summary>The card that is shown, or null while the island shows its pages.</summary>
+    internal FrameworkElement? ShownCard => _viewModel.Card is { } activity ? _cards.GetValueOrDefault(activity) : null;
+
+    // What the open island shows below the eyes: the card or the pages.
+    private FrameworkElement Front => ShownCard is null ? Swiper : _card;
+
+    // Left and Right lead from the card to the pages; a slider in the card has already used them for itself.
+    private void OnCardKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Handled || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.None || e.Key is not (System.Windows.Input.Key.Left or System.Windows.Input.Key.Right))
+            return;
+        if (!_viewModel.ShowPages())
+            return;
+        e.Handled = true;
+        Swiper.Focus();
     }
 
     /// <summary>The motion setting changed (ADR-0016): the shell, its pages and every control below follow it at once. UI thread only.</summary>
@@ -178,19 +218,21 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
     {
         _moving = true;
         BeginTravel(); // before the page becomes a picture, so the picture is drawn once, without the element
-        if (Swiper.Visibility == Visibility.Visible && Swiper.CacheMode is null)
-            Swiper.CacheMode = new BitmapCache { RenderAtScale = VisualTreeHelper.GetDpi(this).DpiScaleX, SnapsToDevicePixels = true };
+        var front = Front;
+        if (front.Visibility == Visibility.Visible && front.CacheMode is null)
+            front.CacheMode = new BitmapCache { RenderAtScale = VisualTreeHelper.GetDpi(this).DpiScaleX, SnapsToDevicePixels = true };
     }
 
     void IIslandMotionContent.Move(double grown, double scale)
     {
         if (!_viewModel.IsExpandedLayout)
             return; // only the closed pill changes its width; the pages are not shown
-        Swiper.Opacity = Math.Clamp((grown - IslandMotion.ContentFrom) / (1 - IslandMotion.ContentFrom), 0, 1);
+        var seen = Math.Clamp((grown - IslandMotion.ContentFrom) / (1 - IslandMotion.ContentFrom), 0, 1);
+        Front.Opacity = seen;
         _pageScale.ScaleX = _pageScale.ScaleY = scale;
 
         // The eyes take the place of a picture or a time that is just leaving, so they come in with the page instead of on top of it.
-        _eyes.Opacity = _idleActivity.Content is null ? 1 : Swiper.Opacity;
+        _eyes.Opacity = _idleActivity.Content is not null && _viewModel.State == IslandVisualState.Expanding ? seen : 1;
         if (_travel.IsTravelling)
             DrawTravel(grown, scale);
     }
@@ -200,28 +242,83 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
     private void BeginTravel()
     {
         _travel.End();
-        if (!_viewModel.IsExpandedLayout || _idleActivity.Content is not ITravelEndSource { TravelEnd: { } pill } || Swiper.CurrentPage is not ITravelEndSource { TravelEnd: { } page } ||
-            pill.Kind != page.Kind)
+        var leaving = _leavingCard;
+        _leavingCard = null;
+        _travelStart = null;
+        if (!_viewModel.IsExpandedLayout || (ShownCard ?? Swiper.CurrentPage) is not ITravelEndSource { TravelEnd: { } page })
             return;
         UpdateLayout(); // the panel has just got its size
-        if (!page.Element.IsVisible || pill.Element.RenderSize.IsEmpty || Swiper.RestingPlaceOf(page.Element) is not { } to)
+        if (!page.Element.IsVisible || RestingPlaceOf(page.Element) is not { } to)
             return;
-        _travelFrom = pill.Element.TransformToAncestor(_idleActivity).TransformBounds(new Rect(pill.Element.RenderSize));
         _travelTo = to;
-        _travel.Begin(pill, page);
+        if (leaving is { } card && card.End.Kind == page.Kind)
+        {
+            _travelFrom = card.Place;
+            _travelStart = double.NaN; // the first frame says where
+            _travel.Begin(card.End, page);
+        }
+        else if (_idleActivity.Content is ITravelEndSource { TravelEnd: { } pill } && pill.Kind == page.Kind)
+        {
+            _travelFrom = pill.Element.TransformToAncestor(_idleActivity).TransformBounds(new Rect(pill.Element.RenderSize));
+            _travelFrom.Offset(-_idleActivity.ActualWidth / 2, 0);
+            _travel.Begin(pill, page);
+        }
     }
 
     private void DrawTravel(double grown, double scale)
     {
+        if (_travelStart is { } start)
+        {
+            if (double.IsNaN(start))
+                _travelStart = start = Math.Min(grown, 0.99);
+            grown = (grown - start) / (1 - start);
+            if (grown >= 1)
+            {
+                _travel.End(); // no state says that the panel has arrived
+                return;
+            }
+        }
+
         var from = _travelFrom;
-        from.Offset((ActualWidth - _idleActivity.ActualWidth) / 2, 0);
+        from.Offset(ActualWidth / 2, 0);
         // The page grows from the middle of its top edge. The copy heads for the page's final place and joins the page as it is drawn on the way there;
         // heading for the small page from the start would make the time shrink before it grows.
         scale = 1 + ((scale - 1) * Math.Clamp(grown, 0, 1));
-        var middle = Swiper.ActualWidth / 2;
-        var top = VisualTreeHelper.GetOffset(Swiper);
+        var front = Front;
+        var middle = front.ActualWidth / 2;
+        var top = VisualTreeHelper.GetOffset(front);
         var to = new Rect(top.X + middle + ((_travelTo.X - middle) * scale), top.Y + (_travelTo.Y * scale), _travelTo.Width * scale, _travelTo.Height * scale);
         _travel.Draw(from, to, grown, scale);
+    }
+
+    private Rect? RestingPlaceOf(FrameworkElement element) => ShownCard is null
+        ? Swiper.RestingPlaceOf(element)
+        : element.TransformToAncestor(_card).TransformBounds(new Rect(element.RenderSize));
+
+    // The card is about to be replaced by the pages: remember where its picture or time is.
+    private void RememberCard()
+    {
+        _leavingCard = null;
+        if (_reduceMotion || _card.Content is not ITravelEndSource { TravelEnd: { } end } || !end.Element.IsVisible)
+            return;
+        var place = end.Element.TransformToAncestor(this).TransformBounds(new Rect(end.Element.RenderSize));
+        place.Offset(-ActualWidth / 2, 0);
+        _leavingCard = (end, place);
+    }
+
+    private void ShowCard()
+    {
+        if (ShownCard is { } card)
+        {
+            _card.Content = card;
+        }
+        else if (_viewModel.IsExpanded)
+        {
+            _card.CacheMode = null;
+            RememberCard();
+        }
+
+        Apply();
     }
 
     /// <summary>For tests.</summary>
@@ -233,6 +330,7 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
         _travel.End();
         _eyes.ClearValue(OpacityProperty);
         Swiper.CacheMode = null; // sharp text again
+        _card.CacheMode = null;
         _pageScale.ScaleX = _pageScale.ScaleY = 1;
         Apply();
     }
@@ -252,6 +350,10 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
             if (_viewModel.State is IslandVisualState.Expanded or IslandVisualState.Idle)
                 _travel.End(); // arrived: the page can be used, and swiped, from now on
         }
+        else if (e.PropertyName == nameof(IslandViewModel.Card))
+        {
+            ShowCard();
+        }
         else if (e.PropertyName == nameof(IslandViewModel.IdleWidth))
         {
             ApplyIdleWidth();
@@ -264,15 +366,19 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
         // expanded island from the pages), but nothing below is drawn, hit-tested or announced, and every IsVisible-aware animation
         // (loading placeholders, an indeterminate progress bar of a conversion running in the background) stops until the island opens.
         // Visible again as soon as the expansion starts, before the page appears.
-        Swiper.Visibility = _viewModel.IsExpandedLayout ? Visibility.Visible : Visibility.Hidden;
-        Swiper.IsHitTestVisible = _viewModel.IsExpanded;
+        // A card (ADR-0036) takes the pages' place: they are collapsed, so the window is only as high as the card.
+        var shown = _viewModel.IsExpandedLayout ? Visibility.Visible : Visibility.Hidden;
+        var front = Front;
+        Swiper.Visibility = ReferenceEquals(front, Swiper) ? shown : Visibility.Collapsed;
+        _card.Visibility = ReferenceEquals(front, _card) ? shown : Visibility.Collapsed;
+        front.IsHitTestVisible = _viewModel.IsExpanded;
         if (_moving)
             return; // the movement decides how much of the pages is seen
 
         // Without a movement (reduced motion) the pages are there or not. A movement that is about to start takes over from here.
         if (_viewModel.IsExpanded)
-            Swiper.Opacity = 1;
+            front.Opacity = 1;
         else if (_reduceMotion || _viewModel.State is IslandVisualState.Idle or IslandVisualState.Expanding)
-            Swiper.Opacity = 0;
+            front.Opacity = 0;
     }
 }

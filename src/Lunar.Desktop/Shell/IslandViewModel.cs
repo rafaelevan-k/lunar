@@ -64,6 +64,49 @@ public sealed class IslandViewModel : INotifyPropertyChanged
         }
     }
 
+    private IslandActivity? _card;
+
+    /// <summary>The activity whose small card the open island shows instead of the pages (ADR-0036), or null for the pages.</summary>
+    public IslandActivity? Card => _card;
+
+    /// <summary>The open island is, or will be, a card. Raised after <see cref="Card"/>, so the content is there when the window is measured.</summary>
+    public bool IsCardLayout => _card is not null;
+
+    /// <summary>Counts each change from the card to the pages. Raised last, when the window already has its new size.</summary>
+    public int PagesShown { get; private set; }
+
+    /// <summary>Opens the closed island as the card of <paramref name="activity"/>. False when it is not closed.</summary>
+    public bool OpenCard(IslandActivity activity)
+    {
+        if (State != IslandVisualState.Idle)
+            return false;
+        SetCard(activity);
+        if (Toggle())
+            return true;
+        SetCard(null);
+        return false;
+    }
+
+    /// <summary>The open card becomes the whole panel. False when no card is open.</summary>
+    public bool ShowPages()
+    {
+        if (_card is null || !IsExpanded)
+            return false;
+        SetCard(null);
+        PagesShown++;
+        Raise(nameof(PagesShown));
+        return true;
+    }
+
+    private void SetCard(IslandActivity? card)
+    {
+        if (_card == card)
+            return;
+        _card = card;
+        Raise(nameof(Card));
+        Raise(nameof(IsCardLayout));
+    }
+
     private Lunar.Application.Settings.Models.IslandStyle _style;
 
     /// <summary>The island's outline (ADR-0027). It decides the collapsed pill's height and, with the activity, its width.</summary>
@@ -219,6 +262,8 @@ public sealed class IslandViewModel : INotifyPropertyChanged
         ((RelayCommand)ToggleCommand).NotifyCanExecuteChanged();
         ((RelayCommand)CollapseCommand).NotifyCanExecuteChanged();
         Raise(nameof(TransitionId));
+        if (State == IslandVisualState.Idle)
+            SetCard(null); // the next opening decides again
     }
 
     private void Raise(string name) =>

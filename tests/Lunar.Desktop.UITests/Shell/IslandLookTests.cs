@@ -27,6 +27,7 @@ using Lunar.Application.Shell.Models;
 using Lunar.Application.Tests.Fakes;
 using Lunar.Application.Usage;
 using Lunar.Desktop.Composition;
+using Lunar.Desktop.Features.Cards;
 using Lunar.Desktop.Features.Converter;
 using Lunar.Desktop.Features.Eyes;
 using Lunar.Desktop.Features.MediaControls;
@@ -57,7 +58,7 @@ public sealed class IslandLookTests
         return (ResourceDictionary)XamlReader.Parse(text);
     }
 
-    private static void RunOnSta(Action action)
+    internal static void RunOnSta(Action action)
     {
         Exception? failure = null;
         var thread = new Thread(() =>
@@ -82,7 +83,7 @@ public sealed class IslandLookTests
             throw new InvalidOperationException("WPF island look check failed.", failure);
     }
 
-    private static void Pump(Func<bool> done)
+    internal static void Pump(Func<bool> done)
     {
         var end = DateTime.UtcNow.AddSeconds(10);
         while (!done() && DateTime.UtcNow < end)
@@ -94,7 +95,7 @@ public sealed class IslandLookTests
         Assert.True(done(), "The island did not reach the expected state in time.");
     }
 
-    private static void Wait(Task task)
+    internal static void Wait(Task task)
     {
         Pump(() => task.IsCompleted);
         task.GetAwaiter().GetResult();
@@ -113,11 +114,11 @@ public sealed class IslandLookTests
         return stream.ToArray();
     }
 
-    private static MediaSessionSnapshot Song(Color artwork, string title = "Midnight City") =>
+    internal static MediaSessionSnapshot Song(Color artwork, string title = "Midnight City") =>
         new("a", "Player", title, "M83", MediaPlaybackStatus.Playing, TimeSpan.FromSeconds(74), TimeSpan.FromSeconds(243),
             new MediaCapabilities(true, true, true, true), true, Artwork(artwork));
 
-    private sealed class Rig : IDisposable
+    internal sealed class Rig : IDisposable
     {
         private readonly List<IDisposable> _owned = [];
 
@@ -196,6 +197,18 @@ public sealed class IslandLookTests
             MediaPill = Own(new MediaPillViewModel(media, Meter, settings, Timer, post));
             MediaView = new MediaPillView { DataContext = MediaPill };
             RecordingView = new RecordingPillView { DataContext = Records };
+            MediaPage = media;
+            NotesHost = (NotesHostViewModel)Pages[(int)IslandPage.Notes].DataContext;
+            var allPages = new RelayCommand(() => Island.ShowPages());
+            Cards = new Dictionary<IslandActivity, FrameworkElement>
+            {
+                [IslandActivity.MediaPlaying] = new MediaCard { DataContext = media, AllPagesCommand = allPages },
+                [IslandActivity.FocusCountdown] = new FocusCard { DataContext = Focus, AllPagesCommand = allPages },
+                [IslandActivity.Recording] = new RecordingCard { DataContext = Records, AllPagesCommand = allPages }
+            };
+            Shell.SetCards(Cards);
+            var closer = Own(new ActivityCards(Island, Records, Focus, media));
+            Clicks = new ActivityPages(Island, Navigation, NotesHost, activity => CardsOn && closer.CanShow(activity));
             _ = new WindowInteropHelper(Window).EnsureHandle();
             var dpi = (int)Math.Round(VisualTreeHelper.GetDpi(Window).DpiScaleX * 96);
             var display = new DisplayInfo("DISPLAY1", true, new PixelRect(0, 0, 1920, 1080), new PixelRect(0, 0, 1920, 1020), dpi, dpi);
@@ -213,6 +226,17 @@ public sealed class IslandLookTests
         }
 
         public FakeMediaService Media { get; } = new();
+
+        public MediaPageViewModel MediaPage { get; }
+
+        public NotesHostViewModel NotesHost { get; }
+
+        /// <summary>The setting island.activityCard.</summary>
+        public bool CardsOn { get; set; } = true;
+
+        public IReadOnlyDictionary<IslandActivity, FrameworkElement> Cards { get; }
+
+        public ActivityPages Clicks { get; }
 
         public MediaPillTests.FakeMeter Meter { get; } = new();
 
@@ -491,7 +515,7 @@ public sealed class IslandLookTests
     // ---- elements that travel (ADR-0035 §9) -----------------------------------------------------------------------------
 
     // Every pixel in the picture's colour, as one rectangle and how much of it is filled. Two copies would fill only a part of it.
-    private static (Int32Rect Box, double Filled) Find(Rig rig, Color color)
+    internal static (Int32Rect Box, double Filled) Find(Rig rig, Color color)
     {
         rig.Window.UpdateLayout();
         var (w, h) = ((int)rig.Window.PanelSize.Width + 16, (int)rig.Window.PanelSize.Height + 8);

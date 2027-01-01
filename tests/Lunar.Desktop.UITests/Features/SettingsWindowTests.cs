@@ -299,6 +299,24 @@ public sealed class SettingsWindowTests
         Assert.False(rig.Repository.Stored.Appearance.AutoCollapse);
     });
 
+    // FE-51, ADR-0036: the same for the small card.
+    [Fact]
+    public void TheActivityCardSwitchIsOnByDefaultSavesAndIsNamed() => RunOnSta(() =>
+    {
+        using var rig = new Rig();
+        var card = rig.Named<Button>("ActivityCardSwitch");
+
+        Assert.True(SwitchState.GetIsOn(card));
+        Assert.Equal("Show a small card when I click a running activity", AutomationProperties.GetName(card));
+        Assert.True(card.IsTabStop);
+
+        card.Command.Execute(null);
+        Pump();
+
+        Assert.False(SwitchState.GetIsOn(card));
+        Assert.False(rig.Repository.Stored.Island.ActivityCard);
+    });
+
     // FE-44, ADR-0031: the same for hiding in full-screen apps.
     [Fact]
     public void TheHideInFullscreenSwitchIsOnByDefaultSavesAndIsNamed() => RunOnSta(() =>
@@ -525,7 +543,7 @@ public sealed class SettingsWindowTests
         });
 
         Assert.Equal(SettingsText.ReadOnly, rig.Named<TextBlock>("NoticeText").Text);
-        foreach (var name in new[] { "ReduceMotionSwitch", "AutoCollapseSwitch", "HideInFullscreenSwitch", "EyesSwitch", "DiagnosticsSwitch", "HideWhenDuplicatedSwitch", "OffsetUpButton", "OffsetDownButton", "ChooseFolderButton", "AskResetButton" })
+        foreach (var name in new[] { "ReduceMotionSwitch", "AutoCollapseSwitch", "ActivityCardSwitch", "HideInFullscreenSwitch", "EyesSwitch", "DiagnosticsSwitch", "HideWhenDuplicatedSwitch", "OffsetUpButton", "OffsetDownButton", "ChooseFolderButton", "AskResetButton" })
             Assert.False(rig.Named<Button>(name).IsEnabled, name);
         Assert.All(Descendants<RadioButton>(rig.Window), r => Assert.False(r.IsEnabled));
     });
