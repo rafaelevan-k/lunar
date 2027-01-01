@@ -300,4 +300,31 @@ public sealed class LyricsServiceTests : IDisposable
         Assert.Throws<ArgumentNullException>(() => new LyricsService(_local, null!, _settings));
         Assert.Throws<ArgumentNullException>(() => new LyricsService(_local, _online, null!));
     }
+
+    private sealed class Shifts : ILyricsShifts
+    {
+        public Result<TimeSpan> Kept { get; set; } = Result.Success(TimeSpan.Zero);
+
+        public Task<Result<TimeSpan>> ReadShiftAsync(LyricsQuery query, CancellationToken ct) => Task.FromResult(Kept);
+
+        public Task<Result> SaveShiftAsync(LyricsQuery query, TimeSpan shift, CancellationToken ct)
+        {
+            Kept = Result.Success(shift);
+            return Task.FromResult(Result.Success());
+        }
+    }
+
+    [Fact]
+    public async Task AShiftIsKeptWithinItsLimitAndAnUnreadableOneIsNone()
+    {
+        Assert.Equal(TimeSpan.Zero, await _service.ShiftOfAsync(Q(), Ct)); // nowhere to keep one
+        Assert.True((await _service.KeepShiftAsync(Q(), LyricsShift.Step, Ct)).IsSuccess);
+
+        var shifts = new Shifts();
+        using var service = new LyricsService(_local, _online, _settings, _log, shifts);
+        await service.KeepShiftAsync(Q(), TimeSpan.FromSeconds(-90), Ct);
+        Assert.Equal(-LyricsShift.Limit, await service.ShiftOfAsync(Q(), Ct));
+        shifts.Kept = Result.Failure<TimeSpan>(new OperationError(ErrorCode.IoFailure, "No."));
+        Assert.Equal(TimeSpan.Zero, await service.ShiftOfAsync(Q(), Ct));
+    }
 }

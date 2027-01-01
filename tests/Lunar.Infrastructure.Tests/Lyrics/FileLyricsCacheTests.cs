@@ -126,4 +126,53 @@ public sealed class FileLyricsCacheTests : IDisposable
         Assert.Equal([other], Directory.GetFiles(Folder));
         Assert.Null((await _cache.ReadAsync(Song, Ct)).Value);
     }
+
+    // ---- the shift in time (BE-67, ADR-0047) ---------------------------------------------------------------------------
+
+    private async Task<double> ShiftOf(LyricsQuery query, FileLyricsCache? cache = null) => (await (cache ?? _cache).ReadShiftAsync(query, Ct)).Value.TotalSeconds;
+
+    [Fact]
+    public async Task AShiftComesBackForItsSongOnlyAndZeroForgetsIt()
+    {
+        Assert.Equal(0, await ShiftOf(Song));
+        Assert.True((await _cache.SaveShiftAsync(Song, TimeSpan.Zero, Ct)).IsSuccess); // before there is a folder
+        Assert.True((await _cache.SaveShiftAsync(Song, TimeSpan.FromSeconds(-1.5), Ct)).IsSuccess);
+
+        using var next = new FileLyricsCache(_root, _clock);
+        Assert.Equal(-1.5, await ShiftOf(Song with { Title = "paper moon", Duration = TimeSpan.FromSeconds(202) }, next));
+        Assert.Equal(0, await ShiftOf(Song with { Title = "Other" }, next));
+        Assert.Equal(0, await ShiftOf(Song with { Duration = TimeSpan.FromSeconds(260) }, next)); // another recording
+
+        await next.SaveShiftAsync(Song, TimeSpan.Zero, Ct);
+        Assert.Equal(0, await ShiftOf(Song, next));
+        Assert.Empty(Directory.GetFiles(Folder));
+    }
+
+    [Fact]
+    public async Task AShiftStaysWithinItsLimitAndADamagedOneIsNone()
+    {
+        await _cache.SaveShiftAsync(Song, TimeSpan.FromMinutes(3), Ct);
+        Assert.Equal(LyricsShift.Limit.TotalSeconds, await ShiftOf(Song));
+
+        var file = Assert.Single(Directory.GetFiles(Folder));
+        Assert.DoesNotContain("Paper", file + await File.ReadAllTextAsync(file, Ct), StringComparison.OrdinalIgnoreCase);
+        await File.WriteAllTextAsync(file, "{ not json", Ct);
+        Assert.Equal(0, await ShiftOf(Song));
+        await File.WriteAllTextAsync(file, "{\"Seconds\":200,\"Ms\":9223372036854775807}", Ct);
+        Assert.Equal(LyricsShift.Limit.TotalSeconds, await ShiftOf(Song));
+    }
+
+    [Fact]
+    public async Task LyricsAndTheirShiftDoNotDisturbEachOtherAndClearingRemovesBoth()
+    {
+        await _cache.SaveAsync(Song, Words, Ct);
+        await _cache.SaveShiftAsync(Song, TimeSpan.FromSeconds(1), Ct);
+        await _cache.SaveAsync(Song, Words, Ct);
+        Assert.Equal(1, await ShiftOf(Song));
+        Assert.NotNull((await _cache.ReadAsync(Song, Ct)).Value);
+
+        Assert.True((await _cache.ClearAsync(Ct)).IsSuccess);
+        Assert.Equal(0, await ShiftOf(Song));
+        Assert.Empty(Directory.GetFiles(Folder));
+    }
 }

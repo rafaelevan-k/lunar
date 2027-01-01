@@ -174,7 +174,9 @@ public static class ServiceRegistration
         services.AddSingleton<MediaTransport>(sp => new MediaTransport(sp.GetRequiredService<IMediaService>()));
         services.AddSingleton<SeekMedia>(sp => new SeekMedia(sp.GetRequiredService<IMediaService>()));
         // Lyrics (ADR-0046): the user's own files and what was kept earlier first; the service only after the user allowed it, once for each song.
-        services.AddSingleton<Lunar.Application.Abstractions.Media.ILyricsCache>(_ => new Lunar.Infrastructure.Lyrics.FileLyricsCache());
+        services.AddSingleton(_ => new Lunar.Infrastructure.Lyrics.FileLyricsCache());
+        services.AddSingleton<Lunar.Application.Abstractions.Media.ILyricsCache>(sp => sp.GetRequiredService<Lunar.Infrastructure.Lyrics.FileLyricsCache>());
+        services.AddSingleton<Lunar.Application.Abstractions.Media.ILyricsShifts>(sp => sp.GetRequiredService<Lunar.Infrastructure.Lyrics.FileLyricsCache>());
         services.AddSingleton(sp => new Lunar.Infrastructure.Lyrics.LrclibLyricsSource(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton(sp => new Lunar.Application.Lyrics.LyricsService(
             new Lunar.Application.Lyrics.OfflineLyricsSource(
@@ -184,7 +186,8 @@ public static class ServiceRegistration
                 sp.GetRequiredService<Lunar.Infrastructure.Lyrics.LrclibLyricsSource>(),
                 sp.GetRequiredService<Lunar.Application.Abstractions.Media.ILyricsCache>()),
             sp.GetRequiredService<SettingsService>(),
-            sp.GetRequiredService<IDiagnosticLog>()));
+            sp.GetRequiredService<IDiagnosticLog>(),
+            sp.GetRequiredService<Lunar.Application.Abstractions.Media.ILyricsShifts>()));
         // PDF pages to pictures (BE-24): the operating system's renderer behind the Application port; the conversion layer never sees it.
         services.AddSingleton<IPdfPageRasterizer>(sp => new WindowsPdfPageRasterizer(sp.GetRequiredService<IDiagnosticLog>()));
         // Conversion (BE-27): the planner, the providers, the output step and the orchestrator that joins them, behind the queue and the use

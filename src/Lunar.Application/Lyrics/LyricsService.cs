@@ -23,6 +23,7 @@ public sealed class LyricsService : IDisposable
     private readonly ILyricsSource _local;
     private readonly ILyricsSource _online;
     private readonly SettingsService _settings;
+    private readonly ILyricsShifts? _shifts;
     private readonly IDiagnosticLog? _log;
     private readonly Lock _gate = new();
     private readonly List<Kept> _kept = []; // the newest last
@@ -31,7 +32,7 @@ public sealed class LyricsService : IDisposable
     private int _epoch; // changes when answers were dropped, so a lookup that began before does not put one back
     private bool _disposed;
 
-    public LyricsService(ILyricsSource local, ILyricsSource online, SettingsService settings, IDiagnosticLog? log = null)
+    public LyricsService(ILyricsSource local, ILyricsSource online, SettingsService settings, IDiagnosticLog? log = null, ILyricsShifts? shifts = null)
     {
         ArgumentNullException.ThrowIfNull(local);
         ArgumentNullException.ThrowIfNull(online);
@@ -40,6 +41,7 @@ public sealed class LyricsService : IDisposable
         _online = online;
         _settings = settings;
         _log = log;
+        _shifts = shifts;
         _settings.Changed += OnSettingsChanged;
     }
 
@@ -92,6 +94,23 @@ public sealed class LyricsService : IDisposable
 
             own.Dispose();
         }
+    }
+
+    /// <summary>The shift in time the user chose for this song; zero when there is none or it cannot be read.</summary>
+    public async Task<TimeSpan> ShiftOfAsync(LyricsQuery query, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        if (_shifts is null)
+            return TimeSpan.Zero;
+        var kept = await _shifts.ReadShiftAsync(query, ct).ConfigureAwait(false);
+        return kept.IsSuccess ? LyricsShift.Clamp(kept.Value) : TimeSpan.Zero;
+    }
+
+    /// <summary>Remembers the shift of this song, kept within <see cref="LyricsShift.Limit"/>; zero forgets it.</summary>
+    public Task<Result> KeepShiftAsync(LyricsQuery query, TimeSpan shift, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        return _shifts is null ? Task.FromResult(Result.Success()) : _shifts.SaveShiftAsync(query, LyricsShift.Clamp(shift), ct);
     }
 
     /// <summary>Stops the running lookup, if any: nobody waits for it any more.</summary>

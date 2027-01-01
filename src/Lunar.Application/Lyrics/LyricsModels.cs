@@ -26,6 +26,18 @@ public sealed record SongLyrics(IReadOnlyList<LyricLine> Lines, bool IsTimed)
     public override string ToString() => nameof(SongLyrics);
 }
 
+/// <summary>How far the lyrics of one song may be shifted in time (ADR-0047).</summary>
+public static class LyricsShift
+{
+    /// <summary>The most in either direction: more than this is another recording, not a small difference.</summary>
+    public static readonly TimeSpan Limit = TimeSpan.FromSeconds(5);
+
+    /// <summary>One press of a button.</summary>
+    public static readonly TimeSpan Step = TimeSpan.FromMilliseconds(500);
+
+    public static TimeSpan Clamp(TimeSpan shift) => shift > Limit ? Limit : shift < -Limit ? -Limit : shift;
+}
+
 /// <summary>How a lookup ended, when nothing went wrong.</summary>
 public enum LyricsOutcome
 {
