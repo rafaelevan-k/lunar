@@ -28,7 +28,7 @@ namespace Lunar.Desktop.UITests.Features;
 // monitor and the real tray click are manual checks (NOT_RUN here).
 public sealed partial class SettingsWindowTests
 {
-    private sealed class Repository : ISettingsRepository
+    internal sealed class Repository : ISettingsRepository
     {
         public LunarSettings Stored { get; set; } = LunarSettings.Defaults;
 
@@ -51,7 +51,7 @@ public sealed partial class SettingsWindowTests
         }
     }
 
-    private sealed class Environment : IWindowEnvironment
+    internal sealed class Environment : IWindowEnvironment
     {
         public event Action? DisplaysChanged
         {
@@ -72,7 +72,7 @@ public sealed partial class SettingsWindowTests
         }
     }
 
-    private sealed class Folders : IFolderPicker
+    internal sealed class Folders : IFolderPicker
     {
         public string? PickFolder() => null;
     }
@@ -1119,7 +1119,7 @@ public sealed partial class SettingsWindowTests
                 Assert.All(Descendants<Border>(control), border => Assert.Equal(new Thickness(0), border.BorderThickness));
             }
 
-            foreach (var card in Descendants<Border>(rig.Window.ContentScroll).Where(b => b.TemplatedParent is null))
+            foreach (var card in Descendants<Border>(rig.Window.ContentScroll).Where(b => b.TemplatedParent is null && !rig.Window.Preview.IsAncestorOf(b))) // the picture has the island's own line
                 Assert.Equal(new Thickness(0), card.BorderThickness);
         });
         Assert.True(seen > 60, seen.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -1269,7 +1269,7 @@ public sealed partial class SettingsWindowTests
         Assert.Equal(ThemePreference.Light, rig.Repository.Stored.Appearance.Theme); // saved before anything has moved
         PumpUntil(() => mark.Target.X > 50);
         AssertAt(mark, mark.Target, "Light");
-        Assert.Equal(!reduced, mark.IsGliding);
+        Assert.Equal(!reduced && SystemParameters.ClientAreaAnimation, mark.IsGliding); // a Windows without animations has none either
         PumpUntil(() => !mark.IsGliding);
         AssertAt(mark, mark.Mark, "Light");
 
@@ -1295,7 +1295,7 @@ public sealed partial class SettingsWindowTests
         Assert.True(button is { IsVisible: true, IsEnabled: true, IsHitTestVisible: true });
         button.Command.Execute(null);
         Assert.True(rig.Repository.Stored.Privacy.DiagnosticsEnabled);
-        Assert.Equal(!reduced, Moves(() => page.Opacity, 1));
+        Assert.Equal(!reduced && SystemParameters.ClientAreaAnimation, Moves(() => page.Opacity, 1));
         Assert.Equal(0, (page.RenderTransform as TranslateTransform)?.Y ?? 0);
     });
 
@@ -1312,7 +1312,7 @@ public sealed partial class SettingsWindowTests
         Assert.Equal(1, face.OnAmount);
         button.Command.Execute(null);
         Assert.False(rig.Repository.Stored.Appearance.EyeAnimationEnabled);
-        Assert.Equal(!reduced, Moves(() => face.OnAmount, 0));
+        Assert.Equal(!reduced && SystemParameters.ClientAreaAnimation, Moves(() => face.OnAmount, 0));
     });
 
     /// <summary>The value was on its way to where it ends within a second, and is there at the end.</summary>

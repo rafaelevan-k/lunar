@@ -157,6 +157,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     public bool HasProblem => _problem is not null;
 
+    /// <summary>What the live picture of the island shows (FE-69).</summary>
+    internal AppearanceSettings Look => _settings.Current.Appearance;
+
     public bool ReduceMotion => _settings.Current.Appearance.ReduceMotion;
 
     /// <summary>The open island closes on a click somewhere else (ADR-0030). On by default.</summary>

@@ -66,7 +66,7 @@ public partial class EyesView : UserControl
     /// Shows the eyes, a soft line or nothing. The strip stays clickable in every case, and the eyes stand still while they are not shown.
     /// Must be called on the UI thread.
     /// </summary>
-    internal void ShowArt(EyesArt art)
+    internal void ShowArt(EyesArt art, bool fade = true)
     {
         if (Shown == art)
             return;
@@ -75,7 +75,7 @@ public partial class EyesView : UserControl
         Handle.Visibility = art == EyesArt.Line ? Visibility.Visible : Visibility.Collapsed;
         ResetPointerState();
         FollowVisibility();
-        if (art == EyesArt.Nothing || !MotionAllowed)
+        if (!fade || art == EyesArt.Nothing || !MotionAllowed)
             return;
         var element = art == EyesArt.Eyes ? (UIElement)Art : Handle;
         element.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, GazeReturn) { FillBehavior = FillBehavior.Stop });

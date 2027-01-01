@@ -12,6 +12,7 @@
   <SolidColorBrush x:Key="Lunar.Brush.Sidebar" Color="{DynamicResource Lunar.Color.Surface}" />
   <SolidColorBrush x:Key="Lunar.Brush.Separator" Color="{DynamicResource Lunar.Color.Border}" />
   <SolidColorBrush x:Key="Lunar.Brush.OnCategory" Color="{DynamicResource Lunar.Color.TextPrimary}" />
+  <SolidColorBrush x:Key="Lunar.Brush.Stage" Color="{DynamicResource Lunar.Color.Surface}" />
 
   <!-- By its key: an element inside a template does not find a style of the window by its type. -->
   <Style x:Key="Lunar.Style.SoftFace" TargetType="c:SoftFace">

@@ -118,18 +118,24 @@ public partial class IslandWindow : Window
         _surfaces = null;
         if (tint is not { } color)
             return;
+        _surfaces = SurfacesFor(this, color);
+        Resources.MergedDictionaries.Add(_surfaces);
+    }
+
+    /// <summary>The surfaces and buttons of an island that has the colour of the music, mixed from the palette that <paramref name="island"/> has.</summary>
+    internal static ResourceDictionary SurfacesFor(FrameworkElement island, System.Windows.Media.Color color)
+    {
         var surfaces = new ResourceDictionary();
         foreach (var (name, luminance) in TintedSurfaces)
         {
-            if (TryFindResource("Lunar.Color." + name) is not System.Windows.Media.Color plain)
+            if (island.TryFindResource("Lunar.Color." + name) is not System.Windows.Media.Color plain)
                 continue;
             var brush = new System.Windows.Media.SolidColorBrush(Features.MediaControls.ArtworkTint.TintSurface(plain, color, luminance));
             brush.Freeze();
             surfaces["Lunar.Brush." + name] = brush;
         }
 
-        _surfaces = surfaces;
-        Resources.MergedDictionaries.Add(surfaces);
+        return surfaces;
     }
 
     private IslandActivity _lineActivity;

@@ -4,6 +4,7 @@
         xmlns:res="clr-namespace:Lunar.Desktop.Resources"
         xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
         xmlns:c="clr-namespace:Lunar.Desktop.Controls"
+        xmlns:s="clr-namespace:Lunar.Desktop.Features.Settings"
         Title="{res:Text X.LunarSettings}" Width="800" Height="700" MinWidth="560" MinHeight="420"
         WindowStartupLocation="CenterScreen" ShowInTaskbar="True" UseLayoutRounding="True" SnapsToDevicePixels="True"
         Background="{DynamicResource Lunar.Brush.Background}"
@@ -277,6 +278,8 @@
       </StackPanel>
 
       <StackPanel x:Name="AppearancePage" Visibility="Collapsed">
+      <!-- FE-69: the island as it will look. It has no words; the choices below say what is chosen. -->
+      <s:IslandPreview x:Name="Preview" Margin="0,0,0,12" />
       <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
       <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
         <c:SettingRow Title="{res:Text X.Theme}">

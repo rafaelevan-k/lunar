@@ -64,5 +64,11 @@
     <GradientStop Offset="0" Color="#42B5E4" />
     <GradientStop Offset="1" Color="#1A84BD" />
   </LinearGradientBrush>
+  <!-- The piece of wallpaper behind the live picture of the island. -->
+  <LinearGradientBrush x:Key="Lunar.Brush.Stage" StartPoint="0,0" EndPoint="1,1">
+    <GradientStop Offset="0" Color="#A9C4F5" />
+    <GradientStop Offset="0.55" Color="#C9B6EE" />
+    <GradientStop Offset="1" Color="#F3BFD0" />
+  </LinearGradientBrush>
   <Thickness x:Key="Lunar.Thickness.Outline">1</Thickness>
 </ResourceDictionary>
