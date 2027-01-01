@@ -768,4 +768,9 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Settings.TrayBrowsersHint" xml:space="preserve"><value>Bar dengan ukuran dan kecepatan untuk Chrome, Edge, dan browser Chromium lain. Lunar membaca daftar unduhan berjalan milik browser di PC ini, hanya memakai ukurannya, dan tidak menyimpan apa pun.</value></data>
   <data name="Settings.TraySteam" xml:space="preserve"><value>Unduhan di Steam</value></data>
   <data name="Settings.TraySteamHint" xml:space="preserve"><value>Bar tersendiri. Steam mencatat kecepatannya sekali semenit, jadi jumlah di antaranya adalah perkiraan.</value></data>
+  <data name="Settings.IslandSurface" xml:space="preserve"><value>Bahan island</value></data>
+  <data name="Settings.IslandSurfaceHint" xml:space="preserve"><value>Kaca memperlihatkan apa yang ada di belakang island.</value></data>
+  <data name="Settings.SurfaceBlack" xml:space="preserve"><value>Hitam</value></data>
+  <data name="Settings.SurfaceGlass" xml:space="preserve"><value>Kaca</value></data>
+  <data name="Settings.IslandTransparency" xml:space="preserve"><value>Transparansi island</value></data>
 </root>

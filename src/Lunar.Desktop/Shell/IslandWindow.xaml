@@ -21,6 +21,8 @@
        expands or collapses it has the panel's size and only the outline drawn by MovingFrame moves (ADR-0035). ApplySize gives
        it a margin: the room the spring needs to go past the panel. It is transparent, and clicks there reach the app behind. -->
   <Grid x:Name="Root">
+    <!-- FE-78: the glass, when the island is set to it. As large as the window; the outline is in its shader. -->
+    <local:IslandGlass x:Name="Pane" />
     <Border x:Name="Pill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
             Background="{DynamicResource Lunar.Brush.Background}"
             BorderBrush="{DynamicResource Lunar.Brush.Border}"

@@ -127,7 +127,7 @@ public sealed class IslandLookTests
     {
         private readonly List<IDisposable> _owned = [];
 
-        public Rig(string palette = "Colors.Dark.xaml", bool reduceMotion = true)
+        public Rig(string palette = "Colors.Dark.xaml", bool reduceMotion = true, Lunar.Application.Abstractions.Shell.IScreenBackdrop? backdrop = null)
         {
             var dispatcher = Dispatcher.CurrentDispatcher;
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
@@ -192,7 +192,7 @@ public sealed class IslandLookTests
             var swiper = new SwiperView();
             swiper.Initialize(Navigation, Pages, reduceMotion);
             Shell = Own(new IslandShellView(new EyesView(), swiper, Island, reduceMotion));
-            Window = new IslandWindow { DataContext = Island, ViewContent = Shell, ShowActivated = false };
+            Window = new IslandWindow { DataContext = Island, ViewContent = Shell, ShowActivated = false, Backdrop = backdrop };
             Window.SetResourceReference(Control.ForegroundProperty, "Lunar.Brush.TextPrimary"); // the app gets this from its own resources; a theme on the window does not reach it
 
             // The window's own resources stand in for the application's; the island's palette is added over them, as in the app.
@@ -694,19 +694,32 @@ public sealed class IslandLookTests
 
     /// <summary>Opt-in: how the real pages move on this PC, against the pass mark of ADR-0034, and a strip of pictures of it.</summary>
     [Fact]
-    public void MeasuresTheMovementOfTheRealPages()
+    public void MeasuresTheMovementOfTheRealPages() => MeasureMovement(glass: false);
+
+    /// <summary>The same with live glass behind the island (FE-78).</summary>
+    [Fact]
+    public void MeasuresTheMovementOfTheRealPagesOnGlass() => MeasureMovement(glass: true);
+
+    private static void MeasureMovement(bool glass)
     {
         var dir = System.Environment.GetEnvironmentVariable("LUNAR_MEASURE_DIR");
         if (string.IsNullOrEmpty(dir))
             Assert.Skip("Measures frame times for a few minutes; set LUNAR_MEASURE_DIR to a folder to run it.");
         RunOnSta(() =>
         {
-            using var file = new StreamWriter(System.IO.Path.Combine(dir, "pages.csv"));
+            using var file = new StreamWriter(System.IO.Path.Combine(dir, glass ? "pages-glass.csv" : "pages.csv"));
             file.WriteLine("outline;page;direction;frames;p95Ms;maxMs;within20Percent;over50;verdict");
             foreach (var style in new[] { IslandStyle.Pill, IslandStyle.Notch })
             {
-                using var rig = new Rig(reduceMotion: false);
+                using var rig = new Rig(reduceMotion: false, backdrop: glass ? new Lunar.Windows.Capture.ScreenBackdrop() : null);
                 rig.UseStyle(style);
+                if (glass)
+                {
+                    Lunar.Desktop.UITests.Glass.GlassOnScreenTests.SetWindowDisplayAffinity(new WindowInteropHelper(rig.Window).Handle, 0x11); // as in the app: it must not see itself
+                    rig.Window.SetSurface(glass: true, 60);
+                    Pump(() => rig.Window.ShowsGlass);
+                }
+
                 rig.Play(Song(Color.FromRgb(200, 60, 120)));
                 for (var page = 0; page < rig.Pages.Count; page++)
                 {
@@ -731,6 +744,8 @@ public sealed class IslandLookTests
                     }
                 }
 
+                if (glass)
+                    continue;
                 rig.Navigation.GoTo(1);
                 Strip(rig, System.IO.Path.Combine(dir, $"strip-{style.ToString().ToLowerInvariant()}.png"));
                 rig.RunFocus(true);

@@ -14,17 +14,22 @@ internal sealed class IslandGlow : FrameworkElement
     /// <summary>How long one colour takes to become another.</summary>
     internal static readonly TimeSpan FadeTime = TimeSpan.FromSeconds(0.4);
 
+    /// <summary>How strong the colour is on glass, so that what is behind still shows.</summary>
+    internal const byte GlassAlpha = 0xA0;
+
+    private readonly GradientStop _top = new(Colors.Black, 0);
     private readonly GradientStop _strip = new(Colors.Black, 0);
     private readonly GradientStop _bottom = new(Colors.Black, 1);
     private readonly LinearGradientBrush _brush;
     private int _fade;
+    private bool _glass;
 
     public IslandGlow()
     {
         IsHitTestVisible = false;
         Visibility = Visibility.Collapsed;
         _brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1), Opacity = 0 };
-        _brush.GradientStops.Add(new GradientStop(Colors.Black, 0));
+        _brush.GradientStops.Add(_top);
         _brush.GradientStops.Add(_strip);
         _brush.GradientStops.Add(_bottom);
     }
@@ -37,6 +42,22 @@ internal sealed class IslandGlow : FrameworkElement
 
     /// <summary>One colour is still becoming another.</summary>
     internal bool IsFading { get; private set; }
+
+    /// <summary>The island is glass: nothing at the top instead of black, and the colour lets the glass through (FE-78).</summary>
+    internal bool IsGlass
+    {
+        get => _glass;
+        set
+        {
+            if (_glass == value)
+                return;
+            _glass = value;
+            _top.Color = _strip.Color = Nothing;
+            SetTint(Tint, animate: false);
+        }
+    }
+
+    private Color Nothing => _glass ? Colors.Transparent : Colors.Black;
 
     /// <summary>A fade ended.</summary>
     internal event EventHandler? Faded;
@@ -56,7 +77,7 @@ internal sealed class IslandGlow : FrameworkElement
     internal void SetTint(Color? tint, bool animate)
     {
         var from = _bottom.Color;
-        var to = tint ?? Colors.Black;
+        var to = tint is not { } color ? Nothing : _glass ? Color.FromArgb(GlassAlpha, color.R, color.G, color.B) : color;
         var fade = ++_fade; // an older fade no longer reports its end
         Tint = tint;
         IsFading = animate && from != to;

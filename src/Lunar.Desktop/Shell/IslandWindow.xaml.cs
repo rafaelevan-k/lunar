@@ -20,7 +20,96 @@ public partial class IslandWindow : Window
         Closed += OnClosed;
         Pill.SizeChanged += OnPillSizeChanged;
         Glow.Faded += OnGlowFaded;
+        SizeChanged += OnPlaceChanged;
+        LocationChanged += OnPlaceChanged;
+        DpiChanged += OnPlaceChanged;
+        IsVisibleChanged += OnSeenChanged;
     }
+
+    private Lunar.Desktop.Glass.GlassBackdrop? _behind;
+    private int _transparency;
+    private bool _glass;
+
+    /// <summary>Where the picture behind the glass comes from (set by the app); without it the island stays black.</summary>
+    internal Lunar.Application.Abstractions.Shell.IScreenBackdrop? Backdrop { get; set; }
+
+    /// <summary>The island is drawn as glass now. It is black until the first picture of what is behind it is there.</summary>
+    internal bool ShowsGlass { get; private set; }
+
+    /// <summary>What the island is made of (FE-78, ADR-0049): black, or glass that is solid at 0 and clear at 100. Safe in any state. UI thread only.</summary>
+    internal void SetSurface(bool glass, int transparency)
+    {
+        _glass = glass && Backdrop is not null;
+        _transparency = transparency;
+        if (_glass && _behind is null)
+        {
+            _behind = new Lunar.Desktop.Glass.GlassBackdrop(Backdrop!, this);
+            _behind.Changed += OnBehindChanged;
+        }
+        else if (!_glass && _behind is not null)
+        {
+            _behind.Changed -= OnBehindChanged;
+            _behind.Dispose();
+            _behind = null;
+        }
+
+        FollowBehind();
+        OnBehindChanged();
+    }
+
+    /// <summary>The glass keeps the picture it has until the next <see cref="SetSurface"/>; for photographs in tests.</summary>
+    internal void FreezeGlass() => _behind?.Pause();
+
+    private void OnPlaceChanged(object? sender, EventArgs e) => FollowBehind();
+
+    private void OnSeenChanged(object sender, DependencyPropertyChangedEventArgs e) => FollowBehind();
+
+    // Nothing is read while the island is hidden.
+    private void FollowBehind()
+    {
+        if (_behind is null)
+            return;
+        if (IsVisible)
+            _behind.Follow(new Rect(0, 0, ActualWidth, ActualHeight), Lunar.Desktop.Glass.GlassLook.Blur(_transparency));
+        else
+            _behind.Pause();
+    }
+
+    private void OnBehindChanged()
+    {
+        Pane.Take(_behind);
+        var shows = _glass && Pane.HasPicture;
+        PaintGlass();
+        if (shows == ShowsGlass)
+            return;
+        ShowsGlass = shows;
+        Pane.Visibility = shows ? Visibility.Visible : Visibility.Collapsed;
+        Glow.IsGlass = shows;
+        if (!_moving)
+            PaintPill();
+        ApplyPalette();
+        PaintGlass(); // in the colours that are there now
+        UpdateClip(); // glass has no shoulders
+    }
+
+    private void PaintGlass()
+    {
+        if (_glass)
+            Pane.Paint(TryFindResource("Lunar.Color.Background") as System.Windows.Media.Color? ?? System.Windows.Media.Colors.Black, _transparency, 1 / System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX);
+        _second?.SetGlass(_glass && Pane.HasPicture ? _behind : null, _transparency);
+    }
+
+    // Not null on glass: the pill takes the pointer, and the glass below it gives Windows something to hit.
+    private void PaintPill()
+    {
+        if (ShowsGlass)
+            Pill.Background = System.Windows.Media.Brushes.Transparent;
+        else
+            Pill.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "Lunar.Brush.Background");
+    }
+
+    // The Notch blends into the edge of the screen only while it is as black as that.
+    private bool HasShoulders => !SystemParameters.HighContrast && !ShowsGlass;
 
     private Lunar.Application.Settings.Models.IslandStyle _style;
 
@@ -62,6 +151,8 @@ public partial class IslandWindow : Window
         foreach (var dictionary in _palette)
             Resources.MergedDictionaries.Remove(dictionary);
         _palette = !SystemParameters.HighContrast && IslandPalette is { } load ? load() : [];
+        if (ShowsGlass && _palette.Count > 0)
+            _palette = [.. _palette, Themes.IslandPalette.Glass()];
         foreach (var dictionary in _palette)
             Resources.MergedDictionaries.Add(dictionary);
         ApplyLine();
@@ -69,7 +160,7 @@ public partial class IslandWindow : Window
     }
 
     // How bright the surfaces and buttons on the coloured island are: a step lighter than it each, and secondary text keeps 4.5:1 on all of them.
-    private static readonly (string Name, double Luminance)[] TintedSurfaces = [("Surface", 0.032), ("Control", 0.04), ("ControlHover", 0.049)];
+    private static readonly (string Name, double Luminance)[] TintedSurfaces = [("Surface", 0.032), ("Cover", 0.032), ("Control", 0.04), ("ControlHover", 0.049)];
 
     private System.Windows.Media.Color? _music;
     private System.Windows.Media.Color? _surfaceTint;
@@ -96,7 +187,7 @@ public partial class IslandWindow : Window
     {
         var open = _open && _palette.Count > 0;
         Glow.Visibility = open && (_music is not null || Glow.IsFading) ? Visibility.Visible : Visibility.Collapsed;
-        TintSurfaces(open ? _music : null);
+        TintSurfaces(open && !ShowsGlass ? _music : null); // on glass they are a veil over the colour
     }
 
     // At rest: nothing of a page is seen, or all of it.
@@ -173,8 +264,9 @@ public partial class IslandWindow : Window
 
     private System.Windows.Media.SolidColorBrush LineBrush(IslandActivity activity)
     {
-        var brush = new System.Windows.Media.SolidColorBrush(IslandLine.For(activity,
-            TryFindResource("Lunar.Color.Recording") as System.Windows.Media.Color?, TryFindResource("Lunar.Color.Accent") as System.Windows.Media.Color?, _lineMedia));
+        var recording = TryFindResource("Lunar.Color.Recording") as System.Windows.Media.Color?;
+        var accent = TryFindResource("Lunar.Color.Accent") as System.Windows.Media.Color?;
+        var brush = new System.Windows.Media.SolidColorBrush(ShowsGlass ? IslandLine.OnGlass(activity, recording, accent, _lineMedia) : IslandLine.For(activity, recording, accent, _lineMedia));
         brush.Freeze();
         return brush;
     }
@@ -194,16 +286,18 @@ public partial class IslandWindow : Window
         if (_style == Lunar.Application.Settings.Models.IslandStyle.Notch)
         {
             // The pill itself is cut to the Notch (which also keeps clicks off the shoulders' empty corners), and the content to the inside of its border.
-            var outline = IslandOutline.Notch(Pill.ActualWidth, Pill.ActualHeight, shoulders: !SystemParameters.HighContrast);
+            Pane.Place(Resting(), IslandOutline.NotchBottomRadius(Pill.ActualHeight), notch: true);
+            var outline = IslandOutline.Notch(Pill.ActualWidth, Pill.ActualHeight, HasShoulders);
             Pill.Clip = outline;
             var inner = Pill.BorderThickness;
-            var content = IslandOutline.Notch(Math.Max(0, Pill.ActualWidth - inner.Left - inner.Right), Math.Max(0, Pill.ActualHeight - inner.Bottom), shoulders: !SystemParameters.HighContrast);
+            var content = IslandOutline.Notch(Math.Max(0, Pill.ActualWidth - inner.Left - inner.Right), Math.Max(0, Pill.ActualHeight - inner.Bottom), HasShoulders);
             ViewHost.Clip = content;
-            Glow.Clip = content;
+            Glow.Clip = ShowsGlass ? IslandOutline.Notch(Math.Max(0, Pill.ActualWidth - (2 * GlassRim)), Math.Max(0, Pill.ActualHeight - GlassRim), false, GlassRim) : content;
             return;
         }
 
         Pill.Clip = null;
+        Pane.Place(Resting(), Pill.CornerRadius.TopLeft, notch: false);
         var border = Pill.BorderThickness;
         var width = Math.Max(0, Pill.ActualWidth - border.Left - border.Right);
         var height = Math.Max(0, Pill.ActualHeight - border.Top - border.Bottom);
@@ -211,8 +305,15 @@ public partial class IslandWindow : Window
         var clip = new System.Windows.Media.RectangleGeometry(new Rect(0, 0, width, height), radius, radius);
         clip.Freeze();
         ViewHost.Clip = clip;
-        Glow.Clip = clip;
+        Glow.Clip = ShowsGlass ? Rounded(Within(new Rect(0, 0, width, height)), Math.Max(0, radius - GlassRim)) : clip;
     }
+
+    private Rect Resting() => new(new Point(System.Windows.Media.VisualTreeHelper.GetOffset(Pill).X, 0), new Size(Pill.ActualWidth, Pill.ActualHeight));
+
+    // The colour of the music leaves the light edge of the glass free.
+    private const double GlassRim = 1.5;
+
+    private static Rect Within(Rect rect) => new(rect.X + GlassRim, rect.Y + GlassRim, Math.Max(0, rect.Width - (2 * GlassRim)), Math.Max(0, rect.Height - (2 * GlassRim)));
 
     /// <summary>
     /// The island's outline on the desktop in physical pixels, or null while the window is not on screen. The transparent rest of the window is
@@ -246,6 +347,7 @@ public partial class IslandWindow : Window
         ArgumentNullException.ThrowIfNull(second);
         _second = second;
         SecondHost.Content = second;
+        PaintGlass();
         ApplyLine();
         PlaceSecond();
     }
@@ -423,7 +525,7 @@ public partial class IslandWindow : Window
         System.Windows.Media.CompositionTarget.Rendering -= OnRendering;
         _onArrived = _onSettled = null;
         MovingFrame.Clear();
-        Pill.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "Lunar.Brush.Background");
+        PaintPill();
         ApplyLine();
         (ViewContent as IIslandMotionContent)?.EndMotion();
         UpdateClip();
@@ -441,29 +543,34 @@ public partial class IslandWindow : Window
     {
         var shape = MovingOutline();
         var border = Pill.BorderThickness;
-        var fill = TryFindResource("Lunar.Brush.Background") as System.Windows.Media.Brush;
+        var fill = ShowsGlass ? null : TryFindResource("Lunar.Brush.Background") as System.Windows.Media.Brush;
+        var left = System.Windows.Media.VisualTreeHelper.GetOffset(Pill).X;
         var stroke = _palette.Count == 0 ? TryFindResource("Lunar.Brush.Border") as System.Windows.Media.Brush : LineBrush(_lineActivity);
         var inner = new Rect(shape.X, 0, Math.Max(0, shape.Width - border.Left - border.Right), Math.Max(0, shape.Height - border.Top - border.Bottom));
-        System.Windows.Media.Geometry? clip;
+        System.Windows.Media.Geometry? clip, glow;
         if (_style == Lunar.Application.Settings.Models.IslandStyle.Notch)
         {
-            var shoulders = !SystemParameters.HighContrast;
+            var shoulders = HasShoulders;
+            Pane.Place(new Rect(left + shape.X, 0, shape.Width, shape.Height), IslandOutline.NotchBottomRadius(shape.Height), notch: true);
             var outline = IslandOutline.Notch(shape.Width, shape.Height, shoulders, shape.X - border.Left);
             MovingFrame.Draw(outline, fill, outline, stroke, border.Left);
             clip = IslandOutline.Notch(inner.Width, inner.Height, shoulders, inner.X);
+            glow = IslandOutline.Notch(Math.Max(0, inner.Width - (2 * GlassRim)), Math.Max(0, inner.Height - GlassRim), false, inner.X + GlassRim);
         }
         else
         {
             var radius = Math.Min(shape.Height / 2, StadiumRadiusConverter.MaxRadius);
             var half = border.Left / 2;
+            Pane.Place(new Rect(left + shape.X, 0, shape.Width, shape.Height), radius, notch: false);
             // The frame lies inside the border, so its zero is one border further in than the pill's.
             var line = Rounded(new Rect(shape.X - border.Left + half, half - border.Top, Math.Max(0, shape.Width - border.Left), Math.Max(0, shape.Height - border.Top)), radius);
             MovingFrame.Draw(line, fill, line, stroke, border.Left);
             clip = Rounded(inner, Math.Max(0, radius - border.Left));
+            glow = Rounded(Within(inner), Math.Max(0, radius - border.Left - GlassRim));
         }
 
         ViewHost.Clip = clip;
-        Glow.Clip = clip;
+        Glow.Clip = ShowsGlass ? glow : clip;
         PlaceSecond();
         var travel = OpenSize.Height - _closed.Height;
         var grown = travel > 1 ? (_height.Value - _closed.Height) / travel : 0; // only the closed pill changes its width: no page is seen
@@ -609,6 +716,11 @@ public partial class IslandWindow : Window
         Closed -= OnClosed;
         Pill.SizeChanged -= OnPillSizeChanged;
         Glow.Faded -= OnGlowFaded;
+        SizeChanged -= OnPlaceChanged;
+        LocationChanged -= OnPlaceChanged;
+        DpiChanged -= OnPlaceChanged;
+        IsVisibleChanged -= OnSeenChanged;
+        SetSurface(glass: false, _transparency);
         StopMoving();
     }
 }

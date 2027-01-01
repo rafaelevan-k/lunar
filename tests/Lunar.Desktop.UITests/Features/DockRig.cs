@@ -216,9 +216,12 @@ internal sealed class DockRig : IDisposable
     {
         public List<FakeWatch> Watches { get; } = [];
 
+        /// <summary>The colour of the whole screen.</summary>
+        public int Fill { get; init; }
+
         public IBackdropWatch Watch(Action<BackdropPicture> changed)
         {
-            var watch = new FakeWatch(changed);
+            var watch = new FakeWatch(changed) { Fill = Fill };
             Watches.Add(watch);
             return watch;
         }
@@ -228,6 +231,8 @@ internal sealed class DockRig : IDisposable
     {
         public PixelRect? Area { get; private set; }
 
+        public int Fill { get; init; }
+
         public int Blur { get; private set; }
 
         public bool IsDisposed { get; private set; }
@@ -236,7 +241,7 @@ internal sealed class DockRig : IDisposable
         {
             Area = area;
             Blur = blur;
-            changed(new BackdropPicture(area, area.Width / 2, area.Height / 2, new int[area.Width / 2 * (area.Height / 2)]));
+            changed(new BackdropPicture(area, area.Width / 2, area.Height / 2, [.. Enumerable.Repeat(Fill, area.Width / 2 * (area.Height / 2))]));
         }
 
         public void Pause() => Area = null;

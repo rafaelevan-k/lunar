@@ -27,11 +27,14 @@ public sealed class IslandPreview : Grid
 
     internal static readonly Color SampleColor = Color.FromRgb(0xE2, 0x4F, 0x86);
     private static readonly Color SampleColor2 = Color.FromRgb(0xFF, 0xB0, 0x5C);
+    private static readonly LinearGradientBrush Wallpaper = Frozen(new LinearGradientBrush(
+        [new(Color.FromRgb(0x3C, 0x6D, 0xF0), 0), new(Color.FromRgb(0xB5, 0x8C, 0xF5), 0.45), new(Color.FromRgb(0xFF, 0xB3, 0x8A), 0.8), new(Color.FromRgb(0xFF, 0xF1, 0xDC), 1)], new Point(0, 0), new Point(1, 1)));
     private static readonly TimeSpan PopTime = TimeSpan.FromMilliseconds(220);
     private static readonly IEasingFunction PopEase = Frozen(new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 });
 
     private INotifyPropertyChanged? _source;
-    private (IslandStyle Style, EyesVisibility Eyes, bool Music, bool HighContrast)? _shown;
+    private (IslandStyle Style, EyesVisibility Eyes, bool Music, bool Glass, bool HighContrast)? _shown;
+    private readonly List<IslandGlass> _panes = [];
     private EyeAnimationController? _blink;
     private IslandGlow? _glow;
     private ResourceDictionary? _surfaces;
@@ -75,19 +78,21 @@ public sealed class IslandPreview : Grid
 
     private void Update()
     {
-        if (!IsVisible || (DataContext as SettingsViewModel)?.Look is not { } look)
+        if (!IsVisible || DataContext is not SettingsViewModel { Look: { } look } model)
         {
             Clear();
             return;
         }
 
-        var wanted = (look.IslandStyle, look.Eyes, look.MusicColors, SystemParameters.HighContrast);
+        var wanted = (look.IslandStyle, look.Eyes, look.MusicColors, Glass: look.IslandSurface == IslandSurface.Glass && !model.GlassIsSolid && !SystemParameters.HighContrast, SystemParameters.HighContrast);
         var still = look.ReduceMotion || !SystemParameters.ClientAreaAnimation;
-        if (_shown is not { } shown || shown.Style != wanted.IslandStyle || shown.Eyes != wanted.Eyes || shown.HighContrast != wanted.HighContrast)
-            Build(look, pop: _shown is not null && !still);
+        if (_shown is not { } shown || shown.Style != wanted.IslandStyle || shown.Eyes != wanted.Eyes || shown.Glass != wanted.Glass || shown.HighContrast != wanted.HighContrast)
+            Build(look, wanted.Glass, pop: _shown is not null && !still);
         else if (shown.Music != wanted.MusicColors)
             Colour(look.MusicColors, animate: !still);
         _shown = wanted;
+        foreach (var pane in _panes)
+            pane.Paint(Colors.Black, look.IslandTransparency, 1 / VisualTreeHelper.GetDpi(this).DpiScaleX);
         if (_blink is not null)
             _blink.ReduceMotion = still || !look.EyeAnimationEnabled;
     }
@@ -96,20 +101,23 @@ public sealed class IslandPreview : Grid
     {
         _blink?.Dispose();
         (_blink, _glow, _surfaces, _shown, Closed, Open) = (null, null, null, null, null, null);
+        _panes.Clear();
         Children.Clear();
     }
 
-    private void Build(AppearanceSettings look, bool pop)
+    private void Build(AppearanceSettings look, bool glass, bool pop)
     {
         Clear();
         _blink = new EyeAnimationController(new DispatcherOneShotTimer(), SystemRandomSource.Instance, TimeProvider.System);
         IReadOnlyList<ResourceDictionary> palette = SystemParameters.HighContrast ? [] : IslandPalette.Load();
+        if (glass)
+            palette = [.. palette, IslandPalette.Glass()];
         var style = look.IslandStyle;
 
         var idle = Eyes(look.Eyes == EyesVisibility.Never ? EyesArt.Nothing : EyesArt.Eyes);
-        Closed = Island(palette, style, IslandLayout.IdleWidthFor(IslandActivity.Eyes, style), IslandLayout.IdleHeightFor(style), IslandActivity.Eyes, idle);
+        Closed = Island(palette, style, IslandLayout.IdleWidthFor(IslandActivity.Eyes, style), IslandLayout.IdleHeightFor(style), IslandActivity.Eyes, idle, glass);
 
-        _glow = new IslandGlow { Visibility = SystemParameters.HighContrast ? Visibility.Collapsed : Visibility.Visible, Grown = 1 };
+        _glow = new IslandGlow { Visibility = SystemParameters.HighContrast ? Visibility.Collapsed : Visibility.Visible, Grown = 1, IsGlass = glass };
         var open = new Grid();
         var line = IslandOutline.Border(style);
         open.RowDefinitions.Add(new RowDefinition { Height = new GridLength(IslandLayout.IdleHeightFor(style) - line.Top - line.Bottom) });
@@ -120,12 +128,12 @@ public sealed class IslandPreview : Grid
         var page = Page();
         SetRow(page, 1);
         open.Children.Add(page);
-        Open = Island(palette, style, IslandLayout.CardWidth, IslandLayout.IdleHeightFor(style) + PageHeight, IslandActivity.MediaPlaying, open);
+        Open = Island(palette, style, IslandLayout.CardWidth, IslandLayout.IdleHeightFor(style) + PageHeight, IslandActivity.MediaPlaying, open, glass);
 
         Colour(look.MusicColors, animate: false);
 
-        Show(Closed, 0, style, pop);
-        Show(Open, 2, style, pop);
+        Show(Closed, 0, style, glass, pop);
+        Show(Open, 2, style, glass, pop);
         _blink.Start();
     }
 
@@ -137,7 +145,7 @@ public sealed class IslandPreview : Grid
         _glow.SetTint(on ? ArtworkTint.Deepen(SampleColor) : null, animate);
         if (_surfaces is not null)
             Open.Resources.MergedDictionaries.Remove(_surfaces);
-        _surfaces = on ? IslandWindow.SurfacesFor(Open, SampleColor) : null;
+        _surfaces = on && !_glow.IsGlass ? IslandWindow.SurfacesFor(Open, SampleColor) : null;
         if (_surfaces is not null)
             Open.Resources.MergedDictionaries.Add(_surfaces);
     }
@@ -152,7 +160,7 @@ public sealed class IslandPreview : Grid
     }
 
     // The island at rest as IslandWindow draws it: black, its thin line, its outline.
-    private static Border Island(IReadOnlyList<ResourceDictionary> palette, IslandStyle style, double width, double height, IslandActivity activity, FrameworkElement content)
+    private Border Island(IReadOnlyList<ResourceDictionary> palette, IslandStyle style, double width, double height, IslandActivity activity, FrameworkElement content, bool glass)
     {
         var line = IslandOutline.Border(style);
         var island = new Border { Width = width, Height = height, BorderThickness = line, Child = content, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
@@ -162,7 +170,7 @@ public sealed class IslandPreview : Grid
         island.SetResourceReference(Border.BorderBrushProperty, "Lunar.Brush.Border");
         if (palette.Count > 0)
         {
-            var brush = new SolidColorBrush(IslandLine.For(activity, null, null, SampleColor));
+            var brush = new SolidColorBrush(glass ? IslandLine.OnGlass(activity, null, null, SampleColor) : IslandLine.For(activity, null, null, SampleColor));
             brush.Freeze();
             island.BorderBrush = brush;
         }
@@ -172,8 +180,8 @@ public sealed class IslandPreview : Grid
         {
             var bottom = IslandOutline.NotchBottomRadius(height);
             island.CornerRadius = new CornerRadius(0, 0, bottom, bottom);
-            island.Clip = IslandOutline.Notch(width, height, shoulders: !SystemParameters.HighContrast);
-            content.Clip = IslandOutline.Notch(inner.Width, inner.Height, shoulders: !SystemParameters.HighContrast);
+            island.Clip = IslandOutline.Notch(width, height, shoulders: !SystemParameters.HighContrast && !glass);
+            content.Clip = IslandOutline.Notch(inner.Width, inner.Height, shoulders: !SystemParameters.HighContrast && !glass);
         }
         else
         {
@@ -182,11 +190,23 @@ public sealed class IslandPreview : Grid
             content.Clip = new RectangleGeometry(new Rect(inner), radius.TopLeft - line.Left, radius.TopLeft - line.Left);
         }
 
+        if (glass)
+        {
+            // The glass is as large as the island with its line; what is behind it is the same wallpaper as around it.
+            var pane = new IslandGlass { Width = width, Height = height, Visibility = Visibility.Visible, Margin = new Thickness(-line.Left, -line.Top, -line.Right, -line.Bottom), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+            pane.Take(WallpaperPicture, new Rect(-width * 0.15, 0, width * 1.3, height * 1.2));
+            pane.Place(new Rect(0, 0, width, height), style == IslandStyle.Notch ? IslandOutline.NotchBottomRadius(height) : island.CornerRadius.TopLeft, style == IslandStyle.Notch);
+            _panes.Add(pane);
+            island.Background = null;
+            island.Child = null;
+            island.Child = new Grid { Children = { pane, content } };
+        }
+
         return island;
     }
 
     // A piece of wallpaper whose top is the top of the screen, with the island at its middle. An island that is too wide for it is drawn smaller.
-    private void Show(Border island, int column, IslandStyle style, bool pop)
+    private void Show(Border island, int column, IslandStyle style, bool glass, bool pop)
     {
         var fit = new Viewbox
         {
@@ -198,7 +218,10 @@ public sealed class IslandPreview : Grid
             Margin = style == IslandStyle.Notch ? new Thickness(8, 0, 8, 0) : new Thickness(8, 10, 8, 0)
         };
         var stage = new Border { CornerRadius = new CornerRadius(12), Child = fit };
-        stage.SetResourceReference(Border.BackgroundProperty, "Lunar.Brush.Stage");
+        if (glass)
+            stage.Background = Wallpaper;
+        else
+            stage.SetResourceReference(Border.BackgroundProperty, "Lunar.Brush.Stage");
         SetColumn(stage, column);
         Children.Add(stage);
         if (!pop)
@@ -209,6 +232,18 @@ public sealed class IslandPreview : Grid
         var grow = new DoubleAnimation(0.9, 1, PopTime) { EasingFunction = PopEase, FillBehavior = FillBehavior.Stop };
         scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
         scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+    }
+
+    private static readonly System.Windows.Media.Imaging.BitmapSource WallpaperPicture = Draw();
+
+    private static System.Windows.Media.Imaging.BitmapSource Draw()
+    {
+        var drawing = new DrawingVisual();
+        using (var context = drawing.RenderOpen())
+            context.DrawRectangle(Wallpaper, null, new Rect(0, 0, 128, 64));
+        var picture = new System.Windows.Media.Imaging.RenderTargetBitmap(128, 64, 96, 96, PixelFormats.Pbgra32);
+        picture.Render(drawing);
+        return Frozen(picture);
     }
 
     // A page with a picture, two lines, a time line and three buttons, and not one word.

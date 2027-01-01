@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Media3D;
 using System.Windows.Shapes;
 
 namespace Lunar.Desktop.Glass;
@@ -32,7 +31,6 @@ internal sealed class GlassPane : Grid
     public static readonly DependencyProperty PlateBrushProperty = DependencyProperty.Register(nameof(PlateBrush), typeof(Brush), typeof(GlassPane),
         new FrameworkPropertyMetadata(Brushes.Transparent));
 
-    private const double Bezel = 16;
     private const double PlateInset = 6;
 
     private readonly GlassEffect _effect = new();
@@ -41,6 +39,7 @@ internal sealed class GlassPane : Grid
     private readonly Border _solid = new() { IsHitTestVisible = false, BorderThickness = new Thickness(1) };
     private GlassBackdrop? _behind;
     private ImageBrush? _brush;
+    private bool _dimmed;
 
     public GlassPane()
     {
@@ -69,6 +68,17 @@ internal sealed class GlassPane : Grid
     /// <summary>There is text on the pane: a plate below it gives what the glass does not.</summary>
     public bool HasPlate { get => (bool)GetValue(HasPlateProperty); set => SetValue(HasPlateProperty, value); }
 
+    /// <summary>Dims what is bright behind the whole pane instead of a plate, as the island does. Only for the dark ground.</summary>
+    internal bool IsDimmed
+    {
+        get => _dimmed;
+        set
+        {
+            _dimmed = value;
+            Paint();
+        }
+    }
+
     public Color Ground { get => (Color)GetValue(GroundProperty); set => SetValue(GroundProperty, value); }
 
     public Brush PlateBrush { get => (Brush)GetValue(PlateBrushProperty); private set => SetValue(PlateBrushProperty, value); }
@@ -90,8 +100,6 @@ internal sealed class GlassPane : Grid
 
     /// <summary>Glass is drawn now, not the solid look.</summary>
     internal bool ShowsGlass => _glass.Visibility == Visibility.Visible;
-
-    private bool IsLight => (0.2126 * Ground.R) + (0.7152 * Ground.G) + (0.0722 * Ground.B) > 127;
 
     private void OnBehindChanged()
     {
@@ -116,9 +124,7 @@ internal sealed class GlassPane : Grid
         }
 
         var ground = Ground;
-        var pixel = 1 / VisualTreeHelper.GetDpi(this).DpiScaleX;
-        _effect.Look = new Point4D(18, IsLight ? 0.5 : 0.35, pixel, 0);
-        _effect.Tint = new Point4D(ground.R / 255d, ground.G / 255d, ground.B / 255d, GlassLook.Tint(Transparency));
+        _effect.Paint(ground, Transparency, 1 / VisualTreeHelper.GetDpi(this).DpiScaleX, _dimmed ? GlassLook.Brightest : 0);
         var plate = new SolidColorBrush(ground) { Opacity = GlassLook.Plate(Transparency) };
         plate.Freeze();
         _plate.Background = plate;
@@ -130,18 +136,16 @@ internal sealed class GlassPane : Grid
         var radius = Math.Min(Radius, Math.Min(ActualWidth, ActualHeight) / 2);
         _solid.CornerRadius = new CornerRadius(radius);
         _plate.CornerRadius = new CornerRadius(Math.Max(0, radius - PlateInset));
-        _effect.Shape = new Point4D(Math.Max(1, ActualWidth), Math.Max(1, ActualHeight), radius, Math.Min(Bezel, Math.Max(1, ActualHeight / 2)));
+        _effect.Fill(ActualWidth, ActualHeight, radius);
     }
 
     // Which part of the picture is behind this pane. Runs after every layout of the window, so it only does something when the pane moved.
-    private void Aim()
+    internal void Aim()
     {
         if (_brush is null || _behind is not { } behind || behind.Region is not { Width: > 0, Height: > 0 } region || ActualWidth <= 0 || Window.GetWindow(this) is not { } window || !window.IsAncestorOf(this))
             return;
         var place = TransformToAncestor(window).TransformBounds(new Rect(RenderSize));
-        var box = new Rect((place.X - region.X) / region.Width, (place.Y - region.Y) / region.Height, place.Width / region.Width, place.Height / region.Height);
-        if (_brush.Viewbox != box)
-            _brush.Viewbox = box;
+        _effect.Aim(place, region);
     }
 
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)

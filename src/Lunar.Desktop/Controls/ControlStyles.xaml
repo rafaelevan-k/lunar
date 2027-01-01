@@ -703,7 +703,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ToolTip">
-          <Border Background="{DynamicResource Lunar.Brush.Surface}" BorderBrush="{DynamicResource Lunar.Brush.TextDisabled}" BorderThickness="1"
+          <Border Background="{DynamicResource Lunar.Brush.Cover}" BorderBrush="{DynamicResource Lunar.Brush.TextDisabled}" BorderThickness="1"
                   CornerRadius="6" Padding="8,4" MaxWidth="280">
             <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
           </Border>

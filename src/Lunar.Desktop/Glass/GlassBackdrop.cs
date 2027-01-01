@@ -19,6 +19,7 @@ internal sealed class GlassBackdrop : IDisposable
     private BackdropPicture? _latest;
     private WriteableBitmap? _bitmap;
     private (PixelRect Area, int Blur)? _asked;
+    private Rect _region;
     private bool _disposed;
 
     public GlassBackdrop(IScreenBackdrop source, Window window)
@@ -52,7 +53,7 @@ internal sealed class GlassBackdrop : IDisposable
         var left = (int)Math.Floor(from.X);
         var top = (int)Math.Floor(from.Y);
         var area = new PixelRect(left, top, ((int)Math.Ceiling(to.X) - left + 1) & ~1, ((int)Math.Ceiling(to.Y) - top + 1) & ~1);
-        Region = region;
+        _region = region;
         if (_asked == (area, blur))
             return;
         _asked = (area, blur);
@@ -103,7 +104,9 @@ internal sealed class GlassBackdrop : IDisposable
             _bitmap = new WriteableBitmap(picture.Width, picture.Height, 96, 96, PixelFormats.Bgr32, null);
         _bitmap!.WritePixels(new Int32Rect(0, 0, picture.Width, picture.Height), picture.Pixels, picture.Width * 4, 0);
         Pictures++;
-        if (renewed)
+        var elsewhere = Region != _region;
+        Region = _region;
+        if (renewed || elsewhere)
             Changed?.Invoke();
     }
 }

@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    What changes on the island while it is glass (FE-78, ADR-0049): surfaces are a veil of white over the glass, and the quieter colours are brighter, so
+    they keep 4.5 : 1 over the brightest the glass can be where text is (GlassLook.Brightest). It lies over the island's palette; not used in High Contrast.
+  -->
+  <SolidColorBrush x:Key="Lunar.Brush.Surface" Color="#0DFFFFFF" />
+  <SolidColorBrush x:Key="Lunar.Brush.Control" Color="#14FFFFFF" />
+  <SolidColorBrush x:Key="Lunar.Brush.ControlHover" Color="#1CFFFFFF" />
+  <SolidColorBrush x:Key="Lunar.Brush.Border" Color="#3DFFFFFF" />
+  <SolidColorBrush x:Key="Lunar.Brush.TextSecondary" Color="#D2D6E2" />
+  <SolidColorBrush x:Key="Lunar.Brush.TextDisabled" Color="#A8ADBE" />
+  <SolidColorBrush x:Key="Lunar.Brush.Error" Color="#FFBFC4" />
+  <SolidColorBrush x:Key="Lunar.Brush.Success" Color="#A9E8C9" />
+  <SolidColorBrush x:Key="Lunar.Brush.Recording" Color="#FF857D" />
+</ResourceDictionary>

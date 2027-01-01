@@ -15,5 +15,14 @@ internal static class GlassLook
     /// <summary>How soft the picture behind is: the clearer the glass, the sharper.</summary>
     public static int Blur(int transparency) => (int)Math.Round(3 + (9 * (1 - Clear(transparency))), MidpointRounding.AwayFromZero);
 
+    /// <summary>
+    /// How bright the island's glass may be where text is, as a part of white: the text and every surface on it keep 4.5 : 1 then, whatever is behind and
+    /// however clear the glass is. Only bright things are dimmed this much; what is dark stays nearly as it is.
+    /// </summary>
+    public const double Brightest = 0.26;
+
+    /// <summary>What becomes of a brightness there, both 0 to 1. The shader does the same.</summary>
+    public static double Dimmed(double bright) => bright * Brightest * (2 - bright);
+
     private static double Clear(int transparency) => Math.Clamp(transparency, 0, 100) / 100d;
 }

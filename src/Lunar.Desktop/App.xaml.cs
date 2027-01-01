@@ -389,7 +389,10 @@ public partial class App : System.Windows.Application
         _transition = new IslandTransitionController(_window, viewModel, motionOff);
         // ADR-0027: the outline before the first placement, so the Notch is never seen floating; it follows the setting and High Contrast after that.
         _window.IslandPalette = IslandPalette.Load;
+        _window.Backdrop = _services.GetRequiredService<IScreenBackdrop>();
         IslandStyleApplier.Apply(settings.Appearance.IslandStyle, viewModel, _shell, _window, _position, place: false);
+        ApplyIslandSurface(settings.Appearance); // FE-78
+        _glass!.Changed += () => ApplyIslandSurface(_settingsService!.Current.Appearance);
         _shell.SetEyes(settings.Appearance.Eyes); // ADR-0043
         _activity.AttachWindow(_window); // the line around the Pill follows the activity (ADR-0033)
         _activity.SetMusicColors(settings.Appearance.MusicColors); // and the open island takes the colour of the music (ADR-0044)
@@ -398,6 +401,7 @@ public partial class App : System.Windows.Application
         _settingsService.Changed += (_, e) => toUi(() =>
         {
             ApplyIslandStyle(e.Current.Appearance.IslandStyle);
+            ApplyIslandSurface(e.Current.Appearance);
             _shell?.SetEyes(e.Current.Appearance.Eyes);
             _activity?.SetMusicColors(e.Current.Appearance.MusicColors);
             navigation.Arrange(Lunar.Application.Shell.PageLayout.Parse(e.Current.Island.Pages, e.Current.Island.HiddenPages));
@@ -732,6 +736,9 @@ public partial class App : System.Windows.Application
     /// The island style changed in Settings (ADR-0027 §6): an open island collapses first and takes the new outline once it is the pill again, so the
     /// outline never changes in the middle of the panel. A recording or a focus session keeps running. UI thread only.
     /// </summary>
+    private void ApplyIslandSurface(Lunar.Application.Settings.Models.AppearanceSettings look) =>
+        _window?.SetSurface(look.IslandSurface == Lunar.Application.Settings.Models.IslandSurface.Glass && _glass?.IsSolid == false, look.IslandTransparency);
+
     private void ApplyIslandStyle(Lunar.Application.Settings.Models.IslandStyle style)
     {
         if (_window is null || _position is null || _islandViewModel is null)

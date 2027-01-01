@@ -144,17 +144,18 @@ public sealed class GlassOnScreenTests
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetWindowDisplayAffinity(nint window, uint affinity);
+    internal static extern bool SetWindowDisplayAffinity(nint window, uint affinity);
 
     /// <summary>A bright made-up picture with text, edges and dark parts, in units of the window.</summary>
     internal sealed class Stage : IDisposable
     {
         private readonly Window _window;
 
-        public Stage(double left, double top, double width, double height)
+        /// <param name="plain">One colour instead of the picture.</param>
+        public Stage(double left, double top, double width, double height, Brush? plain = null)
         {
-            var canvas = new Canvas { Background = new LinearGradientBrush(Color.FromRgb(20, 60, 160), Color.FromRgb(250, 180, 90), 0) };
-            for (var i = 0; i < 12; i++)
+            var canvas = new Canvas { Background = plain ?? new LinearGradientBrush(Color.FromRgb(20, 60, 160), Color.FromRgb(250, 180, 90), 0) };
+            for (var i = 0; plain is null && i < 12; i++)
             {
                 var circle = new Ellipse { Width = 90, Height = 90, Fill = new SolidColorBrush(i % 3 == 0 ? Colors.White : i % 3 == 1 ? Color.FromRgb(230, 40, 90) : Color.FromRgb(10, 20, 30)) };
                 Canvas.SetLeft(circle, i * width / 12);
@@ -162,7 +163,7 @@ public sealed class GlassOnScreenTests
                 canvas.Children.Add(circle);
             }
 
-            for (var i = 0; i < 9; i++)
+            for (var i = 0; plain is null && i < 9; i++)
             {
                 var text = new TextBlock { Text = "The quick brown fox jumps over the lazy dog. 0123456789  The quick brown fox jumps over the lazy dog.", FontSize = 15, Foreground = i % 2 == 0 ? Brushes.White : Brushes.Black };
                 Canvas.SetTop(text, i * 22);

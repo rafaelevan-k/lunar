@@ -43,10 +43,12 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private readonly CancellationTokenSource _lifetime = new();
     private readonly SettingLevel _dockTransparency;
     private readonly SettingLevel _trayTransparency;
+    private readonly SettingLevel _islandTransparency;
     private IReadOnlyList<SettingsChoice> _trayCorners = [];
 
     private IReadOnlyList<SettingsChoice> _themes = [];
     private IReadOnlyList<IslandStyleChoice> _islandStyles = [];
+    private IReadOnlyList<SettingsChoice> _islandSurfaces = [];
     private IReadOnlyList<SettingsChoice> _languages = [];
     private IReadOnlyList<SettingsChoice> _eyes = [];
     private IReadOnlyList<PageChoice> _pages = [];
@@ -112,6 +114,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         ToggleTrayUsageCommand = Save(s => s with { Tray = s.Tray with { Usage = !s.Tray.Usage } }, lifetime);
         ToggleTrayBrowsersCommand = Save(s => s with { Tray = s.Tray with { BrowserDownloads = !s.Tray.BrowserDownloads } }, lifetime);
         ToggleTraySteamCommand = Save(s => s with { Tray = s.Tray with { SteamDownloads = !s.Tray.SteamDownloads } }, lifetime);
+        _islandTransparency = Level(s => s.Appearance.IslandTransparency, (s, value) => s with { Appearance = s.Appearance with { IslandTransparency = value } });
         _trayTransparency = Level(s => s.Tray.Transparency, (s, value) => s with { Tray = s.Tray with { Transparency = value } });
         _dockTransparency = Level(s => s.Dock.Transparency, (s, value) => s with { Dock = s.Dock with { Transparency = value } });
         OffsetUpCommand = Save(
@@ -325,6 +328,26 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>Pill or Notch (ADR-0027).</summary>
     public IReadOnlyList<IslandStyleChoice> IslandStyles => _islandStyles;
+
+    /// <summary>Black or glass (FE-78, ADR-0049).</summary>
+    public IReadOnlyList<SettingsChoice> IslandSurfaces => _islandSurfaces;
+
+    public bool IslandIsGlass => _settings.Current.Appearance.IslandSurface == IslandSurface.Glass;
+
+    /// <summary>The island's slider has an effect: it is glass and the settings can be saved.</summary>
+    public bool CanSetIslandTransparency => IslandIsGlass && IsEditable;
+
+    /// <summary>Glass is chosen for the island but Windows does not let Lunar draw it now.</summary>
+    public bool IslandGlassIsSolid => IslandIsGlass && GlassIsSolid;
+
+    /// <summary>How clear the glass of the island is, in percent. Saved while the slider moves.</summary>
+    public double IslandTransparency
+    {
+        get => _islandTransparency.Value;
+        set => _islandTransparency.Ask(value);
+    }
+
+    public string IslandTransparencyText => SettingsText.Percent(_islandTransparency.Value);
 
     /// <summary>The island's pages in the user's order (ADR-0041).</summary>
     public IReadOnlyList<PageChoice> Pages => _pages;
@@ -576,6 +599,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         new(label, current.Appearance.IslandStyle == style,
             Save(s => s with { Appearance = s.Appearance with { IslandStyle = style } }, _lifetime.Token), style == IslandStyle.Notch);
 
+    private SettingsChoice Surface(string label, IslandSurface surface, LunarSettings current) =>
+        new(label, current.Appearance.IslandSurface == surface, Save(s => s with { Appearance = s.Appearance with { IslandSurface = surface } }, _lifetime.Token));
+
     private void Rebuild()
     {
         var current = _settings.Current;
@@ -589,6 +615,11 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         [
             Style(Strings.Get("Settings.StylePill"), IslandStyle.Pill, current),
             Style(Strings.Get("Settings.StyleNotch"), IslandStyle.Notch, current)
+        ];
+        _islandSurfaces =
+        [
+            Surface(Strings.Get("Settings.SurfaceBlack"), IslandSurface.Black, current),
+            Surface(Strings.Get("Settings.SurfaceGlass"), IslandSurface.Glass, current)
         ];
         _trayCorners =
         [

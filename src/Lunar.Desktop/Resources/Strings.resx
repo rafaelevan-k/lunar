@@ -768,4 +768,9 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Settings.TrayBrowsersHint" xml:space="preserve"><value>A bar with size and speed for Chrome, Edge and other Chromium browsers. Lunar reads the browser's own list of running downloads on this PC, uses only the sizes and keeps nothing.</value></data>
   <data name="Settings.TraySteam" xml:space="preserve"><value>Download in Steam</value></data>
   <data name="Settings.TraySteamHint" xml:space="preserve"><value>A bar of its own. Steam notes its speed once a minute, so the amount in between is worked out.</value></data>
+  <data name="Settings.IslandSurface" xml:space="preserve"><value>Island material</value></data>
+  <data name="Settings.IslandSurfaceHint" xml:space="preserve"><value>Glass shows what is behind the island.</value></data>
+  <data name="Settings.SurfaceBlack" xml:space="preserve"><value>Black</value></data>
+  <data name="Settings.SurfaceGlass" xml:space="preserve"><value>Glass</value></data>
+  <data name="Settings.IslandTransparency" xml:space="preserve"><value>Transparency of the island</value></data>
 </root>

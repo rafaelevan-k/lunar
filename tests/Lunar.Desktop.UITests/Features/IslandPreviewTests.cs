@@ -101,6 +101,35 @@ public sealed class IslandPreviewTests
         Assert.NotEqual(((SolidColorBrush)rig.Window.FindResource("Lunar.Brush.Control")).Color, ((SolidColorBrush)preview.Open!.FindResource("Lunar.Brush.Control")).Color);
     });
 
+    [Theory]
+    [InlineData(IslandStyle.Pill)]
+    [InlineData(IslandStyle.Notch)]
+    public void GlassIsShownAsGlassAndFollowsTheSlider(IslandStyle style) => With(new AppearanceSettings { ReduceMotion = true, IslandStyle = style }, (preview, service, window) =>
+    {
+        Assert.Empty(Descendants<IslandGlass>(preview));
+        Save(service, a => a with { IslandSurface = IslandSurface.Glass, IslandTransparency = 90 });
+        window.UpdateLayout();
+        var panes = Descendants<IslandGlass>(preview).ToList();
+        Assert.Equal(2, panes.Count);
+        Assert.All(panes, p => Assert.True(p.HasPicture && p.IsVisible));
+        Assert.True(preview.Glow!.IsGlass);
+        var clear = panes[0].Numbers.Tint.W;
+        if (System.Environment.GetEnvironmentVariable("LUNAR_RENDER_DIR") is { Length: > 0 } dir)
+        {
+            var encoder = new PngBitmapEncoder();
+            var pixels = Pixels(preview, 780, 128);
+            encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(780, 128, 96, 96, PixelFormats.Pbgra32, null, pixels, 780 * 4)));
+            using var file = System.IO.File.Create(System.IO.Path.Combine(dir, $"glass-{style}.png"));
+            encoder.Save(file);
+        }
+
+        Save(service, a => a with { IslandTransparency = 10 });
+        Assert.Same(panes[0], Descendants<IslandGlass>(preview).First()); // the same picture, only more solid
+        Assert.True(panes[0].Numbers.Tint.W > clear);
+        Save(service, a => a with { IslandSurface = IslandSurface.Black });
+        Assert.Empty(Descendants<IslandGlass>(preview));
+    });
+
     [Fact]
     public void EveryChoiceIsSeenAtOnce() => With(new AppearanceSettings { ReduceMotion = true }, (preview, service, window) =>
     {

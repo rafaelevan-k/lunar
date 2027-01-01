@@ -8,6 +8,7 @@
   <Color x:Key="Lunar.Color.Background">#17181C</Color>
   <Color x:Key="Lunar.Color.Sidebar">#1E2025</Color>
   <Color x:Key="Lunar.Color.Surface">#24262C</Color>
+  <Color x:Key="Lunar.Color.Cover">#24262C</Color>
   <Color x:Key="Lunar.Color.Control">#343741</Color>
   <Color x:Key="Lunar.Color.ControlHover">#3E424D</Color>
   <Color x:Key="Lunar.Color.ControlPressed">#2B2E36</Color>
@@ -22,6 +23,7 @@
   <SolidColorBrush x:Key="Lunar.Brush.Background" Color="#17181C" />
   <SolidColorBrush x:Key="Lunar.Brush.Sidebar" Color="#1E2025" />
   <SolidColorBrush x:Key="Lunar.Brush.Surface" Color="#24262C" />
+  <SolidColorBrush x:Key="Lunar.Brush.Cover" Color="#24262C" />
   <SolidColorBrush x:Key="Lunar.Brush.Control" Color="#343741" />
   <SolidColorBrush x:Key="Lunar.Brush.ControlHover" Color="#3E424D" />
   <SolidColorBrush x:Key="Lunar.Brush.ControlPressed" Color="#2B2E36" />

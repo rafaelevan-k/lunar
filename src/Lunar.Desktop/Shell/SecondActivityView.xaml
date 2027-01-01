@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:Lunar.Desktop.Controls"
+        xmlns:glass="clr-namespace:Lunar.Desktop.Glass"
         Focusable="False" IsTabStop="False" Cursor="Hand" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed"
         Background="{DynamicResource Lunar.Brush.Background}" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
   <!-- FE-52, ADR-0037: the second running activity, a circle beside the closed island. One face is visible at a time. A recording always comes first,
@@ -11,9 +12,12 @@
   </Button.Resources>
   <Button.Template>
     <ControlTemplate TargetType="Button">
-      <Border CornerRadius="18" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
-        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-      </Border>
+      <Grid>
+        <glass:GlassPane x:Name="PART_Glass" Radius="18" Visibility="Collapsed" />
+        <Border x:Name="PART_Face" CornerRadius="18" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </Grid>
     </ControlTemplate>
   </Button.Template>
   <Grid>

@@ -29,6 +29,31 @@ public partial class SecondActivityView : Button
         RenderTransform = new TransformGroup { Children = { _size, _place } };
     }
 
+    private Lunar.Desktop.Glass.GlassPane? Glass
+    {
+        get
+        {
+            ApplyTemplate();
+            return Template.FindName("PART_Glass", this) as Lunar.Desktop.Glass.GlassPane;
+        }
+    }
+
+    /// <summary>The same glass as the island, or its black while <paramref name="behind"/> is null (FE-78).</summary>
+    internal void SetGlass(Lunar.Desktop.Glass.GlassBackdrop? behind, int transparency)
+    {
+        if (Glass is not { } pane)
+            return;
+        pane.IsDimmed = true;
+        pane.Transparency = transparency;
+        if (pane.Behind != behind)
+            pane.Behind = behind;
+        pane.Visibility = behind is null ? Visibility.Collapsed : Visibility.Visible;
+        if (behind is null)
+            SetResourceReference(BackgroundProperty, "Lunar.Brush.Background");
+        else
+            Background = Brushes.Transparent;
+    }
+
     /// <summary>What it shows; <see cref="IslandActivity.Eyes"/> while there is nothing to show.</summary>
     internal IslandActivity Activity { get; private set; }
 
@@ -36,7 +61,12 @@ public partial class SecondActivityView : Button
     internal double Left
     {
         get => _place.X;
-        set => _place.X = value;
+        set
+        {
+            _place.X = value;
+            if (Background == Brushes.Transparent)
+                Glass?.Aim(); // it moves without a layout
+        }
     }
 
     internal void Show(IslandActivity activity)

@@ -7,6 +7,8 @@
   -->
   <SolidColorBrush x:Key="Lunar.Brush.Background" Color="{DynamicResource Lunar.Color.Background}" />
   <SolidColorBrush x:Key="Lunar.Brush.Surface" Color="{DynamicResource Lunar.Color.Surface}" />
+  <!-- A surface that hides what is below it, also while the island is glass: the lids of the eyes, tooltips. -->
+  <SolidColorBrush x:Key="Lunar.Brush.Cover" Color="{DynamicResource Lunar.Color.Cover}" />
   <SolidColorBrush x:Key="Lunar.Brush.Control" Color="{DynamicResource Lunar.Color.Control}" />
   <SolidColorBrush x:Key="Lunar.Brush.ControlHover" Color="{DynamicResource Lunar.Color.ControlHover}" />
   <SolidColorBrush x:Key="Lunar.Brush.TextPrimary" Color="{DynamicResource Lunar.Color.TextPrimary}" />

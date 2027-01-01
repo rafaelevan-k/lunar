@@ -1219,6 +1219,27 @@ public sealed partial class SettingsWindowTests
     });
 
     [Fact]
+    public void TheIslandCanBeGlassWithItsOwnTransparency() => RunOnSta(() =>
+    {
+        using var rig = new Rig();
+        rig.Window.Categories.SelectedIndex = (int)SettingsCategory.Appearance;
+        Pump();
+        var model = (SettingsViewModel)rig.Window.DataContext;
+        Assert.Equal([true, false], model.IslandSurfaces.Select(s => s.IsSelected)); // black until the user says so
+        Assert.False(rig.Window.IslandTransparencySlider.IsEnabled);
+
+        model.IslandSurfaces[1].Command.Execute(null);
+        Pump();
+        Assert.Equal(IslandSurface.Glass, rig.Service.Current.Appearance.IslandSurface);
+        Assert.True(rig.Window.IslandTransparencySlider.IsEnabled);
+        rig.Window.IslandTransparencySlider.Value = 85;
+        Pump();
+        Assert.Equal(85, rig.Service.Current.Appearance.IslandTransparency);
+        Assert.Equal((LunarSettings.Defaults.Dock, LunarSettings.Defaults.Tray), (rig.Service.Current.Dock, rig.Service.Current.Tray)); // each has its own
+        Assert.False(model.IslandGlassIsSolid);
+    });
+
+    [Fact]
     public void TheGlassOfTheDockIsSavedWhileTheSliderMoves() => RunOnSta(() =>
     {
         using var rig = new Rig();
