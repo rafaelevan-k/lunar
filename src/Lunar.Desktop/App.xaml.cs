@@ -68,6 +68,7 @@ public partial class App : System.Windows.Application
     private LyricsLifetime? _lyricsLifetime;
     private IslandNotifications? _notifications;
     private Lunar.Application.Notifications.BannerHold? _bannerHold;
+    private Lunar.Application.Dock.TaskbarHold? _taskbarHold;
     private Lunar.Desktop.Features.Recorder.RecordsGuardLink? _recordsGuards;
     private OutsideClickController? _outsideClicks;
     private ConverterQueueViewModel? _converterQueue;
@@ -153,6 +154,11 @@ public partial class App : System.Windows.Application
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question,
                 MessageBoxResult.No) == MessageBoxResult.Yes;
+            // The taskbar first: its marker is in the data folder (ADR-0049).
+            using var taskbar = new Lunar.Windows.Shell.WindowsTaskbarControl();
+            Task.Run(() => Lunar.Application.Dock.TaskbarHold.RepairAsync(taskbar,
+                new Lunar.Infrastructure.Focus.FileFocusSessionMarker(fileName: Lunar.Infrastructure.Focus.FileFocusSessionMarker.TaskbarFileName),
+                onlyFrom: null, CancellationToken.None)).Wait(TimeSpan.FromSeconds(5));
             var result = new UninstallCleanup(new StartupRegistrationService(Environment.ProcessPath ?? string.Empty),
                 UninstallCleanup.DefaultDataFolder).Run(deleteData);
             exitCode = UninstallMode.ExitCodeFor(result);
@@ -550,6 +556,7 @@ public partial class App : System.Windows.Application
             RemoveLegacyUsageTokenAsync(),
             (_recording = _services.GetRequiredService<Lunar.Application.Recording.RecordingService>()).RecoverAsync(_lifetime.Token),
             RecoverDoNotDisturbAsync(),
+            (_taskbarHold = _services.GetRequiredService<Lunar.Application.Dock.TaskbarHold>()).RecoverAsync(),
             _services.GetRequiredService<ConversionOrchestrator>().RecoverAbandonedAsync());
 
         // ADR-0025: an installer left from an update is removed off the UI thread, then the daily check is scheduled (the first one after 30 s).
@@ -696,6 +703,9 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        // The Windows taskbar comes back before anything else, also when Windows itself is closing (ADR-0049). Nothing here comes back to this thread.
+        var taskbarBack = _taskbarHold is null ? Task.CompletedTask : Task.Run(_taskbarHold.ShutdownAsync);
+
         // The open note is saved before anything is torn down. The save never comes back to this thread (the service and repository use
         // the thread pool), so waiting here cannot deadlock; it is bounded so a stuck disk never keeps Lunar from closing.
         try
@@ -720,6 +730,8 @@ public partial class App : System.Windows.Application
             _log?.Write(new DiagnosticEvent(DiagnosticLevel.Warning, "pomodoro.exit.failed", "App", "Exit", ErrorCode.Unexpected,
                 ExceptionType: ex.InnerException?.GetType()));
         }
+
+        taskbarBack.Wait(TimeSpan.FromSeconds(8)); // never fails; what is left the guard repairs
 
         // A running recording is saved, not lost (ADR-0022). The same reasoning as the note above; the engine limits its own finish to 10 s.
         try

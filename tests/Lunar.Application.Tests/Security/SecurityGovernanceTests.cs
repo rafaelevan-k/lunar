@@ -114,7 +114,7 @@ public sealed partial class SecurityGovernanceTests
         Assert.Equal(["src/Lunar.Infrastructure/Updates/GitHubReleaseFeed.cs"], offenders);
     }
 
-    // ---- other programs are started from exactly three places --------------------------------------------------------
+    // ---- other programs are started only from these places --------------------------------------------------------
 
     [Fact]
     public void OnlyKnownCodeStartsOtherPrograms()
@@ -127,6 +127,7 @@ public sealed partial class SecurityGovernanceTests
                 "src/Lunar.Windows/Environment/WindowsOutputRevealer.cs",        // Explorer, to show a result
                 "src/Lunar.Windows/Environment/WindowsSettingsLauncher.cs",      // a fixed ms-settings address
                 "src/Lunar.Windows/Notifications/WindowsAppLauncher.cs",         // ADR-0045: an entry of the shell's Applications folder, checked id, no arguments
+                "src/Lunar.Windows/Shell/TaskbarGuardProcess.cs",                // ADR-0049: this same program, one fixed switch and a process number, no shell
                 "src/Lunar.Windows/Updates/MsiUpdateInstaller.cs"                // ADR-0025: System32 msiexec on a checked MSI, argument list, no shell
             ],
             offenders);

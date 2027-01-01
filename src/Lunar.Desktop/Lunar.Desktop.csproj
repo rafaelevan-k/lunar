@@ -5,6 +5,8 @@
     <PlatformTarget>x64</PlatformTarget>
     <!-- Production entry point (FE-02). Single-instance and lifecycle policy follow in BE-05. -->
     <OutputType>WinExe</OutputType>
+    <!-- Program.cs decides between the app and the small taskbar guard before any WPF code runs (ADR-0049). -->
+    <StartupObject>Lunar.Desktop.Program</StartupObject>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- The exe's own icon and name: the Start menu shortcut, Windows Search, the taskbar and Task Manager take them from the file. Without
          them Windows showed a blank icon and the file name "Lunar.Desktop". The file keeps its name, which the Start with Windows entry and

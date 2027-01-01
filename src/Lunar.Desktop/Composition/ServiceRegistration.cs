@@ -117,6 +117,16 @@ public static class ServiceRegistration
             sp.GetRequiredService<PomodoroService>(),
             sp.GetRequiredService<IDiagnosticLog>()));
 
+        // The Windows taskbar while the dock is on (ADR-0049). Nothing is touched before the dock is turned on, except to repair an unexpected stop.
+        services.AddSingleton<ITaskbarControl>(sp => new Lunar.Windows.Shell.WindowsTaskbarControl(sp.GetRequiredService<IDiagnosticLog>()));
+        services.AddSingleton<ITaskbarGuard>(_ => new Lunar.Windows.Shell.TaskbarGuardProcess(Environment.ProcessPath ?? string.Empty));
+        services.AddSingleton(sp => new Lunar.Application.Dock.TaskbarHold(
+            sp.GetRequiredService<ITaskbarControl>(),
+            new FileFocusSessionMarker(fileName: FileFocusSessionMarker.TaskbarFileName),
+            sp.GetRequiredService<ITaskbarGuard>(),
+            Environment.ProcessId,
+            sp.GetRequiredService<IDiagnosticLog>()));
+
         // Update check (ADR-0025, BE-44): one request to GitHub a day unless the user turned it off; nothing is downloaded or run until Install now.
         services.AddSingleton<IUpdateFeed>(sp => new GitHubReleaseFeed(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<IUpdateInstaller>(sp => new MsiUpdateInstaller(sp.GetRequiredService<IDiagnosticLog>()));
