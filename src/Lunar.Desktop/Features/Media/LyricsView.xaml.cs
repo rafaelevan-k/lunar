@@ -18,8 +18,6 @@ public partial class LyricsView : UserControl
 {
     private const long HandsOffMilliseconds = 4000;
 
-    private static readonly Duration ScrollTime = TimeSpan.FromMilliseconds(350);
-
     // ScrollViewer's own offset cannot be animated; this one can, and passes each value on.
     private static readonly DependencyProperty ScrollOffsetProperty = DependencyProperty.Register(
         "ScrollOffset", typeof(double), typeof(LyricsView), new PropertyMetadata(0.0, OnScrollOffsetChanged));
@@ -127,9 +125,9 @@ public partial class LyricsView : UserControl
 
         var from = scroller.VerticalOffset;
         SetValue(ScrollOffsetProperty, target); // where it rests when the animation is over
-        BeginAnimation(ScrollOffsetProperty, new DoubleAnimation(from, target, ScrollTime)
+        BeginAnimation(ScrollOffsetProperty, new DoubleAnimation(from, target, _model.MoveTime)
         {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
             FillBehavior = FillBehavior.Stop
         });
     }

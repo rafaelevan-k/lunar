@@ -378,6 +378,37 @@ public sealed class LyricsTests
     }
 
     [Fact]
+    public void AMoveEndsWhenTheWordsBegin_AndIsShorterForQuickLines()
+    {
+        using var rig = new Rig().Playing(S(position: 9.8));
+        rig.Local.Has(new SongLyrics([L(10), L(10.3), L(10.6), L(20)], IsTimed: true));
+        rig.Open();
+        Assert.Equal(0, rig.Model.SungIndex);
+        Assert.Equal(180, rig.Model.MoveTime.TotalMilliseconds, 3);
+        Assert.True(rig.Model.MoveTime <= LyricsViewModel.Lead);
+
+        rig.Advance(0.6);
+        rig.Timer.Fire();
+        Assert.Equal(2, rig.Model.SungIndex); // never behind
+        Assert.Equal(LyricsViewModel.Lead, rig.Model.MoveTime);
+
+        static LyricLine L(double at) => new(TimeSpan.FromSeconds(at), "la");
+    }
+
+    [Fact]
+    public void ASmallCorrectionOfThePositionDoesNotTakeALineBack_AJumpBackDoes()
+    {
+        using var rig = new Rig().Playing(S(position: 39.9));
+        rig.Local.Has(Timed());
+        rig.Open();
+        Assert.Equal(2, rig.Model.SungIndex);
+        rig.Player.Set(S(position: 39.2)); // the player says it a little differently
+        Assert.Equal(2, rig.Model.SungIndex);
+        rig.Player.Set(S(position: 35));
+        Assert.Equal(1, rig.Model.SungIndex);
+    }
+
+    [Fact]
     public void BeforeTheFirstLineNoneIsSung()
     {
         using var rig = new Rig().Playing(S(position: 2));

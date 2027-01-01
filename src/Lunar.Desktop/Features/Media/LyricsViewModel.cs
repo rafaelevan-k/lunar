@@ -42,8 +42,14 @@ public sealed class LyricsViewModel : INotifyPropertyChanged, IDisposable
 {
     private const string Component = "Lyrics";
 
-    /// <summary>A line lights up a little early: that reads better than late, and it forgives a player that lands just before the line.</summary>
-    internal static readonly TimeSpan Lead = TimeSpan.FromMilliseconds(200);
+    /// <summary>A line lights up and starts to move this much early, which is how long the move takes: it has arrived when its words begin (ADR-0047).</summary>
+    internal static readonly TimeSpan Lead = TimeSpan.FromMilliseconds(300);
+
+    /// <summary>A move takes no more than this part of the time until the next line, so quick lines never pile up.</summary>
+    private const double MoveShare = 0.6;
+
+    /// <summary>A position that is corrected by less than this does not take back a line that already lit up.</summary>
+    private static readonly TimeSpan Correction = TimeSpan.FromSeconds(1);
 
     private static readonly TimeSpan ShortestWait = TimeSpan.FromMilliseconds(20);
 
@@ -171,6 +177,18 @@ public sealed class LyricsViewModel : INotifyPropertyChanged, IDisposable
                 _lines[value].IsSung = true;
             _sungIndex = value;
             OnChanged(nameof(SungIndex));
+        }
+    }
+
+    /// <summary>How long the sung line may take to reach the middle.</summary>
+    internal TimeSpan MoveTime
+    {
+        get
+        {
+            if (_song is not { } song || _sungIndex < 0 || _sungIndex + 1 >= song.Lines.Count)
+                return Lead;
+            var room = (song.Lines[_sungIndex + 1].At - song.Lines[_sungIndex].At) * MoveShare;
+            return room < Lead ? room : Lead;
         }
     }
 
@@ -382,6 +400,9 @@ public sealed class LyricsViewModel : INotifyPropertyChanged, IDisposable
 
         var at = position + Lead;
         var index = LyricsTimeline.LineAt(_song.Lines, at);
+        if (_media.IsPlaying && !_media.IsPositionHeld && index == _sungIndex - 1 && _song.Lines[_sungIndex].At - at < Correction)
+            index = _sungIndex; // a small correction: the line stays
+
         SungIndex = index;
         if (!_media.IsPlaying || _media.IsPositionHeld || index + 1 >= _song.Lines.Count)
         {
