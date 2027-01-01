@@ -119,6 +119,10 @@ internal static class LayerRules
         if (layer == "Lunar.Application" && typeName == "System.IO.Stream")
             return true;
 
+        // The C# compiler's own mark for a read-only reference: reading one character of a ReadOnlySpan brings it in. It calls nothing.
+        if (typeName == "System.Runtime.InteropServices.InAttribute")
+            return true;
+
         string[] forbidden = layer switch
         {
             "Lunar.Domain" or "Lunar.Application" =>

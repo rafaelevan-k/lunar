@@ -32,6 +32,7 @@ public sealed class ArchitectureRuleTests
     [Theory]
     [InlineData("Lunar.Domain", "System.IO.File", false)]
     [InlineData("Lunar.Application", "System.Runtime.InteropServices.DllImportAttribute", false)]
+    [InlineData("Lunar.Application", "System.Runtime.InteropServices.InAttribute", true)]
     [InlineData("Lunar.Application", "System.Windows.Window", false)]
     [InlineData("Lunar.Application", "System.IO.File", false)]
     [InlineData("Lunar.Application", "System.IO.Stream", true)]
