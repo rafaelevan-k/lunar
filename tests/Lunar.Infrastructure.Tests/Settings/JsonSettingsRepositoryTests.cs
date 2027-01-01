@@ -749,6 +749,35 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
         Assert.False(wrong.Value.Settings.Island.IntroductionSeen);
     }
 
+    // Sprint 15 (ADR-0044, 0045, 0046).
+    [Fact]
+    public async Task TheSprint15FieldsAreAdditiveSurviveSavingAndAreRepaired()
+    {
+        WriteRaw(MainPath, """{ "schemaVersion": 1, "island": { "topOffsetDip": 12 } }""");
+        var without = await Create().LoadAsync(Token);
+        Assert.Equal(SettingsRecovery.None, without.Value.Recovery);
+        Assert.Equal(new NotificationSettings { Enabled = true, HideBanners = true, ShowContent = true, Explained = false }, without.Value.Settings.Notifications);
+        Assert.True(without.Value.Settings.Appearance.MusicColors);
+        Assert.False(without.Value.Settings.Media.LyricsAllowed); // nothing is sent before the user allows it
+
+        var chosen = Custom() with
+        {
+            Notifications = new NotificationSettings { Enabled = false, HideBanners = false, ShowContent = false, Explained = true },
+            Appearance = Custom().Appearance with { MusicColors = false },
+            Media = Custom().Media with { LyricsAllowed = true }
+        };
+        var repository = Create();
+        Assert.True((await repository.SaveAsync(chosen, Token)).IsSuccess);
+        Assert.Equal(chosen, (await repository.LoadAsync(Token)).Value.Settings);
+
+        WriteRaw(MainPath, """{ "schemaVersion": 1, "notifications": { "enabled": 1, "hideBanners": "x" }, "appearance": { "musicColors": "x" }, "media": { "lyricsAllowed": 1 } }""");
+        var wrong = await Create().LoadAsync(Token);
+        Assert.Equal(SettingsRecovery.ValuesReset, wrong.Value.Recovery);
+        Assert.Equal(LunarSettings.Defaults.Notifications, wrong.Value.Settings.Notifications);
+        Assert.True(wrong.Value.Settings.Appearance.MusicColors);
+        Assert.False(wrong.Value.Settings.Media.LyricsAllowed);
+    }
+
     // Sprint 12 (ADR-0032): the shortcut that opens the island.
     [Fact]
     public async Task TheOpenShortcutFieldsAreAdditiveAndDamagedKeysBecomeTheDefault()

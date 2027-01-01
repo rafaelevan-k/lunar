@@ -74,6 +74,9 @@ public sealed record AppearanceSettings
 
     /// <summary>When the eyes are shown (ADR-0043). Applies at once.</summary>
     public EyesVisibility Eyes { get; init; } = EyesVisibility.WhileClosed;
+
+    /// <summary>The open island takes the colour of the playing track's picture (ADR-0044). On by default.</summary>
+    public bool MusicColors { get; init; } = true;
 }
 
 public sealed record MediaSettings
@@ -83,6 +86,11 @@ public sealed record MediaSettings
 
     /// <summary>The collapsed island shows the playing track's thumbnail and sound bars instead of the eyes (ADR-0026). On by default.</summary>
     public bool ShowInPill { get; init; } = true;
+
+    /// <summary>
+    /// The user allowed looking up lyrics (ADR-0046). Off by default: until then no title, artist, album or length leaves this PC.
+    /// </summary>
+    public bool LyricsAllowed { get; init; }
 }
 
 public sealed record ConversionSettings
@@ -125,6 +133,22 @@ public sealed record FocusSettings
 {
     /// <summary>The minutes of the last focus session (ADR-0023).</summary>
     public int LastMinutes { get; init; } = FocusTimerRules.DefaultMinutes;
+}
+
+/// <summary>Windows' notifications in the island (ADR-0045).</summary>
+public sealed record NotificationSettings
+{
+    /// <summary>A new notification opens the closed island for a few seconds. On by default; off means that none is read.</summary>
+    public bool Enabled { get; init; } = true;
+
+    /// <summary>Windows' own banners are held back with Do Not Disturb while Lunar runs. Only with <see cref="Enabled"/>. On by default.</summary>
+    public bool HideBanners { get; init; } = true;
+
+    /// <summary>Show the title and the text; off shows only which app it is. On by default.</summary>
+    public bool ShowContent { get; init; } = true;
+
+    /// <summary>The user was told once that Windows' banners are paused while Lunar runs.</summary>
+    public bool Explained { get; init; }
 }
 
 /// <summary>Short notices in the closed island (ADR-0038).</summary>
@@ -200,6 +224,8 @@ public sealed record LunarSettings
     public UpdateSettings Updates { get; init; } = new();
 
     public NoticeSettings Notices { get; init; } = new();
+
+    public NotificationSettings Notifications { get; init; } = new();
 
     public TranslateSettings Translate { get; init; } = new();
 }

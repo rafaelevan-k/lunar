@@ -63,13 +63,14 @@ public sealed class SettingsSecretsTests
         // A new field is a reviewed decision: it must be added here, with a reason it is not private.
         Assert.Equal(
             [
-                "appearance", "appearance.autoCollapse", "appearance.eyeAnimationEnabled", "appearance.eyes", "appearance.islandStyle", "appearance.reduceMotion", "appearance.theme", // islandStyle: ADR-0027, a look
+                "appearance", "appearance.autoCollapse", "appearance.eyeAnimationEnabled", "appearance.eyes", "appearance.islandStyle", "appearance.musicColors", "appearance.reduceMotion", "appearance.theme", // islandStyle: ADR-0027, a look
                 "conversion", "conversion.outputDirectory",
                 "focus", "focus.lastMinutes",
                 "island", "island.activityCard", "island.hiddenPages", "island.hideInFullscreen", "island.introductionSeen", "island.openShortcut", "island.openShortcutEnabled", "island.pages", "island.preferredMonitorId", "island.topOffsetDip", // ADR-0031, ADR-0032, ADR-0036: switches and a shortcut
                 "launchAtStartup", "locale",
-                "media", "media.preferredSessionId", "media.showInPill", // ADR-0026: a yes/no switch, nothing private
+                "media", "media.lyricsAllowed", "media.preferredSessionId", "media.showInPill", // ADR-0026, ADR-0046: yes/no switches, nothing private
                 "notices", "notices.enabled", "notices.levels", // ADR-0038: two switches; no device name is ever stored
+                "notifications", "notifications.enabled", "notifications.explained", "notifications.hideBanners", "notifications.showContent", // ADR-0045: switches; nothing of a notification is ever stored
                 "privacy", "privacy.diagnosticsEnabled", "privacy.hideWhenDuplicated", // ADR-0029: a yes/no switch, nothing private
                 "recorder", "recorder.inputDeviceId", "recorder.outputDirectory",
                 "schemaVersion",

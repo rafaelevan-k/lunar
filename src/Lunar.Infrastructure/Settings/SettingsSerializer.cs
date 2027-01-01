@@ -29,6 +29,7 @@ internal static class SettingsSerializer
         var updates = Section(root, "updates", ref reset);
         var translate = Section(root, "translate", ref reset);
         var notices = Section(root, "notices", ref reset);
+        var notifications = Section(root, "notifications", ref reset);
 
         var settings = new LunarSettings
         {
@@ -53,12 +54,14 @@ internal static class SettingsSerializer
                 EyeAnimationEnabled = Bool(appearance, "eyeAnimationEnabled", defaults.Appearance.EyeAnimationEnabled, ref reset),
                 AutoCollapse = Bool(appearance, "autoCollapse", defaults.Appearance.AutoCollapse, ref reset),
                 IslandStyle = Name(appearance, "islandStyle", defaults.Appearance.IslandStyle, ref reset),
-                Eyes = Name(appearance, "eyes", defaults.Appearance.Eyes, ref reset)
+                Eyes = Name(appearance, "eyes", defaults.Appearance.Eyes, ref reset),
+                MusicColors = Bool(appearance, "musicColors", defaults.Appearance.MusicColors, ref reset)
             },
             Media = new MediaSettings
             {
                 PreferredSessionId = Text(media, "preferredSessionId", ref reset),
-                ShowInPill = Bool(media, "showInPill", defaults.Media.ShowInPill, ref reset)
+                ShowInPill = Bool(media, "showInPill", defaults.Media.ShowInPill, ref reset),
+                LyricsAllowed = Bool(media, "lyricsAllowed", defaults.Media.LyricsAllowed, ref reset)
             },
             Conversion = new ConversionSettings { OutputDirectory = Text(conversion, "outputDirectory", ref reset) },
             Privacy = new PrivacySettings
@@ -77,6 +80,13 @@ internal static class SettingsSerializer
             {
                 Enabled = Bool(notices, "enabled", defaults.Notices.Enabled, ref reset),
                 Levels = Bool(notices, "levels", defaults.Notices.Levels, ref reset)
+            },
+            Notifications = new NotificationSettings
+            {
+                Enabled = Bool(notifications, "enabled", defaults.Notifications.Enabled, ref reset),
+                HideBanners = Bool(notifications, "hideBanners", defaults.Notifications.HideBanners, ref reset),
+                ShowContent = Bool(notifications, "showContent", defaults.Notifications.ShowContent, ref reset),
+                Explained = Bool(notifications, "explained", defaults.Notifications.Explained, ref reset)
             },
             Updates = new UpdateSettings { Check = Bool(updates, "check", defaults.Updates.Check, ref reset) },
             Translate = new TranslateSettings
@@ -121,12 +131,14 @@ internal static class SettingsSerializer
                 ["eyeAnimationEnabled"] = settings.Appearance.EyeAnimationEnabled,
                 ["autoCollapse"] = settings.Appearance.AutoCollapse,
                 ["islandStyle"] = settings.Appearance.IslandStyle.ToString(),
-                ["eyes"] = settings.Appearance.Eyes.ToString()
+                ["eyes"] = settings.Appearance.Eyes.ToString(),
+                ["musicColors"] = settings.Appearance.MusicColors
             },
             ["media"] = new JsonObject
             {
                 ["preferredSessionId"] = settings.Media.PreferredSessionId,
-                ["showInPill"] = settings.Media.ShowInPill
+                ["showInPill"] = settings.Media.ShowInPill,
+                ["lyricsAllowed"] = settings.Media.LyricsAllowed
             },
             ["conversion"] = new JsonObject { ["outputDirectory"] = settings.Conversion.OutputDirectory },
             ["privacy"] = new JsonObject
@@ -145,6 +157,13 @@ internal static class SettingsSerializer
             {
                 ["enabled"] = settings.Notices.Enabled,
                 ["levels"] = settings.Notices.Levels
+            },
+            ["notifications"] = new JsonObject
+            {
+                ["enabled"] = settings.Notifications.Enabled,
+                ["hideBanners"] = settings.Notifications.HideBanners,
+                ["showContent"] = settings.Notifications.ShowContent,
+                ["explained"] = settings.Notifications.Explained
             },
             ["updates"] = new JsonObject { ["check"] = settings.Updates.Check },
             ["translate"] = new JsonObject
