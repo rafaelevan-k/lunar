@@ -71,6 +71,8 @@ public partial class App : System.Windows.Application
     private Lunar.Application.Dock.TaskbarHold? _taskbarHold;
     private Lunar.Desktop.Glass.GlassPolicy? _glass;
     private Lunar.Desktop.Features.Dock.DockPart? _dock;
+    private Lunar.Desktop.Features.Tray.TrayPart? _floatingTray;
+    private PageNavigationViewModel? _navigation;
     private Lunar.Desktop.Features.Recorder.RecordsGuardLink? _recordsGuards;
     private OutsideClickController? _outsideClicks;
     private ConverterQueueViewModel? _converterQueue;
@@ -238,7 +240,7 @@ public partial class App : System.Windows.Application
         _eyes.Start();
         // Clicking the eyes toggles the island; the state machine decides and IslandTransitionController animates it.
         eyesView.ClickCommand = viewModel.ToggleCommand;
-        var navigation = new PageNavigationViewModel([Strings.Get("Nav.System"), Strings.Get("Nav.Media"), Strings.Get("Nav.Pomodoro"), Strings.Get("Nav.Converter"), Strings.Get("Nav.Notes"), Strings.Get("Nav.Usage")]);
+        var navigation = _navigation = new PageNavigationViewModel([Strings.Get("Nav.System"), Strings.Get("Nav.Media"), Strings.Get("Nav.Pomodoro"), Strings.Get("Nav.Converter"), Strings.Get("Nav.Notes"), Strings.Get("Nav.Usage")]);
         // Six pages: Pomodoro sits between Media and Converter (ADR-0023), Notes between Converter and Usage (ADR-0020).
         // Brightness of the display the island is on (FE-32, ADR-0021); the display is the one the position controller placed the island on.
         var brightnessService = _services.GetRequiredService<IBrightnessService>();
@@ -591,7 +593,59 @@ public partial class App : System.Windows.Application
             _log,
             _services.GetRequiredKeyedService<IGlobalShortcut>("dock"),
             _services.GetRequiredService<IForegroundReturn>());
+        StartTray(toUi);
         _dock.Start();
+    }
+
+    // ADR-0049: the floating tray, when it is on. The dock leaves room for it and the open island goes before it.
+    private void StartTray(Action<Action> toUi)
+    {
+        var dock = _dock!;
+        var taskbar = _services!.GetRequiredService<ITaskbarControl>();
+        _floatingTray = new Lunar.Desktop.Features.Tray.TrayPart(
+            _settingsService!,
+            _services!.GetRequiredService<IWindowEnvironment>(),
+            _services!.GetRequiredService<IFullscreenMonitor>(),
+            _services!.GetRequiredService<IScreenBackdrop>(),
+            _glass!,
+            () => new Lunar.Desktop.Features.Tray.TrayViewModel(_settingsService!, _services!.GetRequiredService<ILocaleClock>(), _services!.GetRequiredService<IWifiService>(),
+                _services!.GetRequiredKeyedService<IPowerSource>("tray"), _services!.GetRequiredService<IShellPanels>(), _services!.GetRequiredService<ISystemSettingsLauncher>(),
+                OpenSystemPage, toUi, new DispatcherOneShotTimer(), new DispatcherOneShotTimer()),
+            () => (_taskbarHold?.IsHeld == true, taskbar.HidesItself() is { IsSuccess: true, Value: true }),
+            _capture,
+            toUi,
+            _log)
+        {
+            OpenIsland = OpenIslandArea
+        };
+        _floatingTray.WidthChanged += () => dock.Beside = _floatingTray?.BesideDock ?? 0;
+        dock.TaskbarMoved += () => _floatingTray?.Arrange();
+        // After the window has its new size.
+        _islandViewModel!.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(IslandViewModel.State))
+                Dispatcher.BeginInvoke(() => _floatingTray?.Arrange(), System.Windows.Threading.DispatcherPriority.Loaded);
+        };
+        _floatingTray.Start();
+    }
+
+    // False when the page is not there: the user took it out of the island, or the island must not be shown.
+    private bool OpenSystemPage()
+    {
+        if (_navigation is null || _opener is null || !_navigation.Pages.Contains(IslandPage.System) || _visibility?.Has(HideReason.Duplicated) != false)
+            return false;
+        _navigation.GoTo(IslandPage.System);
+        _opener.Open();
+        return true;
+    }
+
+    private Lunar.Application.Shell.Models.PixelRect? OpenIslandArea()
+    {
+        if (_window is not { IsVisible: true } window || _islandViewModel is null or { State: IslandVisualState.Idle })
+            return null;
+        var from = window.PointToScreen(new Point(0, 0));
+        var to = window.PointToScreen(new Point(window.ActualWidth, window.ActualHeight));
+        return new Lunar.Application.Shell.Models.PixelRect((int)from.X, (int)from.Y, (int)(to.X - from.X), (int)(to.Y - from.Y));
     }
 
     // The first dock has the apps of the Windows taskbar. They can only be read while it is there; an empty answer is asked for again next time.
@@ -786,6 +840,8 @@ public partial class App : System.Windows.Application
         }
 
         _lifetime.Cancel();
+        _floatingTray?.Dispose();
+        _floatingTray = null;
         _dock?.Dispose();
         _dock = null;
         if (_instance is not null)

@@ -251,6 +251,7 @@ public static class ServiceRegistration
         services.AddSingleton<IFullscreenMonitor>(sp => new Lunar.Windows.Display.WindowsFullscreenMonitor(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<IPointerClickWatcher>(sp => new Lunar.Windows.Shell.WindowsPointerClickWatcher(sp.GetRequiredService<IDiagnosticLog>()));
         // Short notices (ADR-0038, BE-60): the charger, the battery and Bluetooth devices. Nothing listens until notices are on.
+        services.AddKeyedTransient<IPowerSource>("tray", (sp, _) => new Lunar.Windows.Power.WindowsPowerSource(sp.GetRequiredService<IDiagnosticLog>())); // the tray starts and stops its own
         services.AddSingleton<IPowerSource>(sp => new Lunar.Windows.Power.WindowsPowerSource(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<IBluetoothConnections>(sp => new WindowsBluetoothConnections(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<Lunar.Application.Notices.NoticeMonitor>(sp => new Lunar.Application.Notices.NoticeMonitor(

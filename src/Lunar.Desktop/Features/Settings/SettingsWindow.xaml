@@ -109,6 +109,7 @@
       <ListBoxItem Tag="&#xE713;" Background="{DynamicResource Lunar.Brush.Category.General}" Content="{res:Text Settings.CategoryGeneral}" />
       <ListBoxItem Tag="&#xE7F4;" Background="{DynamicResource Lunar.Brush.Category.Island}" Content="{res:Text Settings.CategoryIsland}" />
       <ListBoxItem Tag="&#xE90E;" Background="{DynamicResource Lunar.Brush.Category.Dock}" Content="{res:Text Settings.CategoryDock}" />
+      <ListBoxItem Tag="&#xE9D9;" Background="{DynamicResource Lunar.Brush.Category.Tray}" Content="{res:Text Settings.CategoryTray}" />
       <ListBoxItem Tag="&#xE790;" Background="{DynamicResource Lunar.Brush.Category.Appearance}" Content="{res:Text X.Appearance}" />
       <ListBoxItem Tag="&#xEA8F;" Background="{DynamicResource Lunar.Brush.Category.Notices}" Content="{res:Text Settings.CategoryNotices}" />
       <ListBoxItem Tag="&#xE8AB;" Background="{DynamicResource Lunar.Brush.Category.Converter}" Content="{res:Text X.FileConverter}" />
@@ -305,6 +306,39 @@
           <Button x:Name="DockMagnifySwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding DockMagnifies}" Command="{Binding ToggleDockMagnifyCommand}"
                   automation:AutomationProperties.Name="{res:Text Settings.DockMagnify}" automation:AutomationProperties.HelpText="{res:Text Settings.DockMagnifyHint}" />
         </c:SettingRow>
+      </c:SettingGroup>
+      </Border>
+      </StackPanel>
+
+      <!-- ADR-0049: the floating tray. -->
+      <StackPanel x:Name="TrayPage" Visibility="Collapsed">
+      <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
+      <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
+        <c:SettingRow Title="{res:Text Settings.Tray}" Hint="{res:Text Settings.TrayHint}">
+          <Button x:Name="TraySwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding TrayOn}" Command="{Binding ToggleTrayCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.Tray}" automation:AutomationProperties.HelpText="{res:Text Settings.TrayHint}" />
+        </c:SettingRow>
+        <c:SettingRow Title="{res:Text Settings.TrayCorner}">
+          <ItemsControl x:Name="TrayCornerList" ItemsSource="{Binding TrayCorners}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text Settings.TrayCorner}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <c:ChoiceButton Style="{DynamicResource Lunar.Style.Segment}" GroupName="Lunar.Settings.TrayCorner" Content="{Binding Label}"
+                             IsChosen="{Binding IsSelected}" Command="{Binding Command}" automation:AutomationProperties.Name="{Binding Label}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </c:SettingRow>
+        <StackPanel>
+          <c:SettingRow Title="{res:Text Settings.Transparency}" Hint="{res:Text Settings.TransparencyHint}">
+            <StackPanel Orientation="Horizontal">
+              <Slider x:Name="TrayTransparencySlider" Style="{DynamicResource Lunar.Style.LevelSlider}" Width="180" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
+                      Value="{Binding TrayTransparency, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsEditable}"
+                      automation:AutomationProperties.Name="{res:Text Settings.TrayTransparency}" automation:AutomationProperties.HelpText="{res:Text Settings.TransparencyHint}" />
+              <TextBlock Text="{Binding TrayTransparencyText}" Style="{DynamicResource Lunar.Text.Body}" Width="48" TextAlignment="Right" VerticalAlignment="Center" />
+            </StackPanel>
+          </c:SettingRow>
+          <TextBlock Text="{res:Text Settings.GlassIsSolid}" Style="{StaticResource RowNote}" Visibility="{Binding GlassIsSolid, Converter={StaticResource BoolToVisible}}" />
+        </StackPanel>
       </c:SettingGroup>
       </Border>
       </StackPanel>

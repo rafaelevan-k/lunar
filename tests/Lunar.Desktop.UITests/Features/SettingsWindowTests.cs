@@ -1195,6 +1195,26 @@ public sealed partial class SettingsWindowTests
 
     // FE-71: the slider saves while it moves, one save at a time, and ends at the newest value.
     [Fact]
+    public void TheTrayHasASwitchACornerAndItsOwnGlass() => RunOnSta(() =>
+    {
+        using var rig = new Rig();
+        rig.Window.Categories.SelectedIndex = (int)SettingsCategory.Tray;
+        Pump();
+        Assert.False(rig.Service.Current.Tray.Enabled);
+        rig.Window.TraySwitch.Command.Execute(null);
+        Pump();
+        rig.Window.TrayTransparencySlider.Value = 25;
+        Pump();
+        var corners = ((SettingsViewModel)rig.Window.DataContext).TrayCorners;
+        Assert.Equal([true, false], corners.Select(c => c.IsSelected));
+        corners[1].Command.Execute(null);
+        Pump();
+        Assert.Equal(new TraySettings { Enabled = true, Corner = TrayCorner.UpperRight, Transparency = 25 }, rig.Service.Current.Tray);
+        Assert.Equal(LunarSettings.Defaults.Dock, rig.Service.Current.Dock); // each has its own
+        Assert.Equal([false, true], ((SettingsViewModel)rig.Window.DataContext).TrayCorners.Select(c => c.IsSelected));
+    });
+
+    [Fact]
     public void TheGlassOfTheDockIsSavedWhileTheSliderMoves() => RunOnSta(() =>
     {
         using var rig = new Rig();
@@ -1487,14 +1507,14 @@ public sealed partial class SettingsWindowTests
         Assert.Equal("General", rig.Window.CategoryTitle.Text);
         Assert.Equal("Settings", AutomationProperties.GetName(rig.Window.Categories));
         var seen = new List<string>();
-        var pages = new FrameworkElement[] { rig.Window.GeneralPage, rig.Window.IslandPage, rig.Window.DockPage, rig.Window.AppearancePage, rig.Window.NoticesPage, rig.Window.ConverterPage, rig.Window.TranslationPage, rig.Window.PrivacyPage, rig.Window.UpdatesPage };
+        var pages = new FrameworkElement[] { rig.Window.GeneralPage, rig.Window.IslandPage, rig.Window.DockPage, rig.Window.TrayPage, rig.Window.AppearancePage, rig.Window.NoticesPage, rig.Window.ConverterPage, rig.Window.TranslationPage, rig.Window.PrivacyPage, rig.Window.UpdatesPage };
         rig.InEachCategory(category =>
         {
             seen.Add(rig.Window.CategoryTitle.Text);
             Assert.Equal(pages[(int)category], Assert.Single(pages, p => p.IsVisible));
             Assert.Equal(rig.Window.CategoryTitle.Text, AutomationProperties.GetName((ListBoxItem)rig.Window.Categories.SelectedItem));
         });
-        Assert.Equal(["General", "Island", "Dock", "Appearance", "Notices", "File converter", "Privacy", "Updates"], seen); // this rig has no translation
+        Assert.Equal(["General", "Island", "Dock", "Tray", "Appearance", "Notices", "File converter", "Privacy", "Updates"], seen); // this rig has no translation
     });
 
     [Fact]

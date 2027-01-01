@@ -68,4 +68,11 @@ public static class ClockFormat
         ArgumentNullException.ThrowIfNull(culture);
         return local.ToString(culture.DateTimeFormat.LongDatePattern, culture);
     }
+
+    /// <summary>The day in short, with day and month in the order of the regional format (for example "Wed, Nov 4" or "Rab, 4 Nov").</summary>
+    public static string FormatShortDate(DateTimeOffset local, CultureInfo culture)
+    {
+        ArgumentNullException.ThrowIfNull(culture);
+        return local.ToString("ddd, " + culture.DateTimeFormat.MonthDayPattern.Replace("MMMM", "MMM", StringComparison.Ordinal), culture);
+    }
 }

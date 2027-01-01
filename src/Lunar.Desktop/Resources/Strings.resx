@@ -726,4 +726,20 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Dock.MoveRight" xml:space="preserve"><value>Move to the right</value></data>
   <data name="Settings.DockMagnify" xml:space="preserve"><value>Icons grow under the pointer</value></data>
   <data name="Settings.DockMagnifyHint" xml:space="preserve"><value>Drag an icon to change the order.</value></data>
+  <data name="Tray.Title" xml:space="preserve"><value>Tray</value></data>
+  <data name="Tray.Icons" xml:space="preserve"><value>Icons of other apps</value></data>
+  <data name="Tray.WifiOff" xml:space="preserve"><value>Wi-Fi is off</value></data>
+  <data name="Tray.WifiConnected" xml:space="preserve"><value>Wi-Fi is connected</value></data>
+  <data name="Tray.WifiNotConnected" xml:space="preserve"><value>Wi-Fi is on, but not connected</value></data>
+  <data name="Tray.Battery" xml:space="preserve"><value>Battery: {0}%</value></data>
+  <data name="Tray.BatteryCharging" xml:space="preserve"><value>Battery: {0}%, plugged in</value></data>
+  <data name="Tray.ProblemIcons" xml:space="preserve"><value>Windows did not open the icons. Press Win + B, then Enter.</value></data>
+  <data name="Tray.ProblemSettings" xml:space="preserve"><value>Windows Settings did not open.</value></data>
+  <data name="Settings.CategoryTray" xml:space="preserve"><value>Tray</value></data>
+  <data name="Settings.Tray" xml:space="preserve"><value>Show the tray</value></data>
+  <data name="Settings.TrayHint" xml:space="preserve"><value>The clock, Wi-Fi and battery in a corner of the screen, with or without the dock.</value></data>
+  <data name="Settings.TrayCorner" xml:space="preserve"><value>Corner</value></data>
+  <data name="Settings.TrayLowerRight" xml:space="preserve"><value>Lower right</value></data>
+  <data name="Settings.TrayUpperRight" xml:space="preserve"><value>Upper right</value></data>
+  <data name="Settings.TrayTransparency" xml:space="preserve"><value>Transparency of the tray</value></data>
 </root>

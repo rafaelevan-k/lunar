@@ -64,6 +64,7 @@ internal sealed class DockPart : IDisposable
     private DockViewModel? _viewModel;
     private (DisplayInfo Display, int Height)? _reserved;
     private bool _covered;
+    private double _beside;
     private bool _started;
     private bool _disposed;
 
@@ -103,6 +104,22 @@ internal sealed class DockPart : IDisposable
 
     /// <summary>The dock's window, or null while it is off.</summary>
     internal DockWindow? Window => _window;
+
+    /// <summary>The Windows taskbar went away or came back. UI thread.</summary>
+    internal event Action? TaskbarMoved;
+
+    /// <summary>The width that the tray takes at the right of the strip of the dock, in units of the window; 0 for none.</summary>
+    internal double Beside
+    {
+        get => _beside;
+        set
+        {
+            if (_beside == value)
+                return;
+            _beside = value;
+            Place();
+        }
+    }
 
     /// <summary>The last change of the switch has been carried out; for tests.</summary>
     internal Task Settled { get; private set; } = Task.CompletedTask;
@@ -185,6 +202,7 @@ internal sealed class DockPart : IDisposable
         await Task.Run(() => _taskbar.SetAwayAsync(true));
         if (_disposed || _window is null)
             return;
+        TaskbarMoved?.Invoke();
         Place();
         await ReserveAsync();
     }
@@ -212,6 +230,8 @@ internal sealed class DockPart : IDisposable
             _strip.Release();
             await _taskbar.SetAwayAsync(false);
         });
+        if (!_disposed)
+            TaskbarMoved?.Invoke();
         Log("dock.off", "TurnOff");
     }
 
@@ -256,7 +276,7 @@ internal sealed class DockPart : IDisposable
         if (_window is null)
             return;
         var display = Display();
-        _viewModel!.Capacity = DockLayout.Capacity(display);
+        _viewModel!.Capacity = DockLayout.Capacity(display, _beside);
         var width = _window.WantedWidth();
         _window.MoveTo(DockLayout.Place(display, width, overTaskbar: !_taskbar.IsAway), width);
     }
@@ -310,6 +330,7 @@ internal sealed class DockPart : IDisposable
             return;
         _reserved = null;
         _ = Task.Run(_strip.Release);
+        TaskbarMoved?.Invoke();
         Place();
     });
 

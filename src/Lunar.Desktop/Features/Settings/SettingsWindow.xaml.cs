@@ -27,7 +27,7 @@ public partial class SettingsWindow : Window
         Height = Math.Max(MinHeight, Math.Min(Height, SystemParameters.WorkArea.Height - 24));
         _palette = new SoftPalette(this);
         _focus = new ChoiceFocus(this);
-        _pages = [GeneralPage, IslandPage, DockPage, AppearancePage, NoticesPage, ConverterPage, TranslationPage, PrivacyPage, UpdatesPage];
+        _pages = [GeneralPage, IslandPage, DockPage, TrayPage, AppearancePage, NoticesPage, ConverterPage, TranslationPage, PrivacyPage, UpdatesPage];
         Categories.SelectionChanged += OnCategoryChanged;
         Select(SettingsCategory.General);
         Activated += OnActivated;

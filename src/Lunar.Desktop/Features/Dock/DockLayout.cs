@@ -27,14 +27,15 @@ internal static class DockLayout
     public const double WindowHeight = Room + PaneHeight + Below;
 
     /// <summary>The widest the glass gets on this display.</summary>
-    public static double MaxPaneWidth(DisplayInfo display)
+    /// <param name="beside">What the tray takes at the right of the same strip. The dock stays in the middle, so it is kept free on both sides.</param>
+    public static double MaxPaneWidth(DisplayInfo display, double beside = 0)
     {
         ArgumentNullException.ThrowIfNull(display);
-        return Math.Max(IconSize + (2 * Padding), (display.Bounds.Width / display.ScaleX) - (2 * Room));
+        return Math.Max(IconSize + (2 * Padding), (display.Bounds.Width / display.ScaleX) - (2 * (Room + beside)));
     }
 
     /// <summary>How many icons fit, Start included.</summary>
-    public static int Capacity(DisplayInfo display) => Math.Max(2, (int)((MaxPaneWidth(display) - (2 * Padding) + IconGap) / (IconSize + IconGap)));
+    public static int Capacity(DisplayInfo display, double beside = 0) => Math.Max(2, (int)((MaxPaneWidth(display, beside) - (2 * Padding) + IconGap) / (IconSize + IconGap)));
 
     /// <summary>How much of the display is kept free for the dock, in pixels.</summary>
     public static int StripHeight(DisplayInfo display)

@@ -56,6 +56,35 @@ public sealed class GlassOnScreenTests
         });
     }
 
+    [Theory]
+    [InlineData("Dark", 0)]
+    [InlineData("Dark", 60)]
+    [InlineData("Dark", 100)]
+    [InlineData("Light", 0)]
+    [InlineData("Light", 60)]
+    [InlineData("Light", 100)]
+    public void Tray(string theme, int transparency)
+    {
+        if (Folder is null)
+            Assert.Skip("Draws on the real screen; set LUNAR_SHOTS.");
+        RunOnSta(() =>
+        {
+            using var stage = new Stage(200, 300, 700, 240);
+            using var rig = new TrayRig(on: false);
+            using var model = rig.NewModel();
+            model.Resume();
+            rig.Power.Tell(new(true, 62));
+            var window = new Lunar.Desktop.Features.Tray.TrayWindow { DataContext = model };
+            Shoot(stage, window, theme, () =>
+            {
+                window.Attach(new GlassBackdrop(new ScreenBackdrop(), window));
+                window.SetLook(transparency, solid: false);
+                var dpi = VisualTreeHelper.GetDpi(window);
+                window.MoveTo(new PixelRect((int)(320 * dpi.DpiScaleX), (int)(320 * dpi.DpiScaleY), 1, 1), Lunar.Desktop.Features.Tray.TrayLayout.WindowWidth);
+            }, () => window.Glass.ShowsGlass, System.IO.Path.Combine(Folder!, $"tray-{theme}-{transparency}.png"));
+        });
+    }
+
     /// <summary>Shows the window over the stage, waits for its glass and takes a picture of both.</summary>
     internal static void Shoot(Stage stage, Window window, string theme, Action place, Func<bool> ready, string file)
     {

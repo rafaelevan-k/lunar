@@ -16,6 +16,7 @@ public sealed class WindowsSettingsLauncherTests
     [InlineData(SettingsPage.Display, "ms-settings:display")]
     [InlineData(SettingsPage.Microphone, "ms-settings:privacy-microphone")]
     [InlineData(SettingsPage.Focus, "ms-settings:notifications")]
+    [InlineData(SettingsPage.Power, "ms-settings:powersleep")]
     public async Task EachWhitelistedPageOpensItsFixedUri(SettingsPage page, string expectedUri)
     {
         var started = new List<string>();

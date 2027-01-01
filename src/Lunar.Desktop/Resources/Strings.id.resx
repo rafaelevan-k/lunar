@@ -726,4 +726,20 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Dock.MoveRight" xml:space="preserve"><value>Geser ke kanan</value></data>
   <data name="Settings.DockMagnify" xml:space="preserve"><value>Ikon membesar di bawah penunjuk</value></data>
   <data name="Settings.DockMagnifyHint" xml:space="preserve"><value>Seret ikon untuk mengubah urutannya.</value></data>
+  <data name="Tray.Title" xml:space="preserve"><value>Tray</value></data>
+  <data name="Tray.Icons" xml:space="preserve"><value>Ikon aplikasi lain</value></data>
+  <data name="Tray.WifiOff" xml:space="preserve"><value>Wi-Fi mati</value></data>
+  <data name="Tray.WifiConnected" xml:space="preserve"><value>Wi-Fi tersambung</value></data>
+  <data name="Tray.WifiNotConnected" xml:space="preserve"><value>Wi-Fi menyala, tetapi belum tersambung</value></data>
+  <data name="Tray.Battery" xml:space="preserve"><value>Baterai: {0}%</value></data>
+  <data name="Tray.BatteryCharging" xml:space="preserve"><value>Baterai: {0}%, tersambung ke listrik</value></data>
+  <data name="Tray.ProblemIcons" xml:space="preserve"><value>Windows tidak membuka ikonnya. Tekan Win + B, lalu Enter.</value></data>
+  <data name="Tray.ProblemSettings" xml:space="preserve"><value>Setelan Windows tidak terbuka.</value></data>
+  <data name="Settings.CategoryTray" xml:space="preserve"><value>Tray</value></data>
+  <data name="Settings.Tray" xml:space="preserve"><value>Tampilkan tray</value></data>
+  <data name="Settings.TrayHint" xml:space="preserve"><value>Jam, Wi-Fi, dan baterai di pojok layar, dengan atau tanpa dock.</value></data>
+  <data name="Settings.TrayCorner" xml:space="preserve"><value>Pojok</value></data>
+  <data name="Settings.TrayLowerRight" xml:space="preserve"><value>Kanan bawah</value></data>
+  <data name="Settings.TrayUpperRight" xml:space="preserve"><value>Kanan atas</value></data>
+  <data name="Settings.TrayTransparency" xml:space="preserve"><value>Transparansi tray</value></data>
 </root>

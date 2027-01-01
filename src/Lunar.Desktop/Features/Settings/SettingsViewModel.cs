@@ -42,6 +42,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private readonly UpdatePromptViewModel? _updates;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly SettingLevel _dockTransparency;
+    private readonly SettingLevel _trayTransparency;
+    private IReadOnlyList<SettingsChoice> _trayCorners = [];
 
     private IReadOnlyList<SettingsChoice> _themes = [];
     private IReadOnlyList<IslandStyleChoice> _islandStyles = [];
@@ -106,6 +108,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         ToggleHideWhenDuplicatedCommand = Save(s => s with { Privacy = s.Privacy with { HideWhenDuplicated = !s.Privacy.HideWhenDuplicated } }, lifetime);
         ToggleDockCommand = Save(s => s with { Dock = s.Dock with { Enabled = !s.Dock.Enabled } }, lifetime);
         ToggleDockMagnifyCommand = Save(s => s with { Dock = s.Dock with { Magnify = !s.Dock.Magnify } }, lifetime);
+        ToggleTrayCommand = Save(s => s with { Tray = s.Tray with { Enabled = !s.Tray.Enabled } }, lifetime);
+        _trayTransparency = Level(s => s.Tray.Transparency, (s, value) => s with { Tray = s.Tray with { Transparency = value } });
         _dockTransparency = Level(s => s.Dock.Transparency, (s, value) => s with { Dock = s.Dock with { Transparency = value } });
         OffsetUpCommand = Save(
             s => s with { Island = s.Island with { TopOffsetDip = Math.Min(SettingsRules.MaxTopOffsetDip, s.Island.TopOffsetDip + OffsetStep) } },
@@ -220,6 +224,20 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     }
 
     public string DockTransparencyText => SettingsText.Percent(_dockTransparency.Value);
+
+    public bool TrayOn => _settings.Current.Tray.Enabled;
+
+    /// <summary>The corners the tray can be in (ADR-0049).</summary>
+    public IReadOnlyList<SettingsChoice> TrayCorners => _trayCorners;
+
+    /// <summary>How clear the glass of the tray is, in percent. Saved while the slider moves.</summary>
+    public double TrayTransparency
+    {
+        get => _trayTransparency.Value;
+        set => _trayTransparency.Ask(value);
+    }
+
+    public string TrayTransparencyText => SettingsText.Percent(_trayTransparency.Value);
 
     /// <summary>Why glass is solid now although a transparency is chosen; null when it is glass. Set by whoever knows the state of Windows.</summary>
     internal Lunar.Desktop.Glass.GlassPolicy? Glass
@@ -339,6 +357,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ToggleDockCommand { get; }
 
     public ICommand ToggleDockMagnifyCommand { get; }
+
+    public ICommand ToggleTrayCommand { get; }
 
     public ICommand ToggleHideInFullscreenCommand { get; }
 
@@ -555,6 +575,11 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
             Style(Strings.Get("Settings.StylePill"), IslandStyle.Pill, current),
             Style(Strings.Get("Settings.StyleNotch"), IslandStyle.Notch, current)
         ];
+        _trayCorners =
+        [
+            TrayCornerChoice(Strings.Get("Settings.TrayLowerRight"), TrayCorner.LowerRight, current),
+            TrayCornerChoice(Strings.Get("Settings.TrayUpperRight"), TrayCorner.UpperRight, current)
+        ];
         _eyes =
         [
             EyesChoice(Strings.Get("Settings.EyesWhileClosed"), EyesVisibility.WhileClosed, current),
@@ -594,6 +619,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     private static IslandSettings With(IslandSettings island, PageLayout layout) => island with { Pages = layout.Order, HiddenPages = layout.Hidden };
 
+    private SettingsChoice TrayCornerChoice(string label, TrayCorner value, LunarSettings current) =>
+        new(label, current.Tray.Corner == value, Save(s => s with { Tray = s.Tray with { Corner = value } }, _lifetime.Token));
+
     private SettingsChoice EyesChoice(string label, EyesVisibility value, LunarSettings current) =>
         new(label, current.Appearance.Eyes == value, Save(s => s with { Appearance = s.Appearance with { Eyes = value } }, _lifetime.Token));
 
@@ -630,7 +658,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private void Changed()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty)); // every property: the window is small
-        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleDockCommand, ToggleDockMagnifyCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleNoticesCommand, ToggleLevelNoticesCommand, ToggleNotificationsCommand, ToggleHideBannersCommand, ToggleNotificationContentCommand, ToggleMusicColorsCommand, ToggleLyricsCommand, ForgetLyricsCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
+        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleDockCommand, ToggleDockMagnifyCommand, ToggleTrayCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleNoticesCommand, ToggleLevelNoticesCommand, ToggleNotificationsCommand, ToggleHideBannersCommand, ToggleNotificationContentCommand, ToggleMusicColorsCommand, ToggleLyricsCommand, ForgetLyricsCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
             ((AsyncRelayCommand)command).NotifyCanExecuteChanged();
 
         ((RelayCommand)AskResetCommand).NotifyCanExecuteChanged();

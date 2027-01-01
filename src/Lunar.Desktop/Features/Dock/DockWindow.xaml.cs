@@ -5,7 +5,6 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Interop;
 using System.Windows.Media;
 using Lunar.Application.Abstractions.Shell;
 using Lunar.Application.Dock;
@@ -20,14 +19,8 @@ namespace Lunar.Desktop.Features.Dock;
 /// The dock's window (ADR-0049, FE-71). Window mechanics only: it is placed where <see cref="DockPart"/> says, draws the glass and never takes the
 /// keyboard by itself: only when the user calls it, or opens a menu of it. Then the app the user came from gets the keyboard back.
 /// </summary>
-public partial class DockWindow : Window
+public partial class DockWindow : GlassWindow
 {
-    private const int WmMouseActivate = 0x0021;
-    private const int NoActivate = 3;
-
-    private GlassBackdrop? _behind;
-    private HwndSource? _source;
-    private bool _solid;
     private DockViewModel? _model;
     private ContextMenu? _menu;
     private bool _leaves;
@@ -39,11 +32,6 @@ public partial class DockWindow : Window
     {
         InitializeComponent();
         Height = DockLayout.WindowHeight;
-        SourceInitialized += OnSourceInitialized;
-        LocationChanged += (_, _) => FollowBehind();
-        SizeChanged += (_, _) => FollowBehind();
-        IsVisibleChanged += (_, _) => FollowBehind();
-        DpiChanged += (_, _) => FollowBehind();
         Closed += OnClosed;
         DataContextChanged += OnModelChanged;
         PreviewKeyDown += OnKey;
@@ -102,7 +90,10 @@ public partial class DockWindow : Window
         Previous?.Return();
     }
 
-    internal GlassPane Glass => Pane;
+    internal override GlassPane Glass => Pane;
+
+    // All of the strip the glass can be in, so the picture stays the same one while the glass gets wider or narrower.
+    private protected override Rect GlassArea => new(0, ActualHeight - DockLayout.Below - DockLayout.PaneHeight, ActualWidth, DockLayout.PaneHeight);
 
     /// <summary>The width the window needs for the glass as it is now and the room around it.</summary>
     internal double WantedWidth() => ((_model?.Places.Count ?? 1) * DockRowPanel.Slot) - DockLayout.IconGap + (2 * DockLayout.Padding) + (2 * DockLayout.Room);
@@ -187,62 +178,6 @@ public partial class DockWindow : Window
         }
 
         return null;
-    }
-
-    /// <summary>Where the picture behind the glass comes from. Call once; the window disposes it.</summary>
-    internal void Attach(GlassBackdrop behind)
-    {
-        _behind = behind;
-        Pane.Behind = behind;
-        FollowBehind();
-    }
-
-    internal void SetLook(int transparency, bool solid)
-    {
-        _solid = solid;
-        Pane.IsSolid = solid;
-        Pane.Transparency = transparency;
-        FollowBehind();
-    }
-
-    internal void MoveTo(PixelRect rect, double width)
-    {
-        if (Width != width)
-            Width = width;
-        var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
-        var (left, top) = IslandPositionController.ToWindowOrigin(rect, dpi.DpiScaleX, dpi.DpiScaleY);
-        if (Left != left)
-            Left = left;
-        if (Top != top)
-            Top = top;
-        FollowBehind();
-    }
-
-    // All of the strip the glass can be in, so the picture stays the same one while the glass gets wider or narrower.
-    private void FollowBehind()
-    {
-        if (_behind is null)
-            return;
-        if (!IsVisible || _solid)
-            _behind.Pause();
-        else
-            _behind.Follow(new Rect(0, ActualHeight - DockLayout.Below - DockLayout.PaneHeight, ActualWidth, DockLayout.PaneHeight), GlassLook.Blur(Pane.Transparency));
-    }
-
-    private void OnSourceInitialized(object? sender, EventArgs e)
-    {
-        var handle = new WindowInteropHelper(this).Handle;
-        NonActivatingWindowStyle.Apply(handle);
-        _source = HwndSource.FromHwnd(handle);
-        _source?.AddHook(OnMessage);
-    }
-
-    private static IntPtr OnMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
-    {
-        if (message != WmMouseActivate)
-            return IntPtr.Zero;
-        handled = true;
-        return NoActivate;
     }
 
     private void OnModelChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -438,9 +373,5 @@ public partial class DockWindow : Window
         }
 
         _model = null;
-        _source?.RemoveHook(OnMessage);
-        Pane.Behind = null;
-        _behind?.Dispose();
-        _behind = null;
     }
 }

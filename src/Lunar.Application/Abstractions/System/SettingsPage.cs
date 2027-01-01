@@ -14,5 +14,8 @@ public enum SettingsPage
     Microphone,
 
     /// <summary>Windows Settings &gt; Notifications, the way out when Lunar cannot turn on Do Not Disturb (ADR-0023).</summary>
-    Focus
+    Focus,
+
+    /// <summary>Windows Settings &gt; System &gt; Power &amp; battery, behind the battery in the tray (ADR-0049).</summary>
+    Power
 }
