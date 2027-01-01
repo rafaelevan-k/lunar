@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Interop;
 using Lunar.Application.Abstractions.Diagnostics;
 using Lunar.Application.Abstractions.Shell;
+using Lunar.Application.Abstractions.System;
 using Lunar.Application.Dock;
 using Lunar.Application.Settings;
 using Lunar.Application.Settings.Models;
@@ -51,6 +52,8 @@ internal sealed class DockPart : IDisposable
     private readonly IScreenBackdrop _backdrop;
     private readonly GlassPolicy _glass;
     private readonly Func<DockViewModel> _model;
+    private readonly IGlobalShortcut? _shortcut;
+    private readonly IForegroundReturn? _previous;
     private readonly Func<CancellationToken, Task> _prepare;
     private readonly CaptureExclusionGuard? _capture;
     private readonly Action<Action> _post;
@@ -67,7 +70,7 @@ internal sealed class DockPart : IDisposable
     /// <param name="prepare">Done before the taskbar goes away for the first time: what is only known while it is there.</param>
     public DockPart(SettingsService settings, IWindowEnvironment environment, IFullscreenMonitor fullscreen, ITaskbarAway taskbar, IScreenStrip strip,
         IScreenBackdrop backdrop, GlassPolicy glass, Func<DockViewModel> model, Func<CancellationToken, Task> prepare, CaptureExclusionGuard? capture,
-        Action<Action> post, IDiagnosticLog? log = null)
+        Action<Action> post, IDiagnosticLog? log = null, IGlobalShortcut? shortcut = null, IForegroundReturn? previous = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(environment);
@@ -91,7 +94,12 @@ internal sealed class DockPart : IDisposable
         _capture = capture;
         _post = post;
         _log = log;
+        _shortcut = shortcut;
+        _previous = previous;
     }
+
+    /// <summary>Moves the keyboard into the dock; registered only while the dock is on. Settings names it.</summary>
+    public static readonly Shortcut Keys = ShortcutRules.Parse("Ctrl+Alt+D")!;
 
     /// <summary>The dock's window, or null while it is off.</summary>
     internal DockWindow? Window => _window;
@@ -153,7 +161,7 @@ internal sealed class DockPart : IDisposable
         if (_disposed)
             return;
         _viewModel = _model();
-        _window = new DockWindow { DataContext = _viewModel };
+        _window = new DockWindow { DataContext = _viewModel, Previous = _previous };
         _capture?.Attach(_window); // left out of screen copies before it is first shown, or the glass would show itself
         _window.Attach(new GlassBackdrop(_backdrop, _window));
         _window.Glass.SizeChanged += OnPaneSizeChanged;
@@ -164,10 +172,14 @@ internal sealed class DockPart : IDisposable
         _fullscreen.Start(); // harmless when it already runs; a failure is logged by the adapter
         ApplyLook();
         Place();
+        _viewModel.Start();
         _covered = IsCovered();
         if (!_covered)
             _window.Show();
         Log("dock.on", "TurnOn");
+        await ListenAsync();
+        if (_disposed || _window is null)
+            return;
 
         await Task.Run(() => _taskbar.SetAwayAsync(true));
         if (_disposed || _window is null)
@@ -175,6 +187,20 @@ internal sealed class DockPart : IDisposable
         Place();
         await ReserveAsync();
     }
+
+    // Keys that Lunar uses for something else, or another app holds, are left alone: the dock works without them.
+    private async Task ListenAsync()
+    {
+        var settings = _settings.Current;
+        if (_shortcut is null || Keys == ShortcutRules.Parse(settings.Translate.Shortcut) || (settings.Island.OpenShortcutEnabled && Keys == ShortcutRules.Parse(settings.Island.OpenShortcut)))
+            return;
+        _shortcut.Pressed += OnShortcut;
+        var registered = await _shortcut.RegisterAsync(Keys, _lifetime.Token);
+        if (registered.IsFailure)
+            _log?.Write(new DiagnosticEvent(DiagnosticLevel.Information, "dock.shortcut.unavailable", nameof(DockPart), "Register", registered.Error!.Code));
+    }
+
+    private void OnShortcut() => _post(() => _window?.TakeKeyboard());
 
     private async Task TurnOffAsync()
     {
@@ -193,6 +219,12 @@ internal sealed class DockPart : IDisposable
         if (_window is not { } window)
             return;
         _window = null;
+        if (_shortcut is not null)
+        {
+            _shortcut.Pressed -= OnShortcut;
+            _shortcut.Unregister();
+        }
+
         _glass.Changed -= ApplyLook;
         _environment.DisplaysChanged -= OnDisplaysChanged;
         _fullscreen.Changed -= OnFullscreenChanged;
@@ -217,6 +249,7 @@ internal sealed class DockPart : IDisposable
             return;
         var display = Display();
         _window.MaxPaneWidth = DockLayout.MaxPaneWidth(display);
+        _viewModel!.Capacity = DockLayout.Capacity(display);
         var width = _window.WantedWidth();
         _window.MoveTo(DockLayout.Place(display, width, overTaskbar: !_taskbar.IsAway), width);
     }

@@ -35,7 +35,16 @@ public sealed class GlassOnScreenTests
         RunOnSta(() =>
         {
             using var stage = new Stage(200, 300, 900, 200);
-            var window = new DockWindow { DataContext = new DockViewModel(new DockRig.FakePanels()) };
+            var settings = new Lunar.Application.Settings.SettingsService(new SettingsWindowTests.Repository { Stored = LunarSettings.Defaults with { Dock = new DockSettings { Pins = "mail|web|music|notes" } } });
+            settings.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+            SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
+            var ui = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+            var apps = new DockRig.FakeApps { Windows = [new(1, "web", "A page", false, true), new(2, "music", "A song", false, false), new(3, "plain", "No picture", false, false)] };
+            using var model = new DockViewModel(settings, apps, apps, new DockRig.FakePanels(), work => ui.BeginInvoke(work));
+            var window = new DockWindow { DataContext = model };
+            model.Start();
+            DockRig.Until(() => model.Settled.IsCompleted);
+            Rest(200);
             Shoot(stage, window, theme, () =>
             {
                 window.Attach(new GlassBackdrop(new ScreenBackdrop(), window));

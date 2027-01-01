@@ -707,4 +707,15 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Settings.TransparencyHint" xml:space="preserve"><value>0% is solid, 100% is clear.</value></data>
   <data name="Settings.DockTransparency" xml:space="preserve"><value>Transparency of the dock</value></data>
   <data name="Settings.GlassIsSolid" xml:space="preserve"><value>Windows has its transparency effects off or High Contrast on, so the glass is solid now.</value></data>
+  <data name="Dock.More" xml:space="preserve"><value>More apps</value></data>
+  <data name="Dock.AppOpen" xml:space="preserve"><value>{0}, open</value></data>
+  <data name="Dock.AppWindows" xml:space="preserve"><value>{0}, {1} windows open</value></data>
+  <data name="Dock.Missing" xml:space="preserve"><value>App not found</value></data>
+  <data name="Dock.Pin" xml:space="preserve"><value>Keep in the dock</value></data>
+  <data name="Dock.Unpin" xml:space="preserve"><value>Remove from the dock</value></data>
+  <data name="Dock.ProblemAdministrator" xml:space="preserve"><value>This app runs as administrator, so Lunar may not switch its window. Use Alt + Tab.</value></data>
+  <data name="Dock.ProblemOpen" xml:space="preserve"><value>Windows could not open this app.</value></data>
+  <data name="Dock.ProblemWindow" xml:space="preserve"><value>This window did not react.</value></data>
+  <data name="Dock.ProblemSave" xml:space="preserve"><value>The change could not be saved.</value></data>
+  <data name="Settings.DockKeyboard" xml:space="preserve"><value>Ctrl + Alt + D moves the keyboard to the dock. Choose with the arrow keys, leave with Esc.</value></data>
 </root>

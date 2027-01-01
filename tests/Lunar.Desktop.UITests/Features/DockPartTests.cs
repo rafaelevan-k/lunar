@@ -166,9 +166,10 @@ public sealed class DockPartTests
         Assert.True(NonActivatingWindowStyle.IsApplied(new WindowInteropHelper(rig.Window).Handle));
         Assert.False(rig.Window.ShowInTaskbar);
         Assert.NotEqual(string.Empty, AutomationProperties.GetName(rig.Window));
-        Assert.NotEqual(string.Empty, AutomationProperties.GetName(rig.Window.StartButton));
+        var start = rig.Window.ButtonOf(rig.Model.Places[0])!;
+        Assert.NotEqual(string.Empty, AutomationProperties.GetName(start));
 
-        rig.Window.StartButton.Command.Execute(null);
+        start.Command.Execute(null);
         DockRig.Until(() => rig.Panels.Starts == 1);
     });
 

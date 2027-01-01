@@ -283,10 +283,13 @@
       <StackPanel x:Name="DockPage" Visibility="Collapsed">
       <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
       <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
+        <StackPanel>
         <c:SettingRow Title="{res:Text Settings.Dock}" Hint="{res:Text Settings.DockHint}">
           <Button x:Name="DockSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding DockOn}" Command="{Binding ToggleDockCommand}"
                   automation:AutomationProperties.Name="{res:Text Settings.Dock}" automation:AutomationProperties.HelpText="{res:Text Settings.DockHint}" />
         </c:SettingRow>
+        <TextBlock Text="{res:Text Settings.DockKeyboard}" Style="{StaticResource RowNote}" />
+        </StackPanel>
         <StackPanel>
           <c:SettingRow Title="{res:Text Settings.Transparency}" Hint="{res:Text Settings.TransparencyHint}">
             <StackPanel Orientation="Horizontal">

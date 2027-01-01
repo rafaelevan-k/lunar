@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Threading;
 using Lunar.Application.Abstractions.Shell;
+using Lunar.Application.Dock;
 using Lunar.Application.Settings;
 using Lunar.Application.Settings.Models;
 using Lunar.Application.Shell.Models;
@@ -23,6 +24,9 @@ internal sealed class DockRig : IDisposable
     public FakeStrip Strip { get; }
     public FakeBackdrop Backdrop { get; } = new();
     public FakePanels Panels { get; } = new();
+    public FakeApps Apps { get; } = new();
+    public FakeKeys Keys { get; } = new();
+    public FakeReturn Previous { get; } = new();
     public ThemeApplierTests.FakeThemeSource Theme { get; } = new();
     public SettingsService Settings { get; }
     public GlassPolicy Glass { get; }
@@ -48,12 +52,12 @@ internal sealed class DockRig : IDisposable
         Settings = new SettingsService(new SettingsWindowTests.Repository { Stored = settings with { Dock = settings.Dock with { Enabled = on } } });
         Settings.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
         Glass = new GlassPolicy(Theme, null, Post, () => highContrast);
-        Part = new DockPart(Settings, Displays, Fullscreen, Taskbar, Strip, Backdrop, Glass, () => new DockViewModel(Panels),
+        Part = new DockPart(Settings, Displays, Fullscreen, Taskbar, Strip, Backdrop, Glass, () => new DockViewModel(Settings!, Apps, Apps, Panels, Post),
             _ =>
             {
                 Happened.Add("prepare");
                 return Task.CompletedTask;
-            }, null, Post);
+            }, null, Post, shortcut: Keys, previous: Previous);
     }
 
     public DockWindow Window => Part.Window ?? throw new InvalidOperationException("The dock is off.");
@@ -81,7 +85,23 @@ internal sealed class DockRig : IDisposable
     public void Settle()
     {
         Until(() => Part.Settled.IsCompleted);
+        if (Part.Window?.DataContext is DockViewModel model)
+            Until(() => model.Settled.IsCompleted);
         Pump();
+    }
+
+    public DockViewModel Model => (DockViewModel)Window.DataContext;
+
+    public AppPlace App(string key) => Model.Places.OfType<AppPlace>().Single(place => place.Key == key);
+
+    public string Row => string.Join(' ', Model.Places.Select(place => place is AppPlace app ? app.Key : place is StartPlace ? "<" : ">"));
+
+    public void Open(params AppWindow[] windows)
+    {
+        Apps.Windows = windows;
+        Apps.Raise();
+        Settle();
+        Settle();
     }
 
     public static void Until(Func<bool> done)
@@ -222,6 +242,113 @@ internal sealed class DockRig : IDisposable
         public void Pause() => Area = null;
 
         public void Dispose() => IsDisposed = true;
+    }
+
+    /// <summary>Windows and installed apps in one. "gone" is an app that no longer exists.</summary>
+    internal sealed class FakeApps : IAppWindows, IAppCatalog
+    {
+        public IReadOnlyList<AppWindow> Windows { get; set; } = [];
+
+        public System.Collections.Concurrent.ConcurrentQueue<string> Asked { get; } = new();
+
+        public Lunar.Domain.Shared.ErrorCode? Refuses { get; set; }
+
+        public bool Runs { get; private set; }
+
+        public event Action? Changed;
+
+        public int Listeners => Changed?.GetInvocationList().Length ?? 0;
+
+        public void Raise() => Changed?.Invoke();
+
+        public Result Start()
+        {
+            Runs = true;
+            return Result.Success();
+        }
+
+        public void Stop() => Runs = false;
+
+        public IReadOnlyList<AppWindow> Read() => Windows;
+
+        public Result BringForward(long window) => Ask("front " + window);
+
+        public Result Minimize(long window) => Ask("minimize " + window);
+
+        public Result Close(long window) => Ask("close " + window);
+
+        public Result Open(string app) => Ask("open " + app);
+
+        public Task<AppFace?> DescribeAsync(string app, CancellationToken ct) =>
+            Task.FromResult(app == "gone" ? null : new AppFace("The " + app, app == "plain" ? null : Picture(app)));
+
+        public IReadOnlyList<string> OnTaskbar() => ["mail"];
+
+        public void Dispose()
+        {
+        }
+
+        private Result Ask(string what)
+        {
+            Asked.Enqueue(what);
+            return Refuses is { } code ? Result.Failure(new OperationError(code, "no")) : Result.Success();
+        }
+
+        // A coloured square with a round hole, so pictures can be told apart.
+        private static AppIcon Picture(string app)
+        {
+            var hash = app.Aggregate(17, (sum, c) => (sum * 31) + c);
+            var pixels = new byte[48 * 48 * 4];
+            for (var i = 0; i < 48 * 48; i++)
+            {
+                var (x, y) = ((i % 48) - 24, (i / 48) - 24);
+                var hole = (x * x) + (y * y) < 110;
+                (pixels[i * 4], pixels[(i * 4) + 1], pixels[(i * 4) + 2], pixels[(i * 4) + 3]) =
+                    hole ? ((byte)255, (byte)255, (byte)255, (byte)255) : ((byte)(60 + (hash & 127)), (byte)(60 + ((hash >> 7) & 127)), (byte)(60 + ((hash >> 14) & 127)), (byte)255);
+            }
+
+            return new AppIcon(48, 48, pixels);
+        }
+    }
+
+    internal sealed class FakeKeys : Lunar.Application.Abstractions.System.IGlobalShortcut
+    {
+        public Lunar.Application.Shell.Shortcut? Current { get; private set; }
+
+        public event Action? Pressed;
+
+        public void Press() => Pressed?.Invoke();
+
+        public Task<Result> RegisterAsync(Lunar.Application.Shell.Shortcut shortcut, CancellationToken ct)
+        {
+            Current = shortcut;
+            return Task.FromResult(Result.Success());
+        }
+
+        public void Unregister() => Current = null;
+
+        public void Dispose()
+        {
+        }
+    }
+
+    internal sealed class FakeReturn : IForegroundReturn
+    {
+        public int Returned { get; private set; }
+
+        public void Remember()
+        {
+        }
+
+        public void Forget()
+        {
+        }
+
+        public bool Return()
+        {
+            Returned++;
+            return true;
+        }
     }
 
     internal sealed class FakePanels : IShellPanels

@@ -583,12 +583,26 @@ public partial class App : System.Windows.Application
             _services.GetRequiredService<IScreenStrip>(),
             _services.GetRequiredService<IScreenBackdrop>(),
             _glass!,
-            () => new Lunar.Desktop.Features.Dock.DockViewModel(_services.GetRequiredService<IShellPanels>()),
-            _ => Task.CompletedTask,
+            () => new Lunar.Desktop.Features.Dock.DockViewModel(_settingsService!, _services.GetRequiredService<IAppWindows>(), _services.GetRequiredService<IAppCatalog>(),
+                _services.GetRequiredService<IShellPanels>(), toUi, _log),
+            TakeOverPinsAsync,
             _capture,
             toUi,
-            _log);
+            _log,
+            _services.GetRequiredKeyedService<IGlobalShortcut>("dock"),
+            _services.GetRequiredService<IForegroundReturn>());
         _dock.Start();
+    }
+
+    // The first dock has the apps of the Windows taskbar. They can only be read while it is there; an empty answer is asked for again next time.
+    private async Task TakeOverPinsAsync(CancellationToken ct)
+    {
+        if (_settingsService!.Current.Dock.Pins is not null)
+            return;
+        var catalog = _services!.GetRequiredService<IAppCatalog>();
+        var pins = await Task.Run(() => Lunar.Application.Dock.DockPins.From(catalog.OnTaskbar()), ct);
+        if (pins.Keys.Count > 0)
+            await _settingsService.UpdateAsync(s => s.Dock.Pins is null ? s with { Dock = s.Dock with { Pins = pins.Text } } : s, ct);
     }
 
     // The focus timer's repair first, then the banners' own, and only then is anything held (ADR-0045).

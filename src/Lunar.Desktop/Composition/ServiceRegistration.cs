@@ -128,6 +128,7 @@ public static class ServiceRegistration
             sp.GetRequiredService<IDiagnosticLog>()));
 
         services.AddSingleton<IScreenBackdrop>(sp => new Lunar.Windows.Capture.ScreenBackdrop(sp.GetRequiredService<IDiagnosticLog>()));
+        services.AddKeyedSingleton<IGlobalShortcut>("dock", (sp, _) => new Lunar.Windows.Shell.WindowsGlobalShortcut(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<IScreenStrip>(_ => new Lunar.Windows.Shell.WindowsScreenStrip());
 
         // The apps in the dock (ADR-0049). Nothing is followed or read before the dock is turned on.
@@ -155,7 +156,7 @@ public static class ServiceRegistration
         services.AddSingleton<Lunar.Application.Abstractions.Translate.ITextTranslator>(sp => new Lunar.Infrastructure.Translate.AzureTextTranslator(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<Lunar.Application.Abstractions.Translate.ITranslationKeyStore>(sp => new Lunar.Windows.Security.DpapiTranslationKeyStore(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<IGlobalShortcut>(sp => new Lunar.Windows.Shell.WindowsGlobalShortcut(sp.GetRequiredService<IDiagnosticLog>()));
-        services.AddSingleton<IForegroundReturn, Lunar.Windows.Shell.WindowsForegroundReturn>(); // the keyboard goes back to the app the user came from
+        services.AddTransient<IForegroundReturn, Lunar.Windows.Shell.WindowsForegroundReturn>(); // the keyboard goes back to the app the user came from; each has its own
         // ADR-0032: opening the island has a shortcut of its own, so changing one never touches the other.
         services.AddSingleton(sp => new Lunar.Application.Shell.UseCases.OpenIslandShortcut(
             new Lunar.Windows.Shell.WindowsGlobalShortcut(sp.GetRequiredService<IDiagnosticLog>()), sp.GetRequiredService<SettingsService>(), log: sp.GetRequiredService<IDiagnosticLog>()));

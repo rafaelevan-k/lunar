@@ -707,4 +707,15 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Settings.TransparencyHint" xml:space="preserve"><value>0% padat, 100% bening.</value></data>
   <data name="Settings.DockTransparency" xml:space="preserve"><value>Transparansi dock</value></data>
   <data name="Settings.GlassIsSolid" xml:space="preserve"><value>Efek transparansi Windows mati atau Kontras Tinggi menyala, jadi kacanya padat sekarang.</value></data>
+  <data name="Dock.More" xml:space="preserve"><value>Aplikasi lainnya</value></data>
+  <data name="Dock.AppOpen" xml:space="preserve"><value>{0}, terbuka</value></data>
+  <data name="Dock.AppWindows" xml:space="preserve"><value>{0}, {1} jendela terbuka</value></data>
+  <data name="Dock.Missing" xml:space="preserve"><value>Aplikasi tidak ditemukan</value></data>
+  <data name="Dock.Pin" xml:space="preserve"><value>Sematkan di dock</value></data>
+  <data name="Dock.Unpin" xml:space="preserve"><value>Lepas dari dock</value></data>
+  <data name="Dock.ProblemAdministrator" xml:space="preserve"><value>Aplikasi ini berjalan sebagai administrator, jadi Lunar tidak boleh mengganti jendelanya. Pakai Alt + Tab.</value></data>
+  <data name="Dock.ProblemOpen" xml:space="preserve"><value>Windows tidak bisa membuka aplikasi ini.</value></data>
+  <data name="Dock.ProblemWindow" xml:space="preserve"><value>Jendela ini tidak merespons.</value></data>
+  <data name="Dock.ProblemSave" xml:space="preserve"><value>Perubahan tidak bisa disimpan.</value></data>
+  <data name="Settings.DockKeyboard" xml:space="preserve"><value>Ctrl + Alt + D memindahkan keyboard ke dock. Pilih dengan tombol panah, keluar dengan Esc.</value></data>
 </root>

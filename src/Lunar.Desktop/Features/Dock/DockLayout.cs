@@ -33,6 +33,9 @@ internal static class DockLayout
         return Math.Max(IconSize + (2 * Padding), (display.Bounds.Width / display.ScaleX) - (2 * Room));
     }
 
+    /// <summary>How many icons fit, Start included.</summary>
+    public static int Capacity(DisplayInfo display) => Math.Max(2, (int)((MaxPaneWidth(display) - (2 * Padding) + IconGap) / (IconSize + IconGap)));
+
     /// <summary>How much of the display is kept free for the dock, in pixels.</summary>
     public static int StripHeight(DisplayInfo display)
     {
