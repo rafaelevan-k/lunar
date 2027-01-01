@@ -21,6 +21,7 @@ internal sealed class TrayRig : IDisposable
     public DockRig.FakePanels Panels { get; } = new();
     public FakeWifiService Wifi { get; } = new();
     public FakePower Power { get; } = new();
+    public FakeLoad Load { get; } = new();
     public FakeClock Clock { get; } = new();
     public FakeWindowsSettings WindowsSettings { get; } = new();
     public ManualTimer Minute { get; } = new();
@@ -58,7 +59,7 @@ internal sealed class TrayRig : IDisposable
 
     public TrayViewModel Model => (TrayViewModel)Window.DataContext;
 
-    public TrayViewModel NewModel() => new(Settings, Clock, Wifi, Power, Panels, WindowsSettings, () =>
+    public TrayViewModel NewModel() => new(Settings, Clock, Wifi, Power, Load, Panels, WindowsSettings, () =>
     {
         if (HasSystemPage)
             PagesOpened++;
@@ -113,6 +114,25 @@ internal sealed class TrayRig : IDisposable
         public event Action<PowerReading>? Changed;
 
         public void Tell(PowerReading reading) => Changed?.Invoke(reading);
+
+        public Result Start()
+        {
+            Runs = true;
+            return Result.Success();
+        }
+
+        public void Stop() => Runs = false;
+
+        public void Dispose() => Runs = false;
+    }
+
+    internal sealed class FakeLoad : IPcLoadSource
+    {
+        public bool Runs { get; private set; }
+
+        public event Action<PcLoad>? Changed;
+
+        public void Tell(PcLoad load) => Changed?.Invoke(load);
 
         public Result Start()
         {

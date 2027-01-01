@@ -742,4 +742,14 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Settings.TrayLowerRight" xml:space="preserve"><value>Lower right</value></data>
   <data name="Settings.TrayUpperRight" xml:space="preserve"><value>Upper right</value></data>
   <data name="Settings.TrayTransparency" xml:space="preserve"><value>Transparency of the tray</value></data>
+  <data name="Tray.Ram" xml:space="preserve"><value>RAM</value></data>
+  <data name="Tray.Cpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="Tray.Gpu" xml:space="preserve"><value>GPU</value></data>
+  <data name="Tray.Memory" xml:space="preserve"><value>Memory</value></data>
+  <data name="Tray.Processor" xml:space="preserve"><value>Processor</value></data>
+  <data name="Tray.Graphics" xml:space="preserve"><value>Graphics card</value></data>
+  <data name="Tray.Load" xml:space="preserve"><value>{0}: {1}% in use</value></data>
+  <data name="Tray.LoadUnknown" xml:space="preserve"><value>{0}: not available</value></data>
+  <data name="Settings.TrayUsage" xml:space="preserve"><value>RAM, CPU and GPU</value></data>
+  <data name="Settings.TrayUsageHint" xml:space="preserve"><value>Three rings with the percentage in use, read every two seconds while the tray can be seen.</value></data>
 </root>

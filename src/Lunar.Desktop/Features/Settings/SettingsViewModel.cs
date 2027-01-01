@@ -109,6 +109,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         ToggleDockCommand = Save(s => s with { Dock = s.Dock with { Enabled = !s.Dock.Enabled } }, lifetime);
         ToggleDockMagnifyCommand = Save(s => s with { Dock = s.Dock with { Magnify = !s.Dock.Magnify } }, lifetime);
         ToggleTrayCommand = Save(s => s with { Tray = s.Tray with { Enabled = !s.Tray.Enabled } }, lifetime);
+        ToggleTrayUsageCommand = Save(s => s with { Tray = s.Tray with { Usage = !s.Tray.Usage } }, lifetime);
         _trayTransparency = Level(s => s.Tray.Transparency, (s, value) => s with { Tray = s.Tray with { Transparency = value } });
         _dockTransparency = Level(s => s.Dock.Transparency, (s, value) => s with { Dock = s.Dock with { Transparency = value } });
         OffsetUpCommand = Save(
@@ -226,6 +227,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     public string DockTransparencyText => SettingsText.Percent(_dockTransparency.Value);
 
     public bool TrayOn => _settings.Current.Tray.Enabled;
+
+    public bool TrayShowsUsage => _settings.Current.Tray.Usage;
 
     /// <summary>The corners the tray can be in (ADR-0049).</summary>
     public IReadOnlyList<SettingsChoice> TrayCorners => _trayCorners;
@@ -359,6 +362,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ToggleDockMagnifyCommand { get; }
 
     public ICommand ToggleTrayCommand { get; }
+
+    public ICommand ToggleTrayUsageCommand { get; }
 
     public ICommand ToggleHideInFullscreenCommand { get; }
 
@@ -658,7 +663,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private void Changed()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty)); // every property: the window is small
-        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleDockCommand, ToggleDockMagnifyCommand, ToggleTrayCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleNoticesCommand, ToggleLevelNoticesCommand, ToggleNotificationsCommand, ToggleHideBannersCommand, ToggleNotificationContentCommand, ToggleMusicColorsCommand, ToggleLyricsCommand, ForgetLyricsCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
+        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleDockCommand, ToggleDockMagnifyCommand, ToggleTrayCommand, ToggleTrayUsageCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleNoticesCommand, ToggleLevelNoticesCommand, ToggleNotificationsCommand, ToggleHideBannersCommand, ToggleNotificationContentCommand, ToggleMusicColorsCommand, ToggleLyricsCommand, ForgetLyricsCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
             ((AsyncRelayCommand)command).NotifyCanExecuteChanged();
 
         ((RelayCommand)AskResetCommand).NotifyCanExecuteChanged();

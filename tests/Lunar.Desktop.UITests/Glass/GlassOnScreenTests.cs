@@ -74,6 +74,7 @@ public sealed class GlassOnScreenTests
             using var model = rig.NewModel();
             model.Resume();
             rig.Power.Tell(new(true, 62));
+            rig.Load.Tell(new(79, 7, 100));
             var window = new Lunar.Desktop.Features.Tray.TrayWindow { DataContext = model };
             Shoot(stage, window, theme, () =>
             {

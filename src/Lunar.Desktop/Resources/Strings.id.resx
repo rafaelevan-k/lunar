@@ -742,4 +742,14 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Settings.TrayLowerRight" xml:space="preserve"><value>Kanan bawah</value></data>
   <data name="Settings.TrayUpperRight" xml:space="preserve"><value>Kanan atas</value></data>
   <data name="Settings.TrayTransparency" xml:space="preserve"><value>Transparansi tray</value></data>
+  <data name="Tray.Ram" xml:space="preserve"><value>RAM</value></data>
+  <data name="Tray.Cpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="Tray.Gpu" xml:space="preserve"><value>GPU</value></data>
+  <data name="Tray.Memory" xml:space="preserve"><value>Memori</value></data>
+  <data name="Tray.Processor" xml:space="preserve"><value>Prosesor</value></data>
+  <data name="Tray.Graphics" xml:space="preserve"><value>Kartu grafis</value></data>
+  <data name="Tray.Load" xml:space="preserve"><value>{0}: {1}% terpakai</value></data>
+  <data name="Tray.LoadUnknown" xml:space="preserve"><value>{0}: tidak tersedia</value></data>
+  <data name="Settings.TrayUsage" xml:space="preserve"><value>RAM, CPU, dan GPU</value></data>
+  <data name="Settings.TrayUsageHint" xml:space="preserve"><value>Tiga cincin dengan persentase pemakaian, dibaca tiap dua detik selama tray terlihat.</value></data>
 </root>

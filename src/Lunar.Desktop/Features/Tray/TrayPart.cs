@@ -160,7 +160,12 @@ internal sealed class TrayPart : IDisposable
         }
     }
 
-    private void ApplyLook() => _window?.SetLook(_settings.Current.Tray.Transparency, _glass.IsSolid);
+    private void ApplyLook()
+    {
+        var settings = _settings.Current;
+        _window?.SetLook(settings.Tray.Transparency, _glass.IsSolid);
+        _viewModel?.SetStill(MotionPolicy.InterfaceMotionOff(settings.Appearance, SystemParameters.ClientAreaAnimation));
+    }
 
     private void OnPaneSizeChanged(object sender, SizeChangedEventArgs e) => TellWidth();
 
@@ -194,7 +199,7 @@ internal sealed class TrayPart : IDisposable
 
     private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
     {
-        if (e.Previous.Tray == e.Current.Tray && e.Previous.Island.PreferredMonitorId == e.Current.Island.PreferredMonitorId)
+        if (e.Previous.Tray == e.Current.Tray && e.Previous.Appearance == e.Current.Appearance && e.Previous.Island.PreferredMonitorId == e.Current.Island.PreferredMonitorId)
             return;
         _post(() =>
         {

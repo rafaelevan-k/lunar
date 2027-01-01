@@ -339,6 +339,10 @@
           </c:SettingRow>
           <TextBlock Text="{res:Text Settings.GlassIsSolid}" Style="{StaticResource RowNote}" Visibility="{Binding GlassIsSolid, Converter={StaticResource BoolToVisible}}" />
         </StackPanel>
+        <c:SettingRow Title="{res:Text Settings.TrayUsage}" Hint="{res:Text Settings.TrayUsageHint}">
+          <Button x:Name="TrayUsageSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding TrayShowsUsage}" Command="{Binding ToggleTrayUsageCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.TrayUsage}" automation:AutomationProperties.HelpText="{res:Text Settings.TrayUsageHint}" />
+        </c:SettingRow>
       </c:SettingGroup>
       </Border>
       </StackPanel>

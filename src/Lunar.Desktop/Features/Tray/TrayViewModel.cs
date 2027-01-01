@@ -12,7 +12,7 @@ using Lunar.Desktop.Shell;
 namespace Lunar.Desktop.Features.Tray;
 
 /// <summary>
-/// What the floating tray shows (ADR-0049, FE-74): the clock, Wi-Fi and the battery, and the way to the tray icons of other apps. Everything runs only
+/// What the floating tray shows (ADR-0049, FE-73, FE-74): the clock, Wi-Fi, the battery and the use of this PC, and the way to the tray icons of other apps. Everything runs only
 /// between <see cref="Resume"/> and <see cref="Pause"/>. UI thread only.
 /// </summary>
 internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
@@ -23,6 +23,10 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
     private readonly ILocaleClock _clock;
     private readonly IWifiService _wifi;
     private readonly IPowerSource _power;
+    private readonly IPcLoadSource _load;
+    private readonly TrayLoad _ram = new(Strings.Get("Tray.Ram"), () => Strings.Get("Tray.Memory"));
+    private readonly TrayLoad _cpu = new(Strings.Get("Tray.Cpu"), () => Strings.Get("Tray.Processor"));
+    private readonly TrayLoad _gpu = new(Strings.Get("Tray.Gpu"), () => Strings.Get("Tray.Graphics"));
     private readonly IShellPanels _panels;
     private readonly ISystemSettingsLauncher _windows;
     private readonly Func<bool> _openSystemPage;
@@ -34,17 +38,19 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
     private WifiState? _wifiState;
     private PowerReading? _battery;
     private bool _running;
+    private bool _reading;
     private bool _disposed;
 
     /// <param name="openSystemPage">Opens the page of the island with these things; false when there is no such page now.</param>
     /// <param name="power">Used by nobody else: it is started and stopped here.</param>
-    public TrayViewModel(SettingsService settings, ILocaleClock clock, IWifiService wifi, IPowerSource power, IShellPanels panels, ISystemSettingsLauncher windows,
+    public TrayViewModel(SettingsService settings, ILocaleClock clock, IWifiService wifi, IPowerSource power, IPcLoadSource load, IShellPanels panels, ISystemSettingsLauncher windows,
         Func<bool> openSystemPage, Action<Action> post, IOneShotTimer minute, IOneShotTimer forget)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(wifi);
         ArgumentNullException.ThrowIfNull(power);
+        ArgumentNullException.ThrowIfNull(load);
         ArgumentNullException.ThrowIfNull(panels);
         ArgumentNullException.ThrowIfNull(windows);
         ArgumentNullException.ThrowIfNull(openSystemPage);
@@ -55,6 +61,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         _clock = clock;
         _wifi = wifi;
         _power = power;
+        _load = load;
         _panels = panels;
         _windows = windows;
         _openSystemPage = openSystemPage;
@@ -65,6 +72,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         WifiCommand = new RelayCommand(() => OpenPage(SettingsPage.Wifi));
         BatteryCommand = new RelayCommand(() => Ask(ct => _windows.OpenAsync(SettingsPage.Power, ct), Strings.Get("Tray.ProblemSettings")));
         TrayIconsCommand = new RelayCommand(() => Ask(_panels.OpenTrayIconsAsync, Strings.Get("Tray.ProblemIcons")));
+        _settings.Changed += OnSettingsChanged;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -103,6 +111,22 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
 
     public string BatteryName => Strings.Format(IsCharging ? "Tray.BatteryCharging" : "Tray.Battery", BatteryPercent);
 
+    /// <summary>Memory, processor and graphics card.</summary>
+    public IReadOnlyList<TrayLoad> Loads => [_ram, _cpu, _gpu];
+
+    public bool ShowsLoads => _settings.Current.Tray.Usage;
+
+    /// <summary>The rings change at once.</summary>
+    public bool IsStill { get; private set; }
+
+    internal void SetStill(bool still)
+    {
+        if (IsStill == still)
+            return;
+        IsStill = still;
+        Changed(nameof(IsStill));
+    }
+
     /// <summary>Why the last click did nothing; null again after some seconds.</summary>
     public string? Problem { get; private set; }
 
@@ -122,6 +146,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         _ = ReadWifiAsync();
         _power.Changed += OnPower;
         _power.Start(); // a failure is the same as no battery
+        FollowLoad();
     }
 
     /// <summary>The tray cannot be seen: nothing runs.</summary>
@@ -135,6 +160,48 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         _wifiChanges = null;
         _power.Changed -= OnPower;
         _power.Stop();
+        FollowLoad();
+    }
+
+    // Read only while the rings can be seen.
+    private void FollowLoad()
+    {
+        var wanted = _running && ShowsLoads;
+        if (wanted == _reading)
+            return;
+        _reading = wanted;
+        if (wanted)
+        {
+            _load.Changed += OnLoad;
+            _load.Start();
+        }
+        else
+        {
+            _load.Changed -= OnLoad;
+            _load.Stop();
+        }
+    }
+
+    private void OnLoad(PcLoad load) => _post(() =>
+    {
+        if (!_reading)
+            return;
+        _ram.Show(load.Memory);
+        _cpu.Show(load.Processor);
+        _gpu.Show(load.Graphics);
+    });
+
+    private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
+    {
+        if (e.Previous.Tray.Usage == e.Current.Tray.Usage)
+            return;
+        _post(() =>
+        {
+            if (_disposed)
+                return;
+            FollowLoad();
+            Changed(nameof(ShowsLoads));
+        });
     }
 
     public void Dispose()
@@ -143,6 +210,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
             return;
         Pause();
         _disposed = true;
+        _settings.Changed -= OnSettingsChanged;
         _lifetime.Cancel();
         _lifetime.Dispose();
         _minute.Dispose();

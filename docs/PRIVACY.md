@@ -78,6 +78,14 @@ The dock is off until you turn it on in **Settings → Dock**, and nothing below
 - **Apps.** Lunar asks Windows which windows are open and which app they belong to, to draw them in the dock. Window titles stay in memory. Only the apps you pin are saved, in your settings on this PC. No app and no title is logged.
 - **The Windows taskbar** is hidden while the dock is on and comes back when you turn the dock off or close Lunar.
 
+## The floating tray (ADR-0049)
+
+The tray is off until you turn it on in **Settings → Tray**, and nothing below happens while it is off or hidden.
+
+- **Glass.** The same as for the dock: the strip of the screen behind the tray is read while the tray is shown, and never saved, logged or sent.
+- **Clock, Wi-Fi and battery.** Shown as Windows tells them. The name of your network is not shown, saved or logged.
+- **RAM, CPU and GPU.** Lunar asks Windows every two seconds how much is in use in total. Which programs use it is neither shown, saved nor logged.
+
 ## Clicks, full screen and the shortcut (ADR-0030, ADR-0031, ADR-0032)
 
 - **Clicks elsewhere.** While the island is open, and only then, Windows tells Lunar when a mouse button or a tap goes down and up and where, so it can close when that was outside the island. The position is compared with the island and dropped. It is never kept, counted, logged or sent. Turn off **Settings → Island → Close the island when I click somewhere else** and Lunar does not listen at all.
