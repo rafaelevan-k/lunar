@@ -828,10 +828,27 @@ public partial class App : System.Windows.Application
         _capture = null;
         _toastPresenter = null;
         _settingsService = null;
-        _services?.Dispose();
+        CloseServices();
         _services = null;
         _log = null;
         _lifetime.Dispose();
         base.OnExit(e);
+    }
+
+    // Some services can only be closed asynchronously, and the container refuses to close those any other way. Nothing here comes back to this thread,
+    // and the wait is bounded, so a service that hangs never keeps Lunar from closing.
+    private void CloseServices()
+    {
+        if (_services is not { } services)
+            return;
+        try
+        {
+            if (!Task.Run(async () => await services.DisposeAsync()).Wait(TimeSpan.FromSeconds(5)))
+                Trace.TraceWarning("Lunar's services did not close in time.");
+        }
+        catch (AggregateException ex)
+        {
+            Trace.TraceError("Lunar's services did not close: " + ex.InnerException?.GetType().Name); // the log is closed with them
+        }
     }
 }
