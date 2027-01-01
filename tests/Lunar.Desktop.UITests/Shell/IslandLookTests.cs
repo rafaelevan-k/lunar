@@ -533,7 +533,7 @@ public sealed class IslandLookTests
             {
                 rig.Window.Advance(1.0 / 60);
                 var (box, filled) = Find(rig, color);
-                Assert.InRange(filled, 0.9, 1); // one rounded square, whole
+                Assert.InRange(filled, 0.85, 1); // one rounded square, whole: its corners and soft edges take up to 12 % when it is small
                 Assert.InRange(Math.Abs(box.Width - box.Height), 0, 2);
                 Assert.True(growing ? box.Width >= before.Width - 1 && box.Y >= before.Y - 1 : box.Width <= before.Width + 1 && box.Y <= before.Y + 1, $"{before} then {box}");
                 before = box;
