@@ -85,6 +85,18 @@ A click on a notice opens the page it belongs to. Nothing is shown over an open 
 - **Settings → Notices → Short notices in the island** turns them off.
 - **Also for volume and brightness** adds those two. It is off at first, because Windows shows its own bar for them.
 
+### Windows notifications
+
+While Lunar runs, a new Windows notification comes down from the island instead of appearing in the corner. This works for every app that uses Windows notifications, WhatsApp included.
+- The closed island opens by itself for about 5 seconds, shows the app, the title and the text, and closes again. It never takes the keyboard from what you are doing.
+- When several arrive together, they drop in one after the other, about 3 seconds each.
+- Rest the mouse on it to keep it open. Click it to open the app it came from.
+- While you use the island, they wait and come down after you close it. They wait for at most 5 minutes.
+- Nothing is shown during a focus session, while you have Do Not Disturb on yourself, in full-screen apps or while the screen is duplicated.
+- Everything stays in Windows' notification centre (Win+N). Buttons such as Reply are only there or in the app.
+
+To keep Windows from showing the same thing twice, Lunar turns on **Do Not Disturb** while it runs and puts it back when it closes. You will see the bell in the taskbar change. If Lunar is ended by force, it is repaired the next time Lunar starts. **Settings → Notices** has the switches: the notifications themselves, the banners in the corner, and whether the text is shown.
+
 ### While recording, translating, focusing or playing music
 
 While the island is closed it shows what is running instead of the eyes:
@@ -98,6 +110,8 @@ While the island is closed it shows what is running instead of the eyes:
 - The card closes like the island: click the line or the eyes at its top, click anywhere else, or press **Esc**. It also closes when the activity ends.
 - **Ctrl+Alt+L** and the tray's **Open** always open the whole island.
 - **Settings → Island → Show a small card when I click a running activity** turns the card off. A click then opens the page at once.
+
+**The colour of the music.** While something plays, the open island takes the main colour of its picture, darkened so that everything stays readable. The closed island stays black. **Settings → Appearance → Colour the open island like the music** turns this off.
 
 **Two at once.** When two activities run, the second one is a small circle to the right of the island: the track's picture, a ring that empties as the focus session passes, or the translation symbol. Click the circle to open that activity. A third activity is not shown.
 
@@ -158,7 +172,18 @@ The Media page shows what a media app is playing: the title, the artist, the app
 - **Several apps:** when more than one app is playing, you can switch between them.
 - **Nothing playing:** the page says so. If Windows cannot be read, it shows the reason and a **Retry** button.
 
-Lunar does not keep a history of what you play.
+### Lyrics
+
+The lyrics button shows the words of the song, whichever app plays it. Spotify and Apple Music do not share their lyrics with other apps, so Lunar finds them itself:
+1. First on this PC: an `.lrc` file, or the lyrics inside a music file, in your **Music** folder.
+2. Otherwise in LRCLIB (lrclib.net), a free collection. Lunar asks you once before it does this, and sends only the title and the artist.
+
+What was found is kept on this PC, so the next time no internet is needed.
+- The line that is sung is bright and in the middle. Click a line to go there, if the app allows seeking.
+- Some songs have lyrics without times. They do not move; scroll them yourself.
+- Not every song has lyrics, and some contain mistakes: volunteers write them.
+
+Lunar does not keep a list of what you play.
 
 ## 5. Pomodoro (focus timer)
 
@@ -292,11 +317,11 @@ Open it from the tray icon → **Settings**. Choose a category at the left, with
 |---|---|
 | General | **Start with Windows** (the same switch as in the tray menu). **Show the introduction** (see 2). **Language**: Match Windows, English or Bahasa Indonesia (applies the next time Lunar starts). **Reset all settings**: everything goes back to its default, which also turns the Usage page off |
 | Island | Which display shows Lunar, and the distance from the top of the screen. **Close the island when I click somewhere else**, **Show a small card when I click a running activity** and **Hide the island in full-screen apps** (all on by default). The shortcut that opens the island, and the order of the pages (see 2) |
-| Appearance | Theme: Match Windows, Dark or Light. **Island style**: Pill or Notch. **When to show the eyes**: while closed, always or never. **Reduce motion**: no slides, fades or confetti; Windows' own animation setting is always respected. **Animated eyes**. **Show music in the collapsed island** |
-| Notices | **Short notices in the island** (on by default) and **Also for volume and brightness** (off by default, see 2) |
+| Appearance | Theme: Match Windows, Dark or Light. **Island style**: Pill or Notch. **When to show the eyes**: while closed, always or never. **Reduce motion**: no slides, fades or confetti; Windows' own animation setting is always respected. **Animated eyes**. **Show music in the collapsed island** and **Colour the open island like the music** |
+| Notices | **Show Windows notifications in the island**, **Only in Lunar, not in the corner too** and **Show what a notification says** (all on by default, see 2). **Short notices in the island** (on by default) and **Also for volume and brightness** (off by default, see 2) |
 | File converter | The default folder for converted files |
 | Screen translation | On or off; translate into the other language (English ↔ Indonesian), English, Indonesian or Japanese; your Azure Translator key (Save, Test, Remove) and region; the shortcut (see 8a) |
-| Privacy | **Detailed diagnostics**: more detail in the local log files (applies the next time Lunar starts). A line says whether Lunar is hidden from screen sharing (always on, no switch). **Hide Lunar while the screen is duplicated** (on by default, see 2) |
+| Privacy | **Look up lyrics online** (off until you allow it) and **Remove saved lyrics** (see 4). **Detailed diagnostics**: more detail in the local log files (applies the next time Lunar starts). A line says whether Lunar is hidden from screen sharing (always on, no switch). **Hide Lunar while the screen is duplicated** (on by default, see 2) |
 | Updates | **Check for updates** (on by default): once a day Lunar asks GitHub for the newest release. The line below says which version you have, or offers **Install now** when a newer one is out |
 
 Settings are saved only on this PC, in `%LocalAppData%\Lunar\settings.json`. If that file is damaged, Lunar uses the last good copy or the defaults and tells you so.
@@ -305,7 +330,8 @@ Settings are saved only on this PC, in `%LocalAppData%\Lunar\settings.json`. If 
 
 - No telemetry, and none of your files are uploaded. Conversions run on your PC.
 - Notes and recordings stay on this PC and are never logged or sent anywhere. Lunar windows are kept out of screen sharing and screenshots.
-- Network use: the daily update check (GitHub sees your IP address and that Lunar asked; you can turn it off), the update download when you choose **Install now**, the Usage page only after you turn it on, and screen translation only when you ask, with your own key, after you allowed it (only the text is sent to Microsoft, never a picture).
+- Network use: the daily update check (GitHub sees your IP address and that Lunar asked; you can turn it off), the update download when you choose **Install now**, the Usage page only after you turn it on, and screen translation only when you ask, with your own key, after you allowed it (only the text is sent to Microsoft, never a picture), and lyrics only after you allowed it (only the title and the artist are sent to LRCLIB).
+- Notifications are shown from memory and never saved, logged or sent.
 - The music bars read only the level of what is playing, never the microphone, and keep nothing.
 - Local logs (`%LocalAppData%\Lunar\Logs`, at most about 7 MB) record what happened, never what you were doing. They never contain file names, file contents, note text, passwords, Wi-Fi names or what you play.
 - The full notice is `PRIVACY.md` in the program folder (`%LocalAppData%\Programs\Lunar`), next to this guide.
@@ -315,7 +341,7 @@ Settings are saved only on this PC, in `%LocalAppData%\Lunar\settings.json`. If 
 - **Windows 11 x64 only.** Windows 10 is not supported.
 - **Word (DOCX) files cannot be converted to PDF or pictures, and PDF cannot be converted to editable Word.** Word files can only be made from pictures.
 - **The installer is not signed.** Expect a SmartScreen warning. An update is checked against the file GitHub lists for the release, which proves it arrived intact, not who published it.
-- **Do Not Disturb** is turned on in a way Microsoft does not document, so a Windows update may stop it; the timer then still works and the page says so.
+- **Do Not Disturb** is turned on in a way Microsoft does not document, so a Windows update may stop it. The timer and the notifications in the island then still work, but Windows shows its own banners too.
 - **Wi-Fi and Bluetooth switches** depend on Windows and your device's driver. Where they are not allowed, Lunar sends you to Windows Settings.
 - **Seeking** depends on the media app.
 - **External monitor brightness** depends on the monitor (DDC/CI) and was not tested on a real external monitor.

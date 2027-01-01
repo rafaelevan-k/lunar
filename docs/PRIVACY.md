@@ -1,20 +1,22 @@
 # Lunar privacy and diagnostics
 
-This notice describes what Lunar 1.x does with your data, and it is installed next to the app. It is based on ADR-0009 (logging), ADR-0014 and ADR-0015 (Usage page), ADR-0019 (screen sharing), ADR-0020 (notes), ADR-0021 (brightness), ADR-0022 (recordings), ADR-0023 (Pomodoro and Do Not Disturb), ADR-0025 (update check), ADR-0026 (music in the island), ADR-0028 (screen translation), ADR-0030 (clicks elsewhere), ADR-0031 (full screen), ADR-0032 (the shortcut), ADR-0038 (short notices) and ADR-0029 (Duplicate mode).
+This notice describes what Lunar 1.x does with your data, and it is installed next to the app. It is based on ADR-0009 (logging), ADR-0014 and ADR-0015 (Usage page), ADR-0019 (screen sharing), ADR-0020 (notes), ADR-0021 (brightness), ADR-0022 (recordings), ADR-0023 (Pomodoro and Do Not Disturb), ADR-0025 (update check), ADR-0026 (music in the island), ADR-0028 (screen translation), ADR-0030 (clicks elsewhere), ADR-0031 (full screen), ADR-0032 (the shortcut), ADR-0038 (short notices), ADR-0045 (Windows notifications), ADR-0046 (lyrics) and ADR-0029 (Duplicate mode).
 
 ## Summary
 
 - Lunar has **no telemetry** and no upload of your files. Nothing about you or your files leaves your computer.
-- Lunar contacts the internet in only three ways:
+- Lunar contacts the internet in only four ways:
   - **the update check:** once a day it asks GitHub for the newest Lunar release (on by default, switch in Settings), and downloads it only when you choose Install now;
   - **the Usage page:** off by default; it contacts Anthropic only after you turn it on;
-  - **screen translation:** only when you ask for a translation, only with your own Azure key, and only after you allowed it once; only the recognised text is sent, never a picture of the screen.
+  - **screen translation:** only when you ask for a translation, only with your own Azure key, and only after you allowed it once; only the recognised text is sent, never a picture of the screen;
+  - **lyrics:** only while you have the lyrics open, only for a song without lyrics on this PC, and only after you allowed it once; only the title and the artist are sent.
 - Lunar writes a small local log of **what happened**, never **what you were doing**.
 - Diagnostics (extra detail) are **off** unless you turn them on.
 - Your **notes** and **recordings** stay on this PC and are never logged or sent anywhere.
 - Every Lunar window is **kept out of screen sharing, screenshots and recordings**, always.
 - To close when you click elsewhere and to hide in full-screen apps, Lunar notices **that** a click happened and **how large** the window in front is. It never reads which app it is, and never your keyboard.
 - **Short notices** show the charge of your battery and the **name of a Bluetooth device** for a few seconds when it connects. The name is never saved, logged or sent. Turn notices off in Settings and nothing is listened to.
+- **Windows notifications** are read on this PC so the island can show them. What they say is held in memory until it was shown, and is never saved, logged or sent.
 - A projector in Duplicate mode is a display, not a capture: by default the island **hides itself while the screen is duplicated** (ADR-0029).
 
 ## What is logged
@@ -34,7 +36,7 @@ There is **no free-text message field and no parameter field** in the logging AP
 
 ## What is never logged
 
-File names and paths, document or image contents, note text, recorded audio, sound levels, microphone names, PDF passwords, Wi-Fi network names (SSIDs) or passwords, Bluetooth device names, media titles, artists or listening history, clipboard content, exception messages or stack traces, user names, and window titles of other applications.
+File names and paths, document or image contents, note text, recorded audio, sound levels, microphone names, PDF passwords, Wi-Fi network names (SSIDs) or passwords, Bluetooth device names, media titles, artists, lyrics or listening history, which app sent a notification and what it says, clipboard content, exception messages or stack traces, user names, and window titles of other applications.
 
 ## Where and for how long
 
@@ -49,7 +51,7 @@ A file can exceed its size limit by at most one log line (the size is checked be
 
 ## Settings file
 
-Preferences are stored in `%LocalAppData%\Lunar\settings.json` (with `settings.json.bak`, the previous good copy, and `settings.corrupt.json`, the last unusable file, kept so nothing is lost silently). They hold only choices you make: startup, island position, theme and motion, language, a preferred media app id, a conversion output folder, the recordings folder and the chosen microphone's Windows id, the last focus length, the update-check switch and the diagnostics switch. They never hold passwords, Wi-Fi names, document content or media titles or history, and the settings store writes no values or paths to the logs. Deleting the folder resets Lunar to defaults.
+Preferences are stored in `%LocalAppData%\Lunar\settings.json` (with `settings.json.bak`, the previous good copy, and `settings.corrupt.json`, the last unusable file, kept so nothing is lost silently). They hold only choices you make: startup, island position, theme and motion, language, a preferred media app id, a conversion output folder, the recordings folder and the chosen microphone's Windows id, the last focus length, the switches for updates, notifications and lyrics, and the diagnostics switch. They never hold passwords, Wi-Fi names, document content or media titles or history, and the settings store writes no values or paths to the logs. Deleting the folder resets Lunar to defaults.
 
 ## Notes
 
@@ -85,7 +87,22 @@ A projector or monitor on a cable is a display, not a capture, so the setting ab
 
 ## Pomodoro and Do Not Disturb (ADR-0023)
 
-During a focus session Lunar turns on Windows Do Not Disturb (alarms only) and afterwards puts back the state it found. To repair an unexpected stop, it keeps a small marker, `%LocalAppData%\Lunar\focus.marker`, holding only the earlier Do Not Disturb setting; it is deleted when the session ends. Lunar does not read, store or see your notifications. The last focus length is saved in the settings. Nothing about sessions is sent anywhere; the log has fixed event names only.
+During a focus session Lunar turns on Windows Do Not Disturb (alarms only) and afterwards puts back the state it found. To repair an unexpected stop, it keeps a small marker, `%LocalAppData%\Lunar\focus.marker`, holding only the earlier Do Not Disturb setting; it is deleted when the session ends. No notification comes down from the island during a focus session either. The last focus length is saved in the settings. Nothing about sessions is sent anywhere; the log has fixed event names only.
+
+## Windows notifications in the island (ADR-0045)
+
+- **What Lunar reads:** while **Settings → Notices → Show Windows notifications in the island** is on, Lunar reads new notifications through Windows' own interface for this: the app's name and icon, the title and the text. Windows' own permission applies (Windows Settings → Privacy & security → Notifications). Notifications from before Lunar started are not shown.
+- **What is kept:** nothing. A notification lives in memory until it was shown, or for at most 5 minutes while it waits. It is never written to disk, logged or sent. Lunar does not remove it from Windows' notification centre.
+- **Who can see it:** anyone looking at your screen, as with Windows' own banners. Lunar's windows stay out of screen sharing. Turn off **Show what a notification says** and only the app's name is shown.
+- **Windows' own banners** are paused with Do Not Disturb while Lunar runs, and put back when Lunar closes. To repair an unexpected stop, a small marker, `%LocalAppData%\Lunar\banners.marker`, holds only the earlier Do Not Disturb setting. Turn off **Only in Lunar, not in the corner too** and Lunar leaves it alone.
+
+## Lyrics (ADR-0046)
+
+- **This PC first.** When you open the lyrics of a song, Lunar looks for an `.lrc` file, or lyrics inside a music file, in your Music folder. Nothing is sent for that.
+- **Then LRCLIB**, a free collection at `lrclib.net`, only if you pressed **Allow** once. Lunar sends the **title and the artist** over HTTPS, and nothing else about you or the song. Like any website, LRCLIB sees your IP address and the time.
+- **What is kept:** the lyrics that were found, in `%LocalAppData%\Lunar\lyrics`, at most 500 songs, so a song is asked for only once. The files do not name the song, but their words can show which songs you looked up. **Settings → Privacy → Remove saved lyrics** deletes them.
+- **Turning it off:** **Settings → Privacy → Look up lyrics online**. Lyrics already on this PC still work.
+- **Logs:** fixed event names and an error category only.
 
 ## Update check (ADR-0025)
 

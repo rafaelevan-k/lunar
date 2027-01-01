@@ -34,6 +34,7 @@
       <!-- Single view host: later features (eyes, pages) are presented here. -->
       <Grid>
         <local:IslandFrame x:Name="MovingFrame" />
+        <local:IslandGlow x:Name="Glow" />
         <ContentControl x:Name="ViewHost" Focusable="False" IsTabStop="False" />
       </Grid>
     </Border>

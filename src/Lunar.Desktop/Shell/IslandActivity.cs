@@ -11,7 +11,10 @@ public enum IslandActivity
     MediaPlaying,
 
     /// <summary>The screen is being read and translated: "Translating…" with Cancel (ADR-0028).</summary>
-    Translating
+    Translating,
+
+    /// <summary>A notification from Windows (ADR-0045). Only ever the open island's card, never what the closed one shows.</summary>
+    Notification
 }
 
 /// <summary>The one rule for what the collapsed island shows: a recording has controls that must stay reachable, so it wins.</summary>

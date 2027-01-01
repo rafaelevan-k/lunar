@@ -74,6 +74,7 @@ public sealed class MediaPageViewModel : INotifyPropertyChanged, IDisposable
     private DateTimeOffset _activeAt;
     private IReadOnlyList<MediaSessionSnapshot> _sessions = [];
     private bool _isUserChoice;
+    private LyricsViewModel? _lyrics;
     private (TimeSpan Position, DateTimeOffset At)? _seekAnchor;
     private bool _isScrubbing;
     private bool _userMoved;
@@ -147,6 +148,8 @@ public sealed class MediaPageViewModel : INotifyPropertyChanged, IDisposable
             OnChanged(nameof(IsNoSession));
             OnChanged(nameof(IsUnavailable));
             OnChanged(nameof(HasSession));
+            OnChanged(nameof(ShowsSession));
+            OnChanged(nameof(ShowsLyrics));
             ((AsyncRelayCommand)RetryCommand).NotifyCanExecuteChanged();
         }
     }
@@ -158,6 +161,15 @@ public sealed class MediaPageViewModel : INotifyPropertyChanged, IDisposable
     public bool IsUnavailable => _mode == MediaPageMode.Unavailable;
 
     public bool HasSession => _mode == MediaPageMode.Session;
+
+    /// <summary>The lyrics of the playing song (FE-62), or null when Lunar offers none: the page then has no button for them.</summary>
+    public LyricsViewModel? Lyrics => _lyrics;
+
+    /// <summary>A session is shown as artwork, timeline and buttons.</summary>
+    public bool ShowsSession => HasSession && _lyrics is not { IsOpen: true };
+
+    /// <summary>A session is shown as its lyrics.</summary>
+    public bool ShowsLyrics => HasSession && _lyrics is { IsOpen: true };
 
     public string NoSessionTitle => MediaPageText.NoSessionTitle;
 
@@ -385,6 +397,17 @@ public sealed class MediaPageViewModel : INotifyPropertyChanged, IDisposable
 
     // ---- lifetime ----------------------------------------------------------------------------------------------------
 
+    /// <summary>Gives the page its lyrics. The caller owns them. Call once, before the page is shown.</summary>
+    public void UseLyrics(LyricsViewModel lyrics)
+    {
+        ArgumentNullException.ThrowIfNull(lyrics);
+        if (_lyrics is not null)
+            throw new InvalidOperationException("The page already has lyrics.");
+        _lyrics = lyrics;
+        lyrics.PropertyChanged += OnLyricsChanged;
+        OnChanged(nameof(Lyrics));
+    }
+
     /// <summary>
     /// Starts listening to the tracker, then reads once. Never throws: a failed read is the Unavailable face with Retry.
     /// Call once, after the page is created.
@@ -425,12 +448,22 @@ public sealed class MediaPageViewModel : INotifyPropertyChanged, IDisposable
         if (_disposed)
             return;
         _disposed = true;
+        if (_lyrics is not null)
+            _lyrics.PropertyChanged -= OnLyricsChanged;
         _tickerRunning = false;
         _timer?.Dispose();
         _timer = null;
         _lifetime.Cancel();
         _subscription?.Dispose();
         _subscription = null;
+    }
+
+    private void OnLyricsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(LyricsViewModel.IsOpen))
+            return;
+        OnChanged(nameof(ShowsSession));
+        OnChanged(nameof(ShowsLyrics));
     }
 
     // Retry shows the placeholder again while it reads, unless a state arrived meanwhile.
@@ -603,10 +636,17 @@ public sealed class MediaPageViewModel : INotifyPropertyChanged, IDisposable
         return position > duration ? duration : position < TimeSpan.Zero ? TimeSpan.Zero : position;
     }
 
+    /// <summary>The user's hand, or a seek waiting for its answer, owns the shown position: it stands still meanwhile.</summary>
+    internal bool IsPositionHeld => (_isScrubbing && !_ignoreUntilRelease) || _seeking || _userMoved;
+
+    /// <summary>The position the page shows: where the user is dragging or seeking to, otherwise where the media is now.</summary>
+    internal TimeSpan? ShownPosition() =>
+        IsPositionHeld && _active?.Duration is { } duration ? SeekMedia.FromFraction(_seekValue, duration) : CurrentPosition();
+
     private void RefreshPosition()
     {
-        // The user's hand (or a seek waiting for its answer) owns the display: nothing the player says moves it meanwhile.
-        if ((_isScrubbing && !_ignoreUntilRelease) || _seeking || _userMoved)
+        // Nothing the player says moves a position that is held.
+        if (IsPositionHeld)
             return;
 
         if (CurrentPosition() is { } position && _active?.Duration is { } duration)
@@ -641,6 +681,19 @@ public sealed class MediaPageViewModel : INotifyPropertyChanged, IDisposable
         a.Id == b.Id && a.Title == b.Title && a.Artist == b.Artist && a.Duration == b.Duration;
 
     // ---- seeking -----------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Seeks to a moment of the media (a line of its lyrics), the same way a released thumb does. False when it cannot be seeked or the
+    /// user is holding the thumb.
+    /// </summary>
+    internal bool SeekTo(TimeSpan position)
+    {
+        if (_disposed || _isScrubbing || !CanSeek || _active?.Duration is not { } duration || duration <= TimeSpan.Zero)
+            return false;
+        SetSeekValueFromPlayer(Math.Clamp(position / duration, 0.0, 1.0));
+        CommitSeek();
+        return true;
+    }
 
     // While the thumb moves, the time shows where the user is dragging to. Nothing is sent.
     private void ShowDragPosition()

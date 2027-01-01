@@ -4,13 +4,19 @@ using System.Windows.Media.Imaging;
 namespace Lunar.Desktop.Features.MediaControls;
 
 /// <summary>
-/// The colour of the media pill's bars (ADR-0026 §9): the artwork's main lively colour, lifted until it stands out from the pill. Pure apart from reading
-/// the frozen bitmap's pixels.
+/// The colour of the media pill's bars (ADR-0026 §9): the artwork's main lively colour, lifted until it stands out from the pill. Also the colours of the
+/// open island while music plays (ADR-0044). Pure apart from reading the frozen bitmap's pixels.
 /// </summary>
 internal static class ArtworkTint
 {
     /// <summary>Contrast the bars keep against the pill background (WCAG non-text contrast).</summary>
     internal const double MinimumContrast = 3.0;
+
+    /// <summary>
+    /// How bright the open island's colour may be (WCAG relative luminance): secondary text keeps about 6.5:1 on it, and the surfaces and buttons on it can
+    /// be lighter and still readable.
+    /// </summary>
+    internal const double DeepLuminance = 0.022;
 
     private const int Sample = 24;
 
@@ -66,6 +72,52 @@ internal static class ArtworkTint
             color = Mix(tint, target, step / 20.0);
         return color;
     }
+
+    /// <summary>
+    /// The tint as the open island's background (ADR-0044): always equally dark, so text stays readable on it and a dark picture still gives a colour. A pale
+    /// tint gets more colour, because it would look grey when it is this dark; a grey one stays grey.
+    /// </summary>
+    public static Color Deepen(Color tint)
+    {
+        var (saturation, _) = SaturationValue(tint.R, tint.G, tint.B);
+        if (saturation is > 0.08 and < 0.5)
+        {
+            var max = Math.Max(tint.R, Math.Max(tint.G, tint.B));
+            var more = 0.5 / saturation;
+            tint = Color.FromRgb(Richer(tint.R), Richer(tint.G), Richer(tint.B));
+
+            byte Richer(byte channel) => (byte)Math.Round(max - ((max - channel) * more));
+        }
+
+        return AtLuminance(tint, DeepLuminance);
+    }
+
+    /// <summary>A surface or button of the island with some of the tint in it, at a given luminance, so text on it is equally readable for every tint.</summary>
+    public static Color TintSurface(Color surface, Color tint, double luminance) => AtLuminance(Mix(surface, tint, 0.35), luminance);
+
+    // Brighter or darker without another hue or saturation. Black stays black.
+    private static Color AtLuminance(Color color, double luminance)
+    {
+        var max = Math.Max(color.R, Math.Max(color.G, color.B));
+        if (max == 0)
+            return color;
+        double low = 0, high = 255.0 / max;
+        for (var step = 0; step < 16; step++)
+        {
+            var middle = (low + high) / 2;
+            if (Luminance(Scale(color, middle)) > luminance)
+                high = middle;
+            else
+                low = middle;
+        }
+
+        return Scale(color, low);
+    }
+
+    private static Color Scale(Color color, double by) => Color.FromRgb(
+        (byte)Math.Min(255, Math.Round(color.R * by)),
+        (byte)Math.Min(255, Math.Round(color.G * by)),
+        (byte)Math.Min(255, Math.Round(color.B * by)));
 
     /// <summary>WCAG contrast ratio of two opaque colours.</summary>
     public static double Contrast(Color a, Color b)

@@ -177,7 +177,7 @@ public sealed class MediaPageTests
         Assert.Equal(Visibility.Visible, Named<StackPanel>(rig, "LoadingFace").Visibility);
         Assert.Equal(Visibility.Collapsed, Named<StackPanel>(rig, "NoSessionFace").Visibility);
         Assert.Equal(Visibility.Collapsed, Named<Grid>(rig, "SessionFace").Visibility);
-        Assert.All(Descendants<SkeletonBlock>(rig.Page), block => Assert.True(block.IsVisible));
+        Assert.All(Descendants<SkeletonBlock>(Named<StackPanel>(rig, "LoadingFace")), block => Assert.True(block.IsVisible));
         Assert.DoesNotContain(Descendants<IconButton>(rig.Page), b => b.IsVisible);
     });
 

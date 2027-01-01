@@ -50,6 +50,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private readonly string _languageInUse = Strings.Culture.TwoLetterISOLanguageName;
     private IReadOnlyList<SettingsChoice> _monitors = [];
     private string? _problem;
+    private string? _lyricsResult;
     private bool _noticeDismissed;
     private bool _confirmingReset;
     private bool _disposed;
@@ -88,6 +89,12 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         ToggleAutoCollapseCommand = Save(s => s with { Appearance = s.Appearance with { AutoCollapse = !s.Appearance.AutoCollapse } }, lifetime);
         ToggleNoticesCommand = Save(s => s with { Notices = s.Notices with { Enabled = !s.Notices.Enabled } }, lifetime);
         ToggleLevelNoticesCommand = Save(s => s with { Notices = s.Notices with { Levels = !s.Notices.Levels } }, lifetime, () => NoticesOn);
+        ToggleNotificationsCommand = Save(s => s with { Notifications = s.Notifications with { Enabled = !s.Notifications.Enabled } }, lifetime);
+        ToggleHideBannersCommand = Save(s => s with { Notifications = s.Notifications with { HideBanners = !s.Notifications.HideBanners } }, lifetime, () => NotificationsOn);
+        ToggleNotificationContentCommand = Save(s => s with { Notifications = s.Notifications with { ShowContent = !s.Notifications.ShowContent } }, lifetime, () => NotificationsOn);
+        ToggleMusicColorsCommand = Save(s => s with { Appearance = s.Appearance with { MusicColors = !s.Appearance.MusicColors } }, lifetime);
+        ToggleLyricsCommand = Save(s => s with { Media = s.Media with { LyricsAllowed = !s.Media.LyricsAllowed } }, lifetime);
+        ForgetLyricsCommand = new AsyncRelayCommand(ForgetLyricsAsync, () => CanForgetLyrics, OnFault, lifetime);
         ToggleHideInFullscreenCommand = Save(s => s with { Island = s.Island with { HideInFullscreen = !s.Island.HideInFullscreen } }, lifetime);
         ToggleActivityCardCommand = Save(s => s with { Island = s.Island with { ActivityCard = !s.Island.ActivityCard } }, lifetime);
         ToggleEyesCommand = Save(s => s with { Appearance = s.Appearance with { EyeAnimationEnabled = !s.Appearance.EyeAnimationEnabled } }, lifetime);
@@ -160,6 +167,31 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>Volume and brightness too; only with <see cref="NoticesOn"/>.</summary>
     public bool LevelNotices => _settings.Current.Notices.Levels;
+
+    /// <summary>Windows' notifications in the island (ADR-0045).</summary>
+    public bool NotificationsOn => _settings.Current.Notifications.Enabled;
+
+    /// <summary>Windows' own banners are paused while Lunar runs; only with <see cref="NotificationsOn"/>.</summary>
+    public bool HideBanners => _settings.Current.Notifications.HideBanners;
+
+    /// <summary>The title and the text are shown, not only the app.</summary>
+    public bool NotificationContent => _settings.Current.Notifications.ShowContent;
+
+    /// <summary>The open island takes the colour of the music (ADR-0044).</summary>
+    public bool MusicColors => _settings.Current.Appearance.MusicColors;
+
+    /// <summary>Lyrics that are not on this PC may be looked up online (ADR-0046). Off until the user allows it.</summary>
+    public bool LyricsAllowed => _settings.Current.Media.LyricsAllowed;
+
+    /// <summary>Removes the lyrics kept on this PC and says whether that worked; null when it is not wired in.</summary>
+    public Func<CancellationToken, Task<bool>>? ForgetLyrics { get; init; }
+
+    public bool CanForgetLyrics => ForgetLyrics is not null;
+
+    /// <summary>What the last removal did, or null.</summary>
+    public string? LyricsResult => _lyricsResult;
+
+    public bool HasLyricsResult => _lyricsResult is not null;
 
     /// <summary>The island hides while an app fills its display (ADR-0031).</summary>
     public bool HideInFullscreen => _settings.Current.Island.HideInFullscreen;
@@ -273,6 +305,18 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     public ICommand ToggleLevelNoticesCommand { get; }
 
+    public ICommand ToggleNotificationsCommand { get; }
+
+    public ICommand ToggleHideBannersCommand { get; }
+
+    public ICommand ToggleNotificationContentCommand { get; }
+
+    public ICommand ToggleMusicColorsCommand { get; }
+
+    public ICommand ToggleLyricsCommand { get; }
+
+    public ICommand ForgetLyricsCommand { get; }
+
     public ICommand ToggleActivityCardCommand { get; }
 
     public ICommand ToggleEyesCommand { get; }
@@ -334,6 +378,14 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     private AsyncRelayCommand Save(Func<LunarSettings, LunarSettings> change, CancellationToken lifetime, Func<bool>? canExecute = null) =>
         new(ct => SaveAsync(change, ct), () => !IsReadOnly && (canExecute?.Invoke() ?? true), OnFault, lifetime);
+
+    private async Task ForgetLyricsAsync(CancellationToken ct)
+    {
+        if (ForgetLyrics is not { } forget)
+            return;
+        _lyricsResult = Strings.Get(await forget(ct) ? "Settings.LyricsForgotten" : "Settings.LyricsForgetFailed");
+        Changed();
+    }
 
     private async Task SaveAsync(Func<LunarSettings, LunarSettings> change, CancellationToken ct)
     {
@@ -521,7 +573,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private void Changed()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty)); // every property: the window is small
-        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleNoticesCommand, ToggleLevelNoticesCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
+        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleNoticesCommand, ToggleLevelNoticesCommand, ToggleNotificationsCommand, ToggleHideBannersCommand, ToggleNotificationContentCommand, ToggleMusicColorsCommand, ToggleLyricsCommand, ForgetLyricsCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
             ((AsyncRelayCommand)command).NotifyCanExecuteChanged();
 
         ((RelayCommand)AskResetCommand).NotifyCanExecuteChanged();

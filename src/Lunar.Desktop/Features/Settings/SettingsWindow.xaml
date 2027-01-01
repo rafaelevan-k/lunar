@@ -454,11 +454,76 @@
                     c:SwitchState.IsOn="{Binding MediaPillEnabled}" Command="{Binding ToggleMediaPillCommand}"
                     automation:AutomationProperties.Name="{res:Text Settings.ShowMediaInPill}" />
           </Grid>
+
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="{res:Text Settings.MusicColors}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
+              <TextBlock Text="{res:Text Settings.MusicColorsHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button x:Name="MusicColorsSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
+                    c:SwitchState.IsOn="{Binding MusicColors}" Command="{Binding ToggleMusicColorsCommand}"
+                    automation:AutomationProperties.Name="{res:Text Settings.MusicColors}"
+                    automation:AutomationProperties.HelpText="{res:Text Settings.MusicColorsHint}" />
+          </Grid>
         </StackPanel>
       </Border>
       </StackPanel>
 
       <StackPanel x:Name="NoticesPage" Visibility="Collapsed">
+      <!-- ADR-0045: what Windows would show in the corner comes down from the island instead. -->
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <Grid Margin="0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="{res:Text Settings.Notifications}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
+              <TextBlock Text="{res:Text Settings.NotificationsHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button x:Name="NotificationsSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
+                    c:SwitchState.IsOn="{Binding NotificationsOn}" Command="{Binding ToggleNotificationsCommand}"
+                    automation:AutomationProperties.Name="{res:Text Settings.Notifications}"
+                    automation:AutomationProperties.HelpText="{res:Text Settings.NotificationsHint}" />
+          </Grid>
+
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="{res:Text Settings.HideBanners}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
+              <TextBlock Text="{res:Text Settings.HideBannersHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button x:Name="HideBannersSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
+                    c:SwitchState.IsOn="{Binding HideBanners}" Command="{Binding ToggleHideBannersCommand}"
+                    automation:AutomationProperties.Name="{res:Text Settings.HideBanners}"
+                    automation:AutomationProperties.HelpText="{res:Text Settings.HideBannersHint}" />
+          </Grid>
+
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="{res:Text Settings.NotificationContent}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
+              <TextBlock Text="{res:Text Settings.NotificationContentHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button x:Name="NotificationContentSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
+                    c:SwitchState.IsOn="{Binding NotificationContent}" Command="{Binding ToggleNotificationContentCommand}"
+                    automation:AutomationProperties.Name="{res:Text Settings.NotificationContent}"
+                    automation:AutomationProperties.HelpText="{res:Text Settings.NotificationContentHint}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
       <Border Style="{StaticResource Card}">
         <StackPanel>
           <Grid Margin="0">
@@ -584,6 +649,36 @@
       </StackPanel>
 
       <StackPanel x:Name="PrivacyPage" Visibility="Collapsed">
+      <!-- ADR-0046: this PC first; the service only after the user allowed it. What was found stays here until the user removes it. -->
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <Grid Margin="0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="{res:Text Settings.Lyrics}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
+              <TextBlock Text="{res:Text Settings.LyricsHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button x:Name="LyricsSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
+                    c:SwitchState.IsOn="{Binding LyricsAllowed}" Command="{Binding ToggleLyricsCommand}"
+                    automation:AutomationProperties.Name="{res:Text Settings.Lyrics}"
+                    automation:AutomationProperties.HelpText="{res:Text Settings.LyricsHint}" />
+          </Grid>
+
+          <StackPanel Margin="0,12,0,0" Visibility="{Binding CanForgetLyrics, Converter={StaticResource BoolToVisible}}">
+            <Button x:Name="ForgetLyricsButton" Content="{res:Text Settings.ForgetLyrics}" Command="{Binding ForgetLyricsCommand}"
+                    Style="{DynamicResource Lunar.Style.ActionButton}" HorizontalAlignment="Left"
+                    automation:AutomationProperties.HelpText="{res:Text Settings.ForgetLyricsHint}" />
+            <TextBlock Text="{res:Text Settings.ForgetLyricsHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+            <TextBlock x:Name="LyricsResult" Text="{Binding LyricsResult}" Style="{StaticResource Hint}" TextWrapping="Wrap"
+                       Visibility="{Binding HasLyricsResult, Converter={StaticResource BoolToVisible}}"
+                       automation:AutomationProperties.LiveSetting="Polite" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
       <Border Style="{StaticResource Card}">
         <StackPanel>
           <Grid>

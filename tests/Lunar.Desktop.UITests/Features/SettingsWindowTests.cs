@@ -344,6 +344,44 @@ public sealed partial class SettingsWindowTests
         Assert.False(rig.Repository.Stored.Island.ActivityCard);
     });
 
+    // FE-60 to FE-62, ADR-0044 to ADR-0046.
+    [Theory]
+    [InlineData("MusicColorsSwitch", "Colour the open island like the music", true)]
+    [InlineData("NotificationsSwitch", "Show Windows notifications in the island", true)]
+    [InlineData("HideBannersSwitch", "Only in Lunar, not in the corner too", true)]
+    [InlineData("NotificationContentSwitch", "Show what a notification says", true)]
+    [InlineData("LyricsSwitch", "Look up lyrics online", false)]
+    public void TheSprint15SwitchesStartRightSaveAndAreNamed(string name, string label, bool on) => RunOnSta(() =>
+    {
+        using var rig = new Rig();
+        var button = rig.Named<Button>(name);
+        Assert.Equal(on, SwitchState.GetIsOn(button));
+        Assert.Equal(label, AutomationProperties.GetName(button));
+
+        button.Command.Execute(null);
+        Pump();
+
+        Assert.Equal(!on, SwitchState.GetIsOn(button));
+        var stored = rig.Repository.Stored;
+        Assert.Equal(!on, name switch
+        {
+            "MusicColorsSwitch" => stored.Appearance.MusicColors,
+            "NotificationsSwitch" => stored.Notifications.Enabled,
+            "HideBannersSwitch" => stored.Notifications.HideBanners,
+            "NotificationContentSwitch" => stored.Notifications.ShowContent,
+            _ => stored.Media.LyricsAllowed
+        });
+    });
+
+    [Fact]
+    public void WithoutNotificationsTheOtherTwoSwitchesWait() => RunOnSta(() =>
+    {
+        using var rig = new Rig(r => r.Stored = LunarSettings.Defaults with { Notifications = new NotificationSettings { Enabled = false } });
+
+        Assert.False(rig.Named<Button>("HideBannersSwitch").IsEnabled);
+        Assert.False(rig.Named<Button>("NotificationContentSwitch").IsEnabled);
+    });
+
     // FE-56, ADR-0038.
     [Fact]
     public void TheTwoNoticeSwitchesAndTheSecondNeedsTheFirst() => RunOnSta(() =>
@@ -642,7 +680,7 @@ public sealed partial class SettingsWindowTests
         });
 
         Assert.Equal(SettingsText.ReadOnly, rig.Named<TextBlock>("NoticeText").Text);
-        foreach (var name in new[] { "ReduceMotionSwitch", "AutoCollapseSwitch", "ActivityCardSwitch", "HideInFullscreenSwitch", "NoticesSwitch", "EyesSwitch", "DiagnosticsSwitch", "HideWhenDuplicatedSwitch", "OffsetUpButton", "OffsetDownButton", "ChooseFolderButton", "AskResetButton" })
+        foreach (var name in new[] { "ReduceMotionSwitch", "AutoCollapseSwitch", "ActivityCardSwitch", "HideInFullscreenSwitch", "NoticesSwitch", "NotificationsSwitch", "HideBannersSwitch", "NotificationContentSwitch", "MusicColorsSwitch", "LyricsSwitch", "EyesSwitch", "DiagnosticsSwitch", "HideWhenDuplicatedSwitch", "OffsetUpButton", "OffsetDownButton", "ChooseFolderButton", "AskResetButton" })
             Assert.False(rig.Named<Button>(name).IsEnabled, name);
         rig.InEachCategory(_ => Assert.All(Descendants<RadioButton>(rig.Window), r => Assert.False(r.IsEnabled)));
         Assert.True(rig.Window.Categories.IsEnabled); // looking is still possible

@@ -77,6 +77,9 @@ Already in this repository, not in the download yet:
 - **Your island:** choose when the eyes show, put the pages in your order and hide the ones you do not use.
 - **Tidier Settings** in categories, and shortcuts you set by pressing them.
 - **A short introduction** the first time Lunar starts.
+- **Windows notifications in the island**, WhatsApp included. They drop in one by one, and Windows' own banners are paused meanwhile.
+- **The colour of the music** behind the open island.
+- **Lyrics** that move with the song, whichever app plays it.
 
 ### New in 1.1.2
 
@@ -110,11 +113,15 @@ Disturb, the voice recorder and the automatic update check (1.0.6).
 ## Your privacy
 
 - Everything runs on your PC. Files, notes and recordings are never uploaded.
-- Lunar contacts the internet in only three ways:
+- Lunar contacts the internet in only four ways:
   - **The daily update check.** GitHub sees that someone asked. You can turn it off in Settings → Updates.
   - **The optional Usage page**, only after you switch it on.
   - **Screen translation**, only when you ask for a translation. It sends the recognised text, never a picture of your
     screen, to Microsoft Azure AI Translator with your own key, and only after you allowed it once. Nothing is kept.
+  - **Lyrics**, only while you have them open, only for songs without lyrics on your PC, and only after you allowed it
+    once. The title and the artist go to LRCLIB (lrclib.net). What was found is kept on your PC, so a song is asked for
+    only once.
+- Notifications are read on your PC to show them in the island. They are never stored, logged or sent.
 - No account and no telemetry. The local log records what happened, never what you were doing.
 - Lunar opens your microphone only when you press Record, and Windows shows its own microphone indicator.
   Please tell people before you record them. The music bars read only the level of what is playing, never the
@@ -157,9 +164,9 @@ A modular monolith with dependencies pointing inward:
 src/
   Lunar.Domain          pure business rules, no UI / OS / I/O
   Lunar.Application     use cases, models and ports (interfaces); depends only on Domain
-  Lunar.Windows         Windows adapters: display, audio (incl. playback levels), microphone, network, Bluetooth, media, PDF, Do Not Disturb, screen capture, OCR, shortcut, installer hand-off
+  Lunar.Windows         Windows adapters: display, audio (incl. playback levels), microphone, network, Bluetooth, media, local lyrics, PDF, notifications, Do Not Disturb, screen capture, OCR, shortcut, installer hand-off
   Lunar.Conversion      file conversion providers, planner, queue and output transaction
-  Lunar.Infrastructure  settings, logging, notes, recordings, Start with Windows, usage source, update feed, translator
+  Lunar.Infrastructure  settings, logging, notes, recordings, Start with Windows, usage source, update feed, translator, lyrics lookup and cache
   Lunar.Desktop         WPF views, view models, themes and the composition root (the executable)
 packaging/              WiX installer project, third-party notices and licence texts
 tests/                  one test project per layer; architecture tests enforce the reference rules

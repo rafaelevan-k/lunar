@@ -657,4 +657,35 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Settings.OpenShortcutInvalid" xml:space="preserve"><value>Tekan pintasan seperti Ctrl+Alt+L, dengan Ctrl, Alt, atau Win.</value></data>
   <data name="Settings.OpenShortcutSame" xml:space="preserve"><value>Terjemahan layar sudah memakai pintasan ini. Pilih yang lain.</value></data>
   <data name="Translate.ShortcutUsedByIsland" xml:space="preserve"><value>Pintasan ini sudah dipakai untuk membuka island. Pilih yang lain.</value></data>
+  <data name="Settings.MusicColors" xml:space="preserve"><value>Warnai island yang terbuka sesuai musik</value></data>
+  <data name="Settings.MusicColorsHint" xml:space="preserve"><value>Selama musik diputar, latar memakai warna utama sampulnya. Island yang tertutup tetap hitam.</value></data>
+  <data name="Settings.Notifications" xml:space="preserve"><value>Tampilkan notifikasi Windows di island</value></data>
+  <data name="Settings.NotificationsHint" xml:space="preserve"><value>Island yang tertutup terbuka beberapa detik untuk setiap notifikasi, termasuk WhatsApp. Lunar tidak pernah menyimpan isinya.</value></data>
+  <data name="Settings.HideBanners" xml:space="preserve"><value>Hanya di Lunar, tidak ikut muncul di pojok</value></data>
+  <data name="Settings.HideBannersHint" xml:space="preserve"><value>Menyalakan mode Jangan Ganggu Windows selama Lunar berjalan dan mengembalikannya saat Lunar ditutup. Semua notifikasi tetap ada di pusat notifikasi.</value></data>
+  <data name="Settings.NotificationContent" xml:space="preserve"><value>Tampilkan isi notifikasi</value></data>
+  <data name="Settings.NotificationContentHint" xml:space="preserve"><value>Jika mati, hanya nama aplikasinya yang tampil.</value></data>
+  <data name="Settings.Lyrics" xml:space="preserve"><value>Cari lirik secara online</value></data>
+  <data name="Settings.LyricsHint" xml:space="preserve"><value>Hanya untuk lagu yang liriknya tidak ada di PC ini, dan hanya saat Anda membuka lirik. Judul dan artis dikirim ke LRCLIB (lrclib.net), tidak ada yang lain.</value></data>
+  <data name="Settings.ForgetLyrics" xml:space="preserve"><value>Hapus lirik tersimpan</value></data>
+  <data name="Settings.ForgetLyricsHint" xml:space="preserve"><value>Lirik yang ditemukan disimpan di PC ini, jadi setiap lagu hanya dicari sekali. Isinya bisa menunjukkan lagu apa saja yang pernah Anda cari.</value></data>
+  <data name="Settings.LyricsForgotten" xml:space="preserve"><value>Lirik tersimpan sudah dihapus.</value></data>
+  <data name="Settings.LyricsForgetFailed" xml:space="preserve"><value>Sebagian lirik tidak bisa dihapus. Coba lagi.</value></data>
+  <data name="Notification.New" xml:space="preserve"><value>Notifikasi baru</value></data>
+  <data name="Notification.ExplainTitle" xml:space="preserve"><value>Notifikasi kini muncul di sini</value></data>
+  <data name="Notification.ExplainText" xml:space="preserve"><value>Pop-up dari Windows dijeda selama Lunar berjalan. Anda dapat mengubahnya di Pengaturan.</value></data>
+  <data name="Lyrics.Name" xml:space="preserve"><value>Lirik</value></data>
+  <data name="Lyrics.Shown" xml:space="preserve"><value>Ditampilkan</value></data>
+  <data name="Lyrics.Hidden" xml:space="preserve"><value>Disembunyikan</value></data>
+  <data name="Lyrics.Loading" xml:space="preserve"><value>Mencari lirik</value></data>
+  <data name="Lyrics.Ready" xml:space="preserve"><value>Lirik ditampilkan</value></data>
+  <data name="Lyrics.Pause" xml:space="preserve"><value>Tanpa nyanyian</value></data>
+  <data name="Lyrics.NoneFound" xml:space="preserve"><value>Lirik lagu ini tidak ditemukan.</value></data>
+  <data name="Lyrics.Failed" xml:space="preserve"><value>Lirik tidak bisa dicari. Periksa koneksi internet.</value></data>
+  <data name="Lyrics.TryAgain" xml:space="preserve"><value>Coba lagi</value></data>
+  <data name="Lyrics.Question" xml:space="preserve"><value>Cari lirik di internet?</value></data>
+  <data name="Lyrics.Explanation" xml:space="preserve"><value>Lunar mencari dulu di folder Musik di PC ini dan tidak menemukan lirik lagu ini. Lunar bisa bertanya ke {0} di internet. Hanya judul dan artis yang dikirim. Lirik yang ditemukan disimpan di PC ini, jadi setiap lagu hanya ditanyakan sekali.</value></data>
+  <data name="Lyrics.Allow" xml:space="preserve"><value>Izinkan</value></data>
+  <data name="Lyrics.NotNow" xml:space="preserve"><value>Nanti saja</value></data>
+  <data name="Lyrics.NotSaved" xml:space="preserve"><value>Izin tidak bisa disimpan.</value></data>
 </root>

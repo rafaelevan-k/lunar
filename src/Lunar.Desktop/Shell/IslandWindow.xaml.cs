@@ -19,6 +19,7 @@ public partial class IslandWindow : Window
         Deactivated += OnDeactivated;
         Closed += OnClosed;
         Pill.SizeChanged += OnPillSizeChanged;
+        Glow.Faded += OnGlowFaded;
     }
 
     private Lunar.Application.Settings.Models.IslandStyle _style;
@@ -57,12 +58,78 @@ public partial class IslandWindow : Window
     /// <summary>Puts the island's palette over the application's, or takes it away in High Contrast. Safe in any state, also while open. UI thread only.</summary>
     internal void ApplyPalette()
     {
+        TintSurfaces(null); // they are mixed from the palette and lie over it
         foreach (var dictionary in _palette)
             Resources.MergedDictionaries.Remove(dictionary);
         _palette = !SystemParameters.HighContrast && IslandPalette is { } load ? load() : [];
         foreach (var dictionary in _palette)
             Resources.MergedDictionaries.Add(dictionary);
         ApplyLine();
+        FollowGlow();
+    }
+
+    // How bright the surfaces and buttons on the coloured island are: a step lighter than it each, and secondary text keeps 4.5:1 on all of them.
+    private static readonly (string Name, double Luminance)[] TintedSurfaces = [("Surface", 0.032), ("Control", 0.04), ("ControlHover", 0.049)];
+
+    private System.Windows.Media.Color? _music;
+    private System.Windows.Media.Color? _surfaceTint;
+    private ResourceDictionary? _surfaces;
+    private bool _open;
+
+    /// <summary>
+    /// The colour of the music that plays, as in its picture, or null. The open island shows it (ADR-0044): another colour fades over, or is there at once
+    /// with reduced motion. The closed island and High Contrast do not. UI thread only.
+    /// </summary>
+    internal void SetMusic(System.Windows.Media.Color? tint)
+    {
+        if (tint == _music)
+            return;
+        _music = tint;
+        var still = ViewContent is DependencyObject content && Behaviors.Motion.GetReduceMotion(content);
+        Glow.SetTint(tint is { } color ? Features.MediaControls.ArtworkTint.Deepen(color) : null, animate: _open && _palette.Count > 0 && !still);
+        FollowGlow();
+    }
+
+    private void OnGlowFaded(object? sender, EventArgs e) => FollowGlow();
+
+    private void FollowGlow()
+    {
+        var open = _open && _palette.Count > 0;
+        Glow.Visibility = open && (_music is not null || Glow.IsFading) ? Visibility.Visible : Visibility.Collapsed;
+        TintSurfaces(open ? _music : null);
+    }
+
+    // At rest: nothing of a page is seen, or all of it.
+    private void SetOpen(bool open)
+    {
+        _open = open;
+        Glow.Grown = open ? 1 : 0;
+        FollowGlow();
+    }
+
+    // One dictionary for all of them, so the tree is asked only once to look its brushes up again.
+    private void TintSurfaces(System.Windows.Media.Color? tint)
+    {
+        if (tint == _surfaceTint)
+            return;
+        _surfaceTint = tint;
+        if (_surfaces is not null)
+            Resources.MergedDictionaries.Remove(_surfaces);
+        _surfaces = null;
+        if (tint is not { } color)
+            return;
+        var surfaces = new ResourceDictionary();
+        foreach (var (name, luminance) in TintedSurfaces)
+        {
+            if (TryFindResource("Lunar.Color." + name) is not System.Windows.Media.Color plain)
+                continue;
+            var brush = new System.Windows.Media.SolidColorBrush(Features.MediaControls.ArtworkTint.TintSurface(plain, color, luminance));
+            brush.Freeze();
+            surfaces["Lunar.Brush." + name] = brush;
+        }
+
+        _surfaces = surfaces;
+        Resources.MergedDictionaries.Add(surfaces);
     }
 
     private IslandActivity _lineActivity;
@@ -126,6 +193,7 @@ public partial class IslandWindow : Window
             var inner = Pill.BorderThickness;
             var content = IslandOutline.Notch(Math.Max(0, Pill.ActualWidth - inner.Left - inner.Right), Math.Max(0, Pill.ActualHeight - inner.Bottom), shoulders: !SystemParameters.HighContrast);
             ViewHost.Clip = content;
+            Glow.Clip = content;
             return;
         }
 
@@ -137,6 +205,7 @@ public partial class IslandWindow : Window
         var clip = new System.Windows.Media.RectangleGeometry(new Rect(0, 0, width, height), radius, radius);
         clip.Freeze();
         ViewHost.Clip = clip;
+        Glow.Clip = clip;
     }
 
     /// <summary>
@@ -287,6 +356,8 @@ public partial class IslandWindow : Window
             System.Windows.Media.CompositionTarget.Rendering += OnRendering;
         }
 
+        _open = OpenSize.Height - closed.Height > 1; // the movement shows or hides a page; otherwise only the closed pill changes its width
+        FollowGlow();
         (ViewContent as IIslandMotionContent)?.BeginMotion(); // also when a movement turns around: the pages may only now be shown
         DrawOutline();
     }
@@ -386,9 +457,11 @@ public partial class IslandWindow : Window
         }
 
         ViewHost.Clip = clip;
+        Glow.Clip = clip;
         PlaceSecond();
         var travel = OpenSize.Height - _closed.Height;
         var grown = travel > 1 ? (_height.Value - _closed.Height) / travel : 0; // only the closed pill changes its width: no page is seen
+        Glow.Grown = grown;
         (ViewContent as IIslandMotionContent)?.Move(grown, _stage.Width > 0 ? shape.Width / _stage.Width : 1);
     }
 
@@ -424,12 +497,14 @@ public partial class IslandWindow : Window
     {
         StopMoving();
         PlacePill(size.Width, size.Height);
+        SetOpen(size.Height > IslandLayout.IdleHeight + 1);
     }
 
     /// <summary>Stops any movement. An idle pill rests at its own size in the middle of the window; an expanded one fills the window.</summary>
     internal void ResetPill(bool idle, double idleWidth = IslandLayout.IdleWidth, double idleHeight = IslandLayout.IdleHeight)
     {
         StopMoving(); // a replaced movement is never reported
+        SetOpen(!idle);
         if (idle)
         {
             PlacePill(idleWidth, idleHeight);
@@ -527,6 +602,7 @@ public partial class IslandWindow : Window
         Deactivated -= OnDeactivated;
         Closed -= OnClosed;
         Pill.SizeChanged -= OnPillSizeChanged;
+        Glow.Faded -= OnGlowFaded;
         StopMoving();
     }
 }

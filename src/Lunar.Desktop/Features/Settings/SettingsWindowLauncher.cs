@@ -25,6 +25,7 @@ internal sealed class SettingsWindowLauncher : IDisposable
     private readonly Lunar.Desktop.Features.Translate.TranslationSettingsViewModel? _translation;
     private readonly OpenShortcutViewModel? _openShortcut;
     private readonly Action? _showIntroduction;
+    private readonly Func<CancellationToken, Task<bool>>? _forgetLyrics;
     private SettingsWindow? _window;
     private SettingsViewModel? _model;
     private bool _disposed;
@@ -42,8 +43,10 @@ internal sealed class SettingsWindowLauncher : IDisposable
         Lunar.Desktop.Features.Updates.UpdatePromptViewModel? updates = null,
         Lunar.Desktop.Features.Translate.TranslationSettingsViewModel? translation = null,
         OpenShortcutViewModel? openShortcut = null,
-        Action? showIntroduction = null)
+        Action? showIntroduction = null,
+        Func<CancellationToken, Task<bool>>? forgetLyrics = null)
     {
+        _forgetLyrics = forgetLyrics;
         _showIntroduction = showIntroduction;
         _translation = translation;
         _openShortcut = openShortcut;
@@ -71,6 +74,7 @@ internal sealed class SettingsWindowLauncher : IDisposable
         {
             Translation = _translation,
             OpenShortcut = _openShortcut,
+            ForgetLyrics = _forgetLyrics,
             ShowIntroductionCommand = _showIntroduction is { } show ? new RelayCommand(show) : null
         };
 

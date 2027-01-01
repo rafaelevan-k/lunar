@@ -5,12 +5,13 @@
              xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
              xmlns:c="clr-namespace:Lunar.Desktop.Controls"
              xmlns:behaviors="clr-namespace:Lunar.Desktop.Behaviors"
+             xmlns:media="clr-namespace:Lunar.Desktop.Features.MediaControls"
              Focusable="False" IsTabStop="False" Background="Transparent"
              automation:AutomationProperties.Name="{res:Text X.Media}">
   <!--
     FE-17: the Media page. It only binds to MediaPageViewModel (state and commands); there is no Windows API here and no logic
     in the code-behind. Four faces, one visible at a time: loading (placeholder), no session (an explanation), unavailable
-    (the reason and Retry) and a session (artwork, title, artist, source, timeline, transport). Every colour, size and font
+    (the reason and Retry) and a session (artwork, title, artist, source, timeline, transport, or its lyrics: FE-62). Every colour, size and font
     comes from the theme tokens. Long text is cut with an ellipsis on one line and shown in full in its tooltip. The side
     margins keep the content clear of the swiper's arrow buttons.
   -->
@@ -49,7 +50,7 @@
     </StackPanel>
 
     <!-- A session. -->
-    <Grid x:Name="SessionFace" VerticalAlignment="Center" Visibility="{Binding HasSession, Converter={StaticResource BoolToVisible}}">
+    <Grid x:Name="SessionFace" VerticalAlignment="Center" Visibility="{Binding ShowsSession, Converter={StaticResource BoolToVisible}}">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
@@ -57,11 +58,12 @@
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
-      <!-- Artwork, then title, artist and source. -->
+      <!-- Artwork, then title, artist and source, then the way to the lyrics. -->
       <Grid Grid.Row="0" automation:AutomationProperties.Name="{Binding Summary}">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
         <!-- Fixed square: the image when there is one, otherwise a music note on the surface colour. -->
@@ -98,6 +100,12 @@
           <TextBlock x:Name="SourceText" Text="{Binding SourceLine}" ToolTip="{Binding SourceLine}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
                      Style="{DynamicResource Lunar.Text.Caption}" Margin="0,4,0,0" />
         </StackPanel>
+
+        <!-- FE-62. Its twin in the lyrics panel closes it again; the page moves the keyboard from one to the other. -->
+        <c:IconButton x:Name="LyricsButton" Grid.Column="2" Style="{DynamicResource Lunar.Style.SoftIconButton}" Margin="10,0,0,0" VerticalAlignment="Center"
+                      Glyph="&#xE8BD;" Label="{res:Text Lyrics.Name}" Command="{Binding Lyrics.ToggleCommand}" Click="OnLyricsButtonClick"
+                      automation:AutomationProperties.ItemStatus="{res:Text Lyrics.Hidden}"
+                      Visibility="{Binding Lyrics, Converter={x:Static c:NullToVisibilityConverter.Instance}}" />
       </Grid>
 
       <!-- Timeline: position, a read-only bar, length. A stream without a timeline or a timeline that cannot be seeked says so. -->
@@ -160,6 +168,11 @@
                         Visibility="{Binding ShowAutomatic, Converter={StaticResource BoolToVisible}}" />
         </StackPanel>
       </StackPanel>
+    </Grid>
+
+    <!-- The lyrics of the session, in place of its artwork and timeline. -->
+    <Grid x:Name="LyricsFace" Visibility="{Binding ShowsLyrics, Converter={StaticResource BoolToVisible}}">
+      <media:LyricsView x:Name="LyricsPanel" DataContext="{Binding Lyrics}" CloseRequested="OnLyricsClosed" />
     </Grid>
 
     <!-- One error line, in place; it takes no room while there is none. -->

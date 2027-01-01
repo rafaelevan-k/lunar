@@ -1,0 +1,150 @@
+<UserControl x:Class="Lunar.Desktop.Features.MediaControls.LyricsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Lunar.Desktop.Resources"
+             xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
+             xmlns:c="clr-namespace:Lunar.Desktop.Controls"
+             Focusable="False" IsTabStop="False" Background="Transparent"
+             automation:AutomationProperties.Name="{res:Text Lyrics.Name}">
+  <!--
+    FE-62, ADR-0046: the lyrics of the playing song, in place of the Media page's artwork and timeline. A short header keeps play/pause and the way
+    back in reach; below it one face at a time: loading, the question before the internet is asked, none found, failed, or the lines. The sung line is
+    bright and in the middle, the others are dim but still readable on a coloured island. Colours and sizes come from the theme tokens.
+  -->
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVisible" />
+  </UserControl.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Grid Grid.Row="0" Margin="0,2,0,6">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <c:IconButton x:Name="PlayPauseButton" Grid.Column="0" Style="{DynamicResource Lunar.Style.SoftIconButton}" Margin="2,0,0,0" VerticalAlignment="Center"
+                    Glyph="{Binding Media.PlayPauseGlyph}" Label="{Binding Media.PlayPauseLabel}" Command="{Binding Media.PlayPauseCommand}" />
+      <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
+        <TextBlock x:Name="TitleText" Text="{Binding Media.Title}" ToolTip="{Binding Media.Title}" TextWrapping="NoWrap" Style="{DynamicResource Lunar.Text.Body}" />
+        <TextBlock x:Name="ArtistText" Text="{Binding Media.Artist}" ToolTip="{Binding Media.Artist}" TextWrapping="NoWrap" Style="{DynamicResource Lunar.Text.Caption}" />
+      </StackPanel>
+      <c:IconButton x:Name="CloseButton" Grid.Column="2" Style="{DynamicResource Lunar.Style.SoftIconButton}" Margin="0,0,2,0" VerticalAlignment="Center"
+                    Glyph="&#xE8BD;" Label="{res:Text Lyrics.Name}" Command="{Binding ToggleCommand}"
+                    Click="OnCloseClick" automation:AutomationProperties.ItemStatus="{res:Text Lyrics.Shown}" />
+    </Grid>
+
+    <!-- Loading. -->
+    <StackPanel x:Name="LoadingFace" Grid.Row="1" VerticalAlignment="Center" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisible}}"
+                automation:AutomationProperties.Name="{res:Text Lyrics.Loading}">
+      <c:SkeletonBlock Height="16" Margin="0,0,60,10" />
+      <c:SkeletonBlock Height="16" Margin="0,0,20,10" />
+      <c:SkeletonBlock Height="16" Margin="0,0,90,0" />
+    </StackPanel>
+
+    <!-- Before the internet is asked for the first time. -->
+    <ScrollViewer x:Name="QuestionFace" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                  Visibility="{Binding IsNotAllowed, Converter={StaticResource BoolToVisible}}">
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Text="{res:Text Lyrics.Question}" Style="{DynamicResource Lunar.Text.Subtitle}" TextWrapping="Wrap" />
+        <TextBlock x:Name="ExplanationText" Text="{Binding Explanation}" Style="{DynamicResource Lunar.Text.Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
+        <TextBlock x:Name="ConsentErrorText" Text="{Binding ConsentError}" Style="{DynamicResource Lunar.Text.Error}" TextWrapping="Wrap" Margin="0,4,0,0"
+                   Visibility="{Binding ConsentError, Converter={x:Static c:NullToVisibilityConverter.Instance}}" />
+        <WrapPanel Margin="0,8,0,0">
+          <Button x:Name="AllowButton" Content="{res:Text Lyrics.Allow}" Command="{Binding AllowCommand}" Click="OnAnswerClick" Margin="2,2,8,2"
+                  Style="{DynamicResource Lunar.Style.SoftButton}" automation:AutomationProperties.HelpText="{Binding Explanation}" />
+          <Button x:Name="NotNowButton" Content="{res:Text Lyrics.NotNow}" Command="{Binding NotNowCommand}" Click="OnCloseClick" Margin="2"
+                  Style="{DynamicResource Lunar.Style.SoftButton}" />
+        </WrapPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- None. -->
+    <TextBlock x:Name="NoneFoundText" Grid.Row="1" Text="{res:Text Lyrics.NoneFound}" Style="{DynamicResource Lunar.Text.Secondary}" TextWrapping="Wrap"
+               TextAlignment="Center" VerticalAlignment="Center" Visibility="{Binding IsNoneFound, Converter={StaticResource BoolToVisible}}" />
+
+    <!-- The internet could not be asked. -->
+    <StackPanel x:Name="FailedFace" Grid.Row="1" VerticalAlignment="Center" Visibility="{Binding IsFailed, Converter={StaticResource BoolToVisible}}">
+      <TextBlock x:Name="FailedText" Text="{res:Text Lyrics.Failed}" Style="{DynamicResource Lunar.Text.Secondary}" TextWrapping="Wrap" TextAlignment="Center" />
+      <Button x:Name="RetryButton" Content="{res:Text Lyrics.TryAgain}" Command="{Binding RetryCommand}" Click="OnAnswerClick" HorizontalAlignment="Center"
+              Margin="0,8,0,0" Style="{DynamicResource Lunar.Style.SoftButton}" />
+    </StackPanel>
+
+    <!--
+      The lines. One tab stop, arrow keys inside, Enter seeks. The items carry no live setting, so a screen reader reads them when asked and stays quiet
+      while the song goes on.
+    -->
+    <ListBox x:Name="LineList" Grid.Row="1" ItemsSource="{Binding Lines}" Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}"
+             KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained"
+             automation:AutomationProperties.Name="{res:Text Lyrics.Name}"
+             Visibility="{Binding HasLines, Converter={StaticResource BoolToVisible}}"
+             PreviewMouseWheel="OnUserScroll" PreviewKeyDown="OnLinesKeyDown" PreviewGotKeyboardFocus="OnLinesGettingFocus">
+      <ListBox.Template>
+        <ControlTemplate TargetType="ListBox">
+          <ScrollViewer x:Name="Scroller" Background="Transparent" Focusable="False" CanContentScroll="False" HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Hidden">
+            <ItemsPresenter Margin="{TemplateBinding Padding}" />
+          </ScrollViewer>
+          <ControlTemplate.Triggers>
+            <!-- Lines without times are scrolled by hand, so they get a scroll bar. -->
+            <DataTrigger Binding="{Binding IsTimed}" Value="False">
+              <Setter TargetName="Scroller" Property="VerticalScrollBarVisibility" Value="Auto" />
+            </DataTrigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </ListBox.Template>
+      <ListBox.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel />
+        </ItemsPanelTemplate>
+      </ListBox.ItemsPanel>
+      <ListBox.ItemContainerStyle>
+        <Style TargetType="ListBoxItem">
+          <Setter Property="automation:AutomationProperties.Name" Value="{Binding Name}" />
+          <Setter Property="FocusVisualStyle" Value="{DynamicResource Lunar.Style.FocusVisual}" />
+          <EventSetter Event="PreviewMouseLeftButtonUp" Handler="OnLineClicked" />
+          <EventSetter Event="KeyDown" Handler="OnLineKeyDown" />
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ListBoxItem">
+                <Border Background="Transparent" Padding="4,3">
+                  <TextBlock x:Name="Words" Text="{Binding Text}" TextWrapping="Wrap" TextTrimming="None" FontFamily="{DynamicResource Lunar.Font.Family}"
+                             FontSize="{DynamicResource Lunar.Font.Size.Subtitle}" FontWeight="SemiBold" Foreground="{DynamicResource Lunar.Brush.TextSecondary}" />
+                </Border>
+                <ControlTemplate.Triggers>
+                  <DataTrigger Binding="{Binding IsTimed}" Value="False">
+                    <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource Lunar.Brush.TextPrimary}" />
+                    <Setter TargetName="Words" Property="FontSize" Value="{DynamicResource Lunar.Font.Size.Body}" />
+                    <Setter TargetName="Words" Property="FontWeight" Value="Normal" />
+                  </DataTrigger>
+                  <!-- A line that can be clicked says so: a hand, and bright under the pointer. -->
+                  <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                      <Condition Binding="{Binding IsTimed}" Value="True" />
+                      <Condition Binding="{Binding DataContext.Media.CanSeek, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Cursor" Value="Hand" />
+                  </MultiDataTrigger>
+                  <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                      <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                      <Condition Binding="{Binding DataContext.Media.CanSeek, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource Lunar.Brush.TextPrimary}" />
+                  </MultiDataTrigger>
+                  <DataTrigger Binding="{Binding IsSung}" Value="True">
+                    <Setter TargetName="Words" Property="Foreground" Value="{DynamicResource Lunar.Brush.TextPrimary}" />
+                  </DataTrigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+      </ListBox.ItemContainerStyle>
+    </ListBox>
+  </Grid>
+</UserControl>

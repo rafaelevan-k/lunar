@@ -15,6 +15,7 @@ namespace Lunar.Desktop.Shell;
 /// <item>An outside click asks the state machine for a collapse; it happens after 300 ms unless the user presses back inside or a guard holds.</item>
 /// <item>Keyboard focus inside the island is one of those guards. Clicking another app takes the focus away first, so typing in Notes does not
 /// keep the island open; the on-screen keyboard takes no focus, so using it does.</item>
+/// <item>A notification's card closes by itself and the user is working elsewhere meanwhile, so it is left alone (ADR-0045).</item>
 /// <item>A watcher that cannot start leaves the island open; the adapter has logged it, and the next opening tries again.</item>
 /// </list>
 /// UI thread only, except the watcher's event, which is marshalled through <c>post</c>. Nothing about a click is kept or logged.
@@ -82,7 +83,7 @@ internal sealed class OutsideClickController : IDisposable
 
     private void OnIslandChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(IslandViewModel.IsExpanded))
+        if (e.PropertyName is nameof(IslandViewModel.IsExpanded) or nameof(IslandViewModel.Card))
             Follow();
     }
 
@@ -103,7 +104,7 @@ internal sealed class OutsideClickController : IDisposable
 
     private void Follow()
     {
-        var run = !_disposed && _island.IsExpanded && _window.IsVisible && _settings.Current.Appearance.AutoCollapse;
+        var run = !_disposed && _island.IsExpanded && _island.Card != IslandActivity.Notification && _window.IsVisible && _settings.Current.Appearance.AutoCollapse;
         if (run == _running)
             return;
 

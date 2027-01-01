@@ -37,6 +37,7 @@ public sealed class IslandActivityController : IDisposable
     private Lunar.Desktop.Features.Translate.TranslateCoordinator? _translate;
     private FrameworkElement? _translateView;
     private SecondActivityView? _second;
+    private bool _musicColors = true;
     private readonly FrameworkElement?[] _banners = new FrameworkElement?[2];
     private bool _wasShown;
     private bool _wasPaused;
@@ -155,6 +156,19 @@ public sealed class IslandActivityController : IDisposable
         ArgumentNullException.ThrowIfNull(window);
         _window = window;
         FollowLine();
+        FollowMusic();
+    }
+
+    /// <summary>Files hover over the closed island (ADR-0042).</summary>
+    public bool IsDropping => _banners[(int)IslandBanner.Drop] is not null;
+
+    /// <summary>The setting appearance.musicColors: the open island takes the colour of the music (ADR-0044). Applied at once. UI thread only.</summary>
+    public void SetMusicColors(bool on)
+    {
+        if (_disposed || _musicColors == on)
+            return;
+        _musicColors = on;
+        FollowMusic();
     }
 
     /// <summary>Shows <paramref name="view"/> in the closed island over what runs, or takes it away (null). What runs goes on. UI thread only.</summary>
@@ -210,11 +224,18 @@ public sealed class IslandActivityController : IDisposable
 
     private void OnTintChanged(object? sender, EventArgs e)
     {
-        if (!_disposed)
-            FollowLine();
+        if (_disposed)
+            return;
+        FollowLine();
+        FollowMusic();
     }
 
     private void FollowLine() => _window?.SetLine(Current, (_mediaView as MediaPillView)?.Tint);
+
+    // Also while another activity has the pill. ShowsInIsland stays true for 3 seconds after the music stops; with the media pill switched off it is never
+    // true, so then only playing itself counts.
+    private void FollowMusic() =>
+        _window?.SetMusic(_musicColors && _media is { } media && (media.ShowsInIsland || media.IsPlaying) ? (_mediaView as MediaPillView)?.Tint : null);
 
     private void OnTranslateChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -224,8 +245,12 @@ public sealed class IslandActivityController : IDisposable
 
     private void OnMediaChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MediaPillViewModel.ShowsInIsland) && !_disposed)
+        if (_disposed)
+            return;
+        if (e.PropertyName == nameof(MediaPillViewModel.ShowsInIsland))
             Update();
+        else if (e.PropertyName == nameof(MediaPillViewModel.IsPlaying))
+            FollowMusic();
     }
 
     private void OnIslandChanged(object? sender, PropertyChangedEventArgs e)
@@ -260,6 +285,7 @@ public sealed class IslandActivityController : IDisposable
         (_mediaView as MediaPillView)?.SetStyle(_island.Style);
         Second = IslandActivitySelector.ChooseSecond(_records.ShowsInIsland, _translate?.ShowsInIsland == true, _focus.IsActive, _media?.ShowsInIsland == true);
         FollowLine();
+        FollowMusic();
         FollowSecond();
         _shell.SetIdleActivity(Banner ?? Current switch
         {

@@ -64,6 +64,10 @@ public partial class App : System.Windows.Application
     private ConverterGuardLink? _converterGuards;
     private PillDrop? _pillDrop;
     private IslandNotices? _notices;
+    private LyricsViewModel? _lyrics;
+    private LyricsLifetime? _lyricsLifetime;
+    private IslandNotifications? _notifications;
+    private Lunar.Application.Notifications.BannerHold? _bannerHold;
     private Lunar.Desktop.Features.Recorder.RecordsGuardLink? _recordsGuards;
     private OutsideClickController? _outsideClicks;
     private ConverterQueueViewModel? _converterQueue;
@@ -277,6 +281,9 @@ public partial class App : System.Windows.Application
             _services.GetRequiredService<SeekMedia>(),
             work => { if (Dispatcher.CheckAccess()) work(); else Dispatcher.BeginInvoke(work); },
             _log);
+        // ADR-0046: nothing is looked up before the user opens the lyrics.
+        _lyrics = new LyricsViewModel(_media, _services.GetRequiredService<Lunar.Application.Lyrics.LyricsService>(), "LRCLIB (lrclib.net)", toUi, _log);
+        _media.UseLyrics(_lyrics);
         _converterQueue = new ConverterQueueViewModel(
             _services.GetRequiredService<StartConversion>(),
             _services.GetRequiredService<IConversionQueue>(),
@@ -336,8 +343,10 @@ public partial class App : System.Windows.Application
         var activityPages = new ActivityPages(viewModel, navigation, notesHost,
             activity => _settingsService?.Current.Island.ActivityCard == true && _activityCards?.CanShow(activity) == true);
         var allPages = new RelayCommand(() => viewModel.ShowPages());
+        var notificationCard = new Lunar.Desktop.Features.Notifications.NotificationCard();
         _shell.SetCards(new Dictionary<IslandActivity, FrameworkElement>
         {
+            [IslandActivity.Notification] = notificationCard,
             [IslandActivity.MediaPlaying] = new Lunar.Desktop.Features.Cards.MediaCard { DataContext = _media, AllPagesCommand = allPages },
             [IslandActivity.FocusCountdown] = new Lunar.Desktop.Features.Cards.FocusCard { DataContext = _pomodoroPage, AllPagesCommand = allPages },
             [IslandActivity.Recording] = new Lunar.Desktop.Features.Cards.RecordingCard { DataContext = _records, AllPagesCommand = allPages }
@@ -372,12 +381,14 @@ public partial class App : System.Windows.Application
         IslandStyleApplier.Apply(settings.Appearance.IslandStyle, viewModel, _shell, _window, _position, place: false);
         _shell.SetEyes(settings.Appearance.Eyes); // ADR-0043
         _activity.AttachWindow(_window); // the line around the Pill follows the activity (ADR-0033)
+        _activity.SetMusicColors(settings.Appearance.MusicColors); // and the open island takes the colour of the music (ADR-0044)
         _activity.AttachSecond(new SecondActivityView(_mediaPill, _pomodoroPage), activityPages.Open); // a second activity beside the pill (ADR-0037)
         _pillDrop = new PillDrop(_window.PillElement, viewModel, _activity, navigation, _converter, new DispatcherOneShotTimer()); // ADR-0042
         _settingsService.Changed += (_, e) => toUi(() =>
         {
             ApplyIslandStyle(e.Current.Appearance.IslandStyle);
             _shell?.SetEyes(e.Current.Appearance.Eyes);
+            _activity?.SetMusicColors(e.Current.Appearance.MusicColors);
             navigation.Arrange(Lunar.Application.Shell.PageLayout.Parse(e.Current.Island.Pages, e.Current.Island.HiddenPages));
         });
         SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
@@ -388,6 +399,15 @@ public partial class App : System.Windows.Application
         // ADR-0038: short notices in the closed island, never while it is off the screen.
         _notices = new IslandNotices(viewModel, _activity, _shell, navigation, _services.GetRequiredService<Lunar.Application.Notices.NoticeMonitor>(), _converterQueue,
             _services.GetRequiredService<IVolumeService>(), _services.GetRequiredService<IBrightnessService>(), _settingsService, () => _visibility.IsHidden, new DispatcherOneShotTimer(), toUi);
+        // ADR-0045: Windows' notifications, one after the other, in the same island.
+        _bannerHold = _services.GetRequiredService<Lunar.Application.Notifications.BannerHold>();
+        var notificationSound = _services.GetRequiredService<INotificationSound>();
+        var appLauncher = _services.GetRequiredService<IAppLauncher>();
+        _notifications = new IslandNotifications(viewModel, _activity, _shell, notificationCard,
+            _services.GetRequiredService<INotificationFeed>(), new Lunar.Application.Notifications.NotificationQueue(TimeProvider.System), _settingsService,
+            _bannerHold.WantsSilenceAsync, notificationSound.Play, app => appLauncher.Open(app),
+            () => _visibility?.HasReason == true, () => _activity?.IsDropping == true, new DispatcherOneShotTimer(), TimeProvider.System, toUi);
+        _visibility.Changed += () => _notifications?.TryAgain();
         _opener = new IslandOpener(viewModel, _visibility, new IslandWindowKeyboard(_window, _shell), _services.GetRequiredService<IForegroundReturn>());
         _duplicates = new DuplicateDisplayHider(
             _services.GetRequiredService<IDisplayDuplication>(),
@@ -415,6 +435,7 @@ public partial class App : System.Windows.Application
         _clockLifetime = new ClockLifetime(viewModel, _system);
         _brightnessLifetime = new BrightnessLifetime(viewModel, navigation, _brightness);
         _mediaLifetime = new MediaLifetime(viewModel, _media);
+        _lyricsLifetime = new LyricsLifetime(viewModel, navigation, _lyrics);
         _usageLifetime = new UsageLifetime(viewModel, _usage);
         _notesLifetime = new NotesLifetime(viewModel, _notes); // the open note is saved when the island collapses
         // A limit that resets gets a small pop-up at the bottom right; Escape in the island closes it (it never takes focus itself).
@@ -465,7 +486,8 @@ public partial class App : System.Windows.Application
             updates: _updatePrompt,
             translation: _translationSettings,
             openShortcut: _openShortcutSettings,
-            showIntroduction: () => _introduction?.Show());
+            showIntroduction: () => _introduction?.Show(),
+            forgetLyrics: ForgetLyricsAsync);
         _introduction = new IntroductionLauncher(
             _settingsService,
             _settingsWindow.NewModel,
@@ -525,12 +547,46 @@ public partial class App : System.Windows.Application
             _notes.InitializeAsync(_lifetime.Token),
             RemoveLegacyUsageTokenAsync(),
             (_recording = _services.GetRequiredService<Lunar.Application.Recording.RecordingService>()).RecoverAsync(_lifetime.Token),
-            _pomodoro!.RecoverAsync(_lifetime.Token),
+            RecoverDoNotDisturbAsync(),
             _services.GetRequiredService<ConversionOrchestrator>().RecoverAbandonedAsync());
 
         // ADR-0025: an installer left from an update is removed off the UI thread, then the daily check is scheduled (the first one after 30 s).
         var updates = _services.GetRequiredService<Lunar.Application.Updates.UpdateService>();
         await Task.Run(updates.Start);
+    }
+
+    // The focus timer's repair first, then the banners' own, and only then is anything held (ADR-0045).
+    private async Task RecoverDoNotDisturbAsync()
+    {
+        await _pomodoro!.RecoverAsync(_lifetime.Token);
+        await _bannerHold!.RecoverAsync(_lifetime.Token);
+        if (_lifetime.IsCancellationRequested)
+            return; // shutting down: nothing is held any more
+        _settingsService!.Changed += (_, e) => ApplyBannerHold(e.Current);
+        ApplyBannerHold(_settingsService.Current);
+    }
+
+    // Never throws, and does nothing when nothing changed.
+    private void ApplyBannerHold(Lunar.Application.Settings.Models.LunarSettings settings) =>
+        _ = _bannerHold?.SetEnabledAsync(settings.Notifications.Enabled && settings.Notifications.HideBanners);
+
+    private async Task PutDoNotDisturbBackAsync()
+    {
+        if (_bannerHold is not null)
+            await _bannerHold.SetEnabledAsync(false).ConfigureAwait(false); // first, or it would be taken again when the session ends
+        if (_pomodoro is not null)
+            await _pomodoro.ShutdownAsync().ConfigureAwait(false);
+        if (_bannerHold is not null)
+            await _bannerHold.ShutdownAsync().ConfigureAwait(false);
+    }
+
+    private async Task<bool> ForgetLyricsAsync(CancellationToken ct)
+    {
+        if (_services is null)
+            return false;
+        var cleared = await _services.GetRequiredService<Lunar.Application.Abstractions.Media.ILyricsCache>().ClearAsync(ct);
+        _services.GetRequiredService<Lunar.Application.Lyrics.LyricsService>().Forget();
+        return cleared.IsSuccess;
     }
 
     private async Task IntroduceAsync(Task ready)
@@ -653,7 +709,9 @@ public partial class App : System.Windows.Application
         // Do Not Disturb is put back, whatever else happens at exit (ADR-0023). As for the note above, nothing here comes back to this thread.
         try
         {
-            _pomodoro?.ShutdownAsync().Wait(TimeSpan.FromSeconds(6));
+            _notifications?.Dispose(); // nothing more is read or shown
+            _notifications = null;
+            Task.Run(PutDoNotDisturbBackAsync).Wait(TimeSpan.FromSeconds(8));
         }
         catch (AggregateException ex)
         {
@@ -730,6 +788,10 @@ public partial class App : System.Windows.Application
         _records = null;
         _notes?.Dispose();
         _notes = null;
+        _lyricsLifetime?.Dispose();
+        _lyricsLifetime = null;
+        _lyrics?.Dispose();
+        _lyrics = null;
         _media?.Dispose();
         _media = null;
         _converterBusy?.Dispose();

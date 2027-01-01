@@ -1,0 +1,64 @@
+<UserControl x:Class="Lunar.Desktop.Features.Notifications.NotificationCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Height="90" Focusable="False" IsTabStop="False" Background="Transparent">
+  <!-- FE-61, ADR-0045: one notification. The height is fixed, so the island keeps its size from one notification to the next. The whole card is one
+       button. Two places hold the one that comes and the one that leaves; no logic here. -->
+  <UserControl.Resources>
+    <DataTemplate x:Key="Face">
+      <Grid Height="74">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="40" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid Width="40" Height="40" VerticalAlignment="Center">
+          <Grid.Clip>
+            <RectangleGeometry Rect="0,0,40,40" RadiusX="10" RadiusY="10" />
+          </Grid.Clip>
+          <Grid x:Name="Bell" Background="{DynamicResource Lunar.Brush.Control}" Visibility="Collapsed">
+            <TextBlock Text="&#xEA8F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{DynamicResource Lunar.Brush.TextPrimary}" />
+          </Grid>
+          <Image x:Name="AppIcon" Source="{Binding Icon}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+        </Grid>
+        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+          <TextBlock x:Name="AppText" Text="{Binding App}" Style="{DynamicResource Lunar.Text.Caption}" TextTrimming="CharacterEllipsis"
+                     LineHeight="16" LineStackingStrategy="BlockLineHeight" />
+          <TextBlock x:Name="TitleText" Text="{Binding Title}" Style="{DynamicResource Lunar.Text.Body}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                     LineHeight="20" LineStackingStrategy="BlockLineHeight" />
+          <TextBlock x:Name="BodyText" Text="{Binding Body}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                     LineHeight="18" LineStackingStrategy="BlockLineHeight" MaxHeight="36" />
+        </StackPanel>
+      </Grid>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+          <Setter TargetName="Bell" Property="Visibility" Value="Visible" />
+          <Setter TargetName="AppIcon" Property="Visibility" Value="Collapsed" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding App}" Value="">
+          <Setter TargetName="AppText" Property="Visibility" Value="Collapsed" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Title}" Value="">
+          <Setter TargetName="TitleText" Property="Visibility" Value="Collapsed" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Body}" Value="">
+          <Setter TargetName="BodyText" Property="Visibility" Value="Collapsed" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+  </UserControl.Resources>
+  <Button x:Name="OpenButton" Click="OnClick" Cursor="Hand" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+          FocusVisualStyle="{DynamicResource Lunar.Style.FocusVisual}">
+    <Button.Template>
+      <ControlTemplate TargetType="Button">
+        <Border Background="Transparent">
+          <ContentPresenter />
+        </Border>
+      </ControlTemplate>
+    </Button.Template>
+    <Grid ClipToBounds="True">
+      <ContentPresenter x:Name="Before" ContentTemplate="{StaticResource Face}" Margin="20,2,20,14" IsHitTestVisible="False" Visibility="Collapsed" />
+      <ContentPresenter x:Name="Now" ContentTemplate="{StaticResource Face}" Margin="20,2,20,14" Visibility="Collapsed" />
+    </Grid>
+  </Button>
+</UserControl>

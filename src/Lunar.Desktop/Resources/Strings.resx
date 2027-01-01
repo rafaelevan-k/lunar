@@ -657,4 +657,35 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Settings.OpenShortcutInvalid" xml:space="preserve"><value>Press a shortcut like Ctrl+Alt+L, with Ctrl, Alt or Win.</value></data>
   <data name="Settings.OpenShortcutSame" xml:space="preserve"><value>Screen translation already uses this shortcut. Choose another one.</value></data>
   <data name="Translate.ShortcutUsedByIsland" xml:space="preserve"><value>This shortcut already opens the island. Choose another one.</value></data>
+  <data name="Settings.MusicColors" xml:space="preserve"><value>Colour the open island like the music</value></data>
+  <data name="Settings.MusicColorsHint" xml:space="preserve"><value>While something plays, the background takes the main colour of its picture. The closed island stays black.</value></data>
+  <data name="Settings.Notifications" xml:space="preserve"><value>Show Windows notifications in the island</value></data>
+  <data name="Settings.NotificationsHint" xml:space="preserve"><value>The closed island opens for a few seconds for each one, WhatsApp included. Lunar never stores what they say.</value></data>
+  <data name="Settings.HideBanners" xml:space="preserve"><value>Only in Lunar, not in the corner too</value></data>
+  <data name="Settings.HideBannersHint" xml:space="preserve"><value>Turns on Windows' Do Not Disturb while Lunar runs and puts it back when Lunar closes. Everything stays in the notification centre.</value></data>
+  <data name="Settings.NotificationContent" xml:space="preserve"><value>Show what a notification says</value></data>
+  <data name="Settings.NotificationContentHint" xml:space="preserve"><value>When off, only the name of the app is shown.</value></data>
+  <data name="Settings.Lyrics" xml:space="preserve"><value>Look up lyrics online</value></data>
+  <data name="Settings.LyricsHint" xml:space="preserve"><value>Only for songs without lyrics on this PC, and only while you have the lyrics open. The title and the artist go to LRCLIB (lrclib.net), nothing else.</value></data>
+  <data name="Settings.ForgetLyrics" xml:space="preserve"><value>Remove saved lyrics</value></data>
+  <data name="Settings.ForgetLyricsHint" xml:space="preserve"><value>Lyrics that were found are kept on this PC, so a song is asked for only once. They can show which songs you looked up.</value></data>
+  <data name="Settings.LyricsForgotten" xml:space="preserve"><value>The saved lyrics were removed.</value></data>
+  <data name="Settings.LyricsForgetFailed" xml:space="preserve"><value>Some lyrics could not be removed. Try again.</value></data>
+  <data name="Notification.New" xml:space="preserve"><value>New notification</value></data>
+  <data name="Notification.ExplainTitle" xml:space="preserve"><value>Notifications now appear here</value></data>
+  <data name="Notification.ExplainText" xml:space="preserve"><value>Windows' own pop-ups are paused while Lunar runs. You can change this in Settings.</value></data>
+  <data name="Lyrics.Name" xml:space="preserve"><value>Lyrics</value></data>
+  <data name="Lyrics.Shown" xml:space="preserve"><value>Shown</value></data>
+  <data name="Lyrics.Hidden" xml:space="preserve"><value>Hidden</value></data>
+  <data name="Lyrics.Loading" xml:space="preserve"><value>Looking for lyrics</value></data>
+  <data name="Lyrics.Ready" xml:space="preserve"><value>Lyrics are shown</value></data>
+  <data name="Lyrics.Pause" xml:space="preserve"><value>No singing</value></data>
+  <data name="Lyrics.NoneFound" xml:space="preserve"><value>No lyrics found for this song.</value></data>
+  <data name="Lyrics.Failed" xml:space="preserve"><value>Couldn't look up the lyrics. Check the internet connection.</value></data>
+  <data name="Lyrics.TryAgain" xml:space="preserve"><value>Try again</value></data>
+  <data name="Lyrics.Question" xml:space="preserve"><value>Look for lyrics on the internet?</value></data>
+  <data name="Lyrics.Explanation" xml:space="preserve"><value>Lunar first looks in the Music folder on this PC and found nothing for this song. It can ask {0} on the internet. Only the title and the artist are sent. Lyrics that are found are kept on this PC, so each song is asked for only once.</value></data>
+  <data name="Lyrics.Allow" xml:space="preserve"><value>Allow</value></data>
+  <data name="Lyrics.NotNow" xml:space="preserve"><value>Not now</value></data>
+  <data name="Lyrics.NotSaved" xml:space="preserve"><value>The permission couldn't be saved.</value></data>
 </root>

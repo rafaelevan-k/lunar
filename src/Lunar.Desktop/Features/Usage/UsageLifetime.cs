@@ -21,7 +21,7 @@ internal sealed class UsageLifetime : IDisposable
         _island = island;
         _usage = usage;
         island.PropertyChanged += OnIslandChanged;
-        usage.SetIslandOpen(island.IsExpanded);
+        Apply();
     }
 
     public void Dispose()
@@ -34,7 +34,10 @@ internal sealed class UsageLifetime : IDisposable
 
     private void OnIslandChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(IslandViewModel.IsExpanded) && !_disposed)
-            _usage.SetIslandOpen(_island.IsExpanded);
+        if (e.PropertyName is nameof(IslandViewModel.IsExpanded) or nameof(IslandViewModel.Card) && !_disposed)
+            Apply();
     }
+
+    // A notification opens the island by itself, many times a day; that is no reason to ask Anthropic more often (ADR-0045).
+    private void Apply() => _usage.SetIslandOpen(_island.IsExpanded && _island.Card != IslandActivity.Notification);
 }
