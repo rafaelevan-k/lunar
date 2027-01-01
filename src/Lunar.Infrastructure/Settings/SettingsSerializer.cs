@@ -39,7 +39,8 @@ internal static class SettingsSerializer
                 TopOffsetDip = Int(island, "topOffsetDip", defaults.Island.TopOffsetDip, ref reset),
                 HideInFullscreen = Bool(island, "hideInFullscreen", defaults.Island.HideInFullscreen, ref reset),
                 OpenShortcutEnabled = Bool(island, "openShortcutEnabled", defaults.Island.OpenShortcutEnabled, ref reset),
-                OpenShortcut = Text(island, "openShortcut", ref reset) ?? defaults.Island.OpenShortcut
+                OpenShortcut = Text(island, "openShortcut", ref reset) ?? defaults.Island.OpenShortcut,
+                ActivityCard = Bool(island, "activityCard", defaults.Island.ActivityCard, ref reset)
             },
             Appearance = new AppearanceSettings
             {
@@ -97,7 +98,8 @@ internal static class SettingsSerializer
                 ["topOffsetDip"] = settings.Island.TopOffsetDip,
                 ["hideInFullscreen"] = settings.Island.HideInFullscreen,
                 ["openShortcutEnabled"] = settings.Island.OpenShortcutEnabled,
-                ["openShortcut"] = settings.Island.OpenShortcut
+                ["openShortcut"] = settings.Island.OpenShortcut,
+                ["activityCard"] = settings.Island.ActivityCard
             },
             ["appearance"] = new JsonObject
             {

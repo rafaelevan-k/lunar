@@ -66,7 +66,7 @@ public sealed class SettingsSecretsTests
                 "appearance", "appearance.autoCollapse", "appearance.eyeAnimationEnabled", "appearance.islandStyle", "appearance.reduceMotion", "appearance.theme", // islandStyle: ADR-0027, a look
                 "conversion", "conversion.outputDirectory",
                 "focus", "focus.lastMinutes",
-                "island", "island.hideInFullscreen", "island.openShortcut", "island.openShortcutEnabled", "island.preferredMonitorId", "island.topOffsetDip", // ADR-0031, ADR-0032: switches and a shortcut
+                "island", "island.activityCard", "island.hideInFullscreen", "island.openShortcut", "island.openShortcutEnabled", "island.preferredMonitorId", "island.topOffsetDip", // ADR-0031, ADR-0032, ADR-0036: switches and a shortcut
                 "launchAtStartup", "locale",
                 "media", "media.preferredSessionId", "media.showInPill", // ADR-0026: a yes/no switch, nothing private
                 "privacy", "privacy.diagnosticsEnabled", "privacy.hideWhenDuplicated", // ADR-0029: a yes/no switch, nothing private

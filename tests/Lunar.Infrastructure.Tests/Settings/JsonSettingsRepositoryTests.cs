@@ -689,6 +689,30 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
         Assert.True(wrong.Value.Settings.Island.HideInFullscreen);
         Assert.Equal(SettingsRecovery.ValuesReset, wrong.Value.Recovery);
     }
+    // Sprint 13 (ADR-0036): island.activityCard, added the same way.
+    [Fact]
+    public async Task TheActivityCardFieldIsAdditiveAndOnByDefault()
+    {
+        Assert.True(LunarSettings.Defaults.Island.ActivityCard);
+
+        WriteRaw(MainPath, """{ "schemaVersion": 1, "island": { "topOffsetDip": 12 } }""");
+        var withoutKey = await Create().LoadAsync(Token);
+        Assert.True(withoutKey.Value.Settings.Island.ActivityCard);
+        Assert.Equal(12, withoutKey.Value.Settings.Island.TopOffsetDip);
+        Assert.Equal(SettingsRecovery.None, withoutKey.Value.Recovery);
+
+        var off = Custom() with { Island = Custom().Island with { ActivityCard = false } };
+        var repository = Create();
+        Assert.True((await repository.SaveAsync(off, Token)).IsSuccess);
+        var root = (JsonObject)JsonNode.Parse(await File.ReadAllBytesAsync(MainPath, Token))!;
+        Assert.False((bool)root["island"]!["activityCard"]!);
+        Assert.Equal(off, (await repository.LoadAsync(Token)).Value.Settings);
+
+        WriteRaw(MainPath, """{ "schemaVersion": 1, "island": { "activityCard": 1 } }""");
+        var wrong = await Create().LoadAsync(Token);
+        Assert.True(wrong.Value.Settings.Island.ActivityCard);
+        Assert.Equal(SettingsRecovery.ValuesReset, wrong.Value.Recovery);
+    }
     // Sprint 12 (ADR-0032): the shortcut that opens the island.
     [Fact]
     public async Task TheOpenShortcutFieldsAreAdditiveAndDamagedKeysBecomeTheDefault()

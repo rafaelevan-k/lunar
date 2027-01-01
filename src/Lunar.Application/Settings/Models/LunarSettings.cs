@@ -34,6 +34,9 @@ public sealed record IslandSettings
 
     /// <summary>That shortcut, such as "Ctrl+Alt+L".</summary>
     public string OpenShortcut { get; init; } = DefaultOpenShortcut;
+
+    /// <summary>A click on a running activity opens a small card with only that activity instead of the whole panel (ADR-0036). On by default.</summary>
+    public bool ActivityCard { get; init; } = true;
 }
 
 public sealed record AppearanceSettings
