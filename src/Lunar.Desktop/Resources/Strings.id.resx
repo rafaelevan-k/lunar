@@ -752,4 +752,20 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Tray.LoadUnknown" xml:space="preserve"><value>{0}: tidak tersedia</value></data>
   <data name="Settings.TrayUsage" xml:space="preserve"><value>RAM, CPU, dan GPU</value></data>
   <data name="Settings.TrayUsageHint" xml:space="preserve"><value>Tiga cincin dengan persentase pemakaian, dibaca tiap dua detik selama tray terlihat.</value></data>
+  <data name="Tray.Browsers" xml:space="preserve"><value>Browser</value></data>
+  <data name="Tray.Steam" xml:space="preserve"><value>Steam</value></data>
+  <data name="Tray.DownloadCount" xml:space="preserve"><value>{0} · {1} file</value></data>
+  <data name="Tray.DownloadOf" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="Tray.Megabyte" xml:space="preserve"><value>{0} MB</value></data>
+  <data name="Tray.Gigabyte" xml:space="preserve"><value>{0} GB</value></data>
+  <data name="Tray.Speed" xml:space="preserve"><value>{0} MB/s</value></data>
+  <data name="Tray.DownloadPaused" xml:space="preserve"><value>Dijeda</value></data>
+  <data name="Tray.DownloadName" xml:space="preserve"><value>{0}: {1} dari {2} terunduh, {3}</value></data>
+  <data name="Tray.DownloadNameNoTotal" xml:space="preserve"><value>{0}: {1} terunduh, ukuran total tidak diketahui, {2}</value></data>
+  <data name="Tray.SpeedInWords" xml:space="preserve"><value>{0} megabita per detik</value></data>
+  <data name="Tray.SpeedUnknown" xml:space="preserve"><value>kecepatan belum diketahui</value></data>
+  <data name="Settings.TrayBrowsers" xml:space="preserve"><value>Unduhan di browser</value></data>
+  <data name="Settings.TrayBrowsersHint" xml:space="preserve"><value>Bar dengan ukuran dan kecepatan untuk Chrome, Edge, dan browser Chromium lain. Lunar membaca daftar unduhan berjalan milik browser di PC ini, hanya memakai ukurannya, dan tidak menyimpan apa pun.</value></data>
+  <data name="Settings.TraySteam" xml:space="preserve"><value>Unduhan di Steam</value></data>
+  <data name="Settings.TraySteamHint" xml:space="preserve"><value>Bar tersendiri. Steam mencatat kecepatannya sekali semenit, jadi jumlah di antaranya adalah perkiraan.</value></data>
 </root>

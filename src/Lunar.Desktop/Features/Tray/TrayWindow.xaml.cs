@@ -37,6 +37,7 @@ public partial class TrayWindow : GlassWindow
     {
         var upper = corner == TrayCorner.UpperRight;
         Pane.VerticalAlignment = upper ? VerticalAlignment.Top : VerticalAlignment.Bottom;
+        System.Windows.Controls.DockPanel.SetDock(DownloadBars, upper ? System.Windows.Controls.Dock.Bottom : System.Windows.Controls.Dock.Top); // the clock stays where it is
         ProblemPopup.Placement = upper ? PlacementMode.Bottom : PlacementMode.Top;
         ProblemPopup.VerticalOffset = upper ? 8 : -8;
         Arrow.LayoutTransform = upper ? new ScaleTransform(1, -1) : Transform.Identity; // to where the panel opens

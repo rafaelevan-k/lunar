@@ -343,6 +343,14 @@
           <Button x:Name="TrayUsageSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding TrayShowsUsage}" Command="{Binding ToggleTrayUsageCommand}"
                   automation:AutomationProperties.Name="{res:Text Settings.TrayUsage}" automation:AutomationProperties.HelpText="{res:Text Settings.TrayUsageHint}" />
         </c:SettingRow>
+        <c:SettingRow Title="{res:Text Settings.TrayBrowsers}" Hint="{res:Text Settings.TrayBrowsersHint}">
+          <Button x:Name="TrayBrowsersSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding TrayShowsBrowsers}" Command="{Binding ToggleTrayBrowsersCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.TrayBrowsers}" automation:AutomationProperties.HelpText="{res:Text Settings.TrayBrowsersHint}" />
+        </c:SettingRow>
+        <c:SettingRow Title="{res:Text Settings.TraySteam}" Hint="{res:Text Settings.TraySteamHint}">
+          <Button x:Name="TraySteamSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding TrayShowsSteam}" Command="{Binding ToggleTraySteamCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.TraySteam}" automation:AutomationProperties.HelpText="{res:Text Settings.TraySteamHint}" />
+        </c:SettingRow>
       </c:SettingGroup>
       </Border>
       </StackPanel>

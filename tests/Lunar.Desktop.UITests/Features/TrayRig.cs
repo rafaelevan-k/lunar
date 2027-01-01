@@ -22,6 +22,7 @@ internal sealed class TrayRig : IDisposable
     public FakeWifiService Wifi { get; } = new();
     public FakePower Power { get; } = new();
     public FakeLoad Load { get; } = new();
+    public FakeDownloads Downloads { get; } = new();
     public FakeClock Clock { get; } = new();
     public FakeWindowsSettings WindowsSettings { get; } = new();
     public ManualTimer Minute { get; } = new();
@@ -59,7 +60,7 @@ internal sealed class TrayRig : IDisposable
 
     public TrayViewModel Model => (TrayViewModel)Window.DataContext;
 
-    public TrayViewModel NewModel() => new(Settings, Clock, Wifi, Power, Load, Panels, WindowsSettings, () =>
+    public TrayViewModel NewModel() => new(Settings, Clock, Wifi, Power, Load, Downloads, Panels, WindowsSettings, () =>
     {
         if (HasSystemPage)
             PagesOpened++;
@@ -143,6 +144,28 @@ internal sealed class TrayRig : IDisposable
         public void Stop() => Runs = false;
 
         public void Dispose() => Runs = false;
+    }
+
+    internal sealed class FakeDownloads : IDownloadSource
+    {
+        /// <summary>What is followed now; null while nothing runs.</summary>
+        public (bool Browsers, bool Steam)? Followed { get; private set; }
+
+        public bool Runs => Followed is not null and not (false, false);
+
+        public event Action<DownloadReading>? Changed;
+
+        public void Tell(DownloadReading reading) => Changed?.Invoke(reading);
+
+        public Result Follow(bool browsers, bool steam)
+        {
+            Followed = (browsers, steam);
+            return Result.Success();
+        }
+
+        public void Pause() => Followed = null;
+
+        public void Dispose() => Followed = null;
     }
 
     internal sealed class FakeWindowsSettings : ISystemSettingsLauncher

@@ -85,6 +85,7 @@ The tray is off until you turn it on in **Settings → Tray**, and nothing below
 - **Glass.** The same as for the dock: the strip of the screen behind the tray is read while the tray is shown, and never saved, logged or sent.
 - **Clock, Wi-Fi and battery.** Shown as Windows tells them. The name of your network is not shown, saved or logged.
 - **RAM, CPU and GPU.** Lunar asks Windows every two seconds how much is in use in total. Which programs use it is neither shown, saved nor logged.
+- **Downloads.** Two bars, each off until you turn it on. For Chrome, Edge and other Chromium browsers, Lunar reads the list of running downloads that the browser keeps on this PC; that list also holds file names and addresses. Lunar uses the size, whether it is paused and the path of the unfinished file to see how large it is. For Steam, it reads Steam's own log of downloads. Everything stays in memory while the bar is on; no name and no address is shown, saved, logged or sent, and nothing is changed in the browser or in Steam.
 
 ## Clicks, full screen and the shortcut (ADR-0030, ADR-0031, ADR-0032)
 

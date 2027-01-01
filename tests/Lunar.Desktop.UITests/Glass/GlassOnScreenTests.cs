@@ -63,18 +63,26 @@ public sealed class GlassOnScreenTests
     [InlineData("Light", 0)]
     [InlineData("Light", 60)]
     [InlineData("Light", 100)]
-    public void Tray(string theme, int transparency)
+    [InlineData("Dark", 0, true)]
+    [InlineData("Dark", 60, true)]
+    [InlineData("Dark", 100, true)]
+    [InlineData("Light", 0, true)]
+    [InlineData("Light", 60, true)]
+    [InlineData("Light", 100, true)]
+    public void Tray(string theme, int transparency, bool downloads = false)
     {
         if (Folder is null)
             Assert.Skip("Draws on the real screen; set LUNAR_SHOTS.");
         RunOnSta(() =>
         {
             using var stage = new Stage(200, 300, 700, 240);
-            using var rig = new TrayRig(on: false);
+            using var rig = new TrayRig(on: false, tray: new TraySettings { BrowserDownloads = downloads, SteamDownloads = downloads });
             using var model = rig.NewModel();
             model.Resume();
             rig.Power.Tell(new(true, 62));
             rig.Load.Tell(new(79, 7, 100));
+            if (downloads)
+                rig.Downloads.Tell(new(new(2, 34_000_000, 120_000_000, 6_000_000, false, false), new(1, 5_300_000_000, 48_000_000_000, 41_000_000, false, true)));
             var window = new Lunar.Desktop.Features.Tray.TrayWindow { DataContext = model };
             Shoot(stage, window, theme, () =>
             {
@@ -82,7 +90,7 @@ public sealed class GlassOnScreenTests
                 window.SetLook(transparency, solid: false);
                 var dpi = VisualTreeHelper.GetDpi(window);
                 window.MoveTo(new PixelRect((int)(320 * dpi.DpiScaleX), (int)(320 * dpi.DpiScaleY), 1, 1), Lunar.Desktop.Features.Tray.TrayLayout.WindowWidth);
-            }, () => window.Glass.ShowsGlass, System.IO.Path.Combine(Folder!, $"tray-{theme}-{transparency}.png"));
+            }, () => window.Glass.ShowsGlass, System.IO.Path.Combine(Folder!, $"tray{(downloads ? "-downloads" : "")}-{theme}-{transparency}.png"));
         });
     }
 

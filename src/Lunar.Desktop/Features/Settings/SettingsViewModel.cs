@@ -110,6 +110,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         ToggleDockMagnifyCommand = Save(s => s with { Dock = s.Dock with { Magnify = !s.Dock.Magnify } }, lifetime);
         ToggleTrayCommand = Save(s => s with { Tray = s.Tray with { Enabled = !s.Tray.Enabled } }, lifetime);
         ToggleTrayUsageCommand = Save(s => s with { Tray = s.Tray with { Usage = !s.Tray.Usage } }, lifetime);
+        ToggleTrayBrowsersCommand = Save(s => s with { Tray = s.Tray with { BrowserDownloads = !s.Tray.BrowserDownloads } }, lifetime);
+        ToggleTraySteamCommand = Save(s => s with { Tray = s.Tray with { SteamDownloads = !s.Tray.SteamDownloads } }, lifetime);
         _trayTransparency = Level(s => s.Tray.Transparency, (s, value) => s with { Tray = s.Tray with { Transparency = value } });
         _dockTransparency = Level(s => s.Dock.Transparency, (s, value) => s with { Dock = s.Dock with { Transparency = value } });
         OffsetUpCommand = Save(
@@ -229,6 +231,10 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     public bool TrayOn => _settings.Current.Tray.Enabled;
 
     public bool TrayShowsUsage => _settings.Current.Tray.Usage;
+
+    public bool TrayShowsBrowsers => _settings.Current.Tray.BrowserDownloads;
+
+    public bool TrayShowsSteam => _settings.Current.Tray.SteamDownloads;
 
     /// <summary>The corners the tray can be in (ADR-0049).</summary>
     public IReadOnlyList<SettingsChoice> TrayCorners => _trayCorners;
@@ -364,6 +370,10 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ToggleTrayCommand { get; }
 
     public ICommand ToggleTrayUsageCommand { get; }
+
+    public ICommand ToggleTrayBrowsersCommand { get; }
+
+    public ICommand ToggleTraySteamCommand { get; }
 
     public ICommand ToggleHideInFullscreenCommand { get; }
 
@@ -663,7 +673,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private void Changed()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty)); // every property: the window is small
-        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleDockCommand, ToggleDockMagnifyCommand, ToggleTrayCommand, ToggleTrayUsageCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleNoticesCommand, ToggleLevelNoticesCommand, ToggleNotificationsCommand, ToggleHideBannersCommand, ToggleNotificationContentCommand, ToggleMusicColorsCommand, ToggleLyricsCommand, ForgetLyricsCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
+        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleDockCommand, ToggleDockMagnifyCommand, ToggleTrayCommand, ToggleTrayUsageCommand, ToggleTrayBrowsersCommand, ToggleTraySteamCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleNoticesCommand, ToggleLevelNoticesCommand, ToggleNotificationsCommand, ToggleHideBannersCommand, ToggleNotificationContentCommand, ToggleMusicColorsCommand, ToggleLyricsCommand, ForgetLyricsCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
             ((AsyncRelayCommand)command).NotifyCanExecuteChanged();
 
         ((RelayCommand)AskResetCommand).NotifyCanExecuteChanged();

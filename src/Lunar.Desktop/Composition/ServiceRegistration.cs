@@ -138,6 +138,7 @@ public static class ServiceRegistration
 
         // The use of this PC for the floating tray (ADR-0049). Nothing is read before the tray shows it.
         services.AddSingleton<IPcLoadSource>(sp => new Lunar.Windows.Environment.WindowsPcLoadSource(sp.GetRequiredService<IDiagnosticLog>()));
+        services.AddSingleton<IDownloadSource>(sp => new Lunar.Windows.Downloads.WindowsDownloadSource(sp.GetRequiredService<IDiagnosticLog>()));
 
         // Update check (ADR-0025, BE-44): one request to GitHub a day unless the user turned it off; nothing is downloaded or run until Install now.
         services.AddSingleton<IUpdateFeed>(sp => new GitHubReleaseFeed(sp.GetRequiredService<IDiagnosticLog>()));

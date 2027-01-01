@@ -609,7 +609,7 @@ public partial class App : System.Windows.Application
             _services!.GetRequiredService<IScreenBackdrop>(),
             _glass!,
             () => new Lunar.Desktop.Features.Tray.TrayViewModel(_settingsService!, _services!.GetRequiredService<ILocaleClock>(), _services!.GetRequiredService<IWifiService>(),
-                _services!.GetRequiredKeyedService<IPowerSource>("tray"), _services!.GetRequiredService<IPcLoadSource>(), _services!.GetRequiredService<IShellPanels>(), _services!.GetRequiredService<ISystemSettingsLauncher>(),
+                _services!.GetRequiredKeyedService<IPowerSource>("tray"), _services!.GetRequiredService<IPcLoadSource>(), _services!.GetRequiredService<IDownloadSource>(), _services!.GetRequiredService<IShellPanels>(), _services!.GetRequiredService<ISystemSettingsLauncher>(),
                 OpenSystemPage, toUi, new DispatcherOneShotTimer(), new DispatcherOneShotTimer()),
             () => (_taskbarHold?.IsHeld == true, taskbar.HidesItself() is { IsSuccess: true, Value: true }),
             _capture,

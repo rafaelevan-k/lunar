@@ -167,7 +167,12 @@ internal sealed class TrayPart : IDisposable
         _viewModel?.SetStill(MotionPolicy.InterfaceMotionOff(settings.Appearance, SystemParameters.ClientAreaAnimation));
     }
 
-    private void OnPaneSizeChanged(object sender, SizeChangedEventArgs e) => TellWidth();
+    private void OnPaneSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        TellWidth();
+        if (e.HeightChanged)
+            _post(Arrange); // a download bar came or went: the open island may be in the way now
+    }
 
     private void TellWidth()
     {

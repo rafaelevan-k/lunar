@@ -12,8 +12,8 @@ using Lunar.Desktop.Shell;
 namespace Lunar.Desktop.Features.Tray;
 
 /// <summary>
-/// What the floating tray shows (ADR-0049, FE-73, FE-74): the clock, Wi-Fi, the battery and the use of this PC, and the way to the tray icons of other apps. Everything runs only
-/// between <see cref="Resume"/> and <see cref="Pause"/>. UI thread only.
+/// What the floating tray shows (ADR-0049, FE-73, FE-74, FE-81): the clock, Wi-Fi, the battery, the use of this PC and running downloads, and the way to the
+/// tray icons of other apps. Everything runs only between <see cref="Resume"/> and <see cref="Pause"/>. UI thread only.
 /// </summary>
 internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
 {
@@ -24,6 +24,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
     private readonly IWifiService _wifi;
     private readonly IPowerSource _power;
     private readonly IPcLoadSource _load;
+    private readonly IDownloadSource _downloads;
     private readonly TrayLoad _ram = new(Strings.Get("Tray.Ram"), () => Strings.Get("Tray.Memory"));
     private readonly TrayLoad _cpu = new(Strings.Get("Tray.Cpu"), () => Strings.Get("Tray.Processor"));
     private readonly TrayLoad _gpu = new(Strings.Get("Tray.Gpu"), () => Strings.Get("Tray.Graphics"));
@@ -37,13 +38,15 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
     private IDisposable? _wifiChanges;
     private WifiState? _wifiState;
     private PowerReading? _battery;
+    private DownloadReading _lastDownloads;
     private bool _running;
     private bool _reading;
+    private (bool Browsers, bool Steam) _following;
     private bool _disposed;
 
     /// <param name="openSystemPage">Opens the page of the island with these things; false when there is no such page now.</param>
     /// <param name="power">Used by nobody else: it is started and stopped here.</param>
-    public TrayViewModel(SettingsService settings, ILocaleClock clock, IWifiService wifi, IPowerSource power, IPcLoadSource load, IShellPanels panels, ISystemSettingsLauncher windows,
+    public TrayViewModel(SettingsService settings, ILocaleClock clock, IWifiService wifi, IPowerSource power, IPcLoadSource load, IDownloadSource downloads, IShellPanels panels, ISystemSettingsLauncher windows,
         Func<bool> openSystemPage, Action<Action> post, IOneShotTimer minute, IOneShotTimer forget)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -51,6 +54,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         ArgumentNullException.ThrowIfNull(wifi);
         ArgumentNullException.ThrowIfNull(power);
         ArgumentNullException.ThrowIfNull(load);
+        ArgumentNullException.ThrowIfNull(downloads);
         ArgumentNullException.ThrowIfNull(panels);
         ArgumentNullException.ThrowIfNull(windows);
         ArgumentNullException.ThrowIfNull(openSystemPage);
@@ -62,6 +66,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         _wifi = wifi;
         _power = power;
         _load = load;
+        _downloads = downloads;
         _panels = panels;
         _windows = windows;
         _openSystemPage = openSystemPage;
@@ -116,7 +121,10 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
 
     public bool ShowsLoads => _settings.Current.Tray.Usage;
 
-    /// <summary>The rings change at once.</summary>
+    /// <summary>The bars for the browsers and for Steam; each is only there while something is downloaded.</summary>
+    public IReadOnlyList<TrayDownload> Downloads { get; } = [new(Strings.Get("Tray.Browsers")), new(Strings.Get("Tray.Steam"))];
+
+    /// <summary>Rings and bars do not move.</summary>
     public bool IsStill { get; private set; }
 
     internal void SetStill(bool still)
@@ -147,6 +155,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         _power.Changed += OnPower;
         _power.Start(); // a failure is the same as no battery
         FollowLoad();
+        FollowDownloads();
     }
 
     /// <summary>The tray cannot be seen: nothing runs.</summary>
@@ -161,6 +170,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         _power.Changed -= OnPower;
         _power.Stop();
         FollowLoad();
+        FollowDownloads();
     }
 
     // Read only while the rings can be seen.
@@ -191,15 +201,45 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         _gpu.Show(load.Graphics);
     });
 
+    // Nothing is read for a bar that is turned off.
+    private void FollowDownloads()
+    {
+        var tray = _settings.Current.Tray;
+        var wanted = _running ? (tray.BrowserDownloads, tray.SteamDownloads) : (false, false);
+        if (wanted == _following)
+            return;
+        var before = _following;
+        _following = wanted;
+        if (before == (false, false))
+            _downloads.Changed += OnDownloads;
+        if (_running)
+            _downloads.Follow(wanted.Item1, wanted.Item2); // what is turned off is forgotten there too
+        else
+            _downloads.Pause();
+        if (wanted == (false, false))
+            _downloads.Changed -= OnDownloads;
+        ShowDownloads(new DownloadReading(wanted.Item1 ? _lastDownloads.Browsers : null, wanted.Item2 ? _lastDownloads.Steam : null));
+    }
+
+    private void OnDownloads(DownloadReading reading) => _post(() => ShowDownloads(new DownloadReading(_following.Browsers ? reading.Browsers : null, _following.Steam ? reading.Steam : null)));
+
+    private void ShowDownloads(DownloadReading reading)
+    {
+        _lastDownloads = reading;
+        Downloads[0].Show(reading.Browsers, _clock.Culture);
+        Downloads[1].Show(reading.Steam, _clock.Culture);
+    }
+
     private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
     {
-        if (e.Previous.Tray.Usage == e.Current.Tray.Usage)
+        if (e.Previous.Tray == e.Current.Tray)
             return;
         _post(() =>
         {
             if (_disposed)
                 return;
             FollowLoad();
+            FollowDownloads();
             Changed(nameof(ShowsLoads));
         });
     }

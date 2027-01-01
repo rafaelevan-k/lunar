@@ -1211,6 +1211,10 @@ public sealed partial class SettingsWindowTests
         Pump();
         Assert.Equal(new TraySettings { Enabled = true, Corner = TrayCorner.UpperRight, Transparency = 25 }, rig.Service.Current.Tray);
         Assert.Equal(LunarSettings.Defaults.Dock, rig.Service.Current.Dock); // each has its own
+        foreach (var button in new[] { rig.Window.TrayUsageSwitch, rig.Window.TrayBrowsersSwitch, rig.Window.TraySteamSwitch })
+            button.Command.Execute(null);
+        Pump();
+        Assert.Equal((false, true, true), (rig.Service.Current.Tray.Usage, rig.Service.Current.Tray.BrowserDownloads, rig.Service.Current.Tray.SteamDownloads));
         Assert.Equal([false, true], ((SettingsViewModel)rig.Window.DataContext).TrayCorners.Select(c => c.IsSelected));
     });
 

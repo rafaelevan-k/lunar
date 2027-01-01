@@ -40,11 +40,81 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <!-- Moves only while the size is not known, and only when things may move. -->
+    <Style x:Key="DownloadBar" TargetType="ProgressBar">
+      <Setter Property="Height" Value="4" />
+      <Setter Property="Maximum" Value="100" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.TextPrimary}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ProgressBar">
+            <Grid x:Name="PART_Track" ClipToBounds="True">
+              <Border CornerRadius="2" Background="{TemplateBinding Foreground}" Opacity="0.28" />
+              <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="2" Background="{TemplateBinding Foreground}" />
+              <Border x:Name="Runner" Visibility="Collapsed" Opacity="0.3" CornerRadius="2" Background="{TemplateBinding Foreground}">
+                <Border.RenderTransform>
+                  <TranslateTransform />
+                </Border.RenderTransform>
+              </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsIndeterminate" Value="True">
+                <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Runner" Property="Visibility" Value="Visible" />
+              </Trigger>
+              <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                  <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource Self}}" Value="True" />
+                  <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True" />
+                  <Condition Binding="{Binding IsPaused}" Value="False" />
+                  <Condition Binding="{Binding DataContext.IsStill, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="False" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="Runner" Property="Opacity" Value="1" />
+                <Setter TargetName="Runner" Property="Width" Value="70" />
+                <Setter TargetName="Runner" Property="HorizontalAlignment" Value="Left" />
+                <MultiDataTrigger.EnterActions>
+                  <BeginStoryboard x:Name="Run">
+                    <Storyboard Timeline.DesiredFrameRate="30">
+                      <DoubleAnimation Storyboard.TargetName="Runner" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" From="-70" To="420" Duration="0:0:1.8" RepeatBehavior="Forever" />
+                    </Storyboard>
+                  </BeginStoryboard>
+                </MultiDataTrigger.EnterActions>
+                <MultiDataTrigger.ExitActions>
+                  <StopStoryboard BeginStoryboardName="Run" />
+                </MultiDataTrigger.ExitActions>
+              </MultiDataTrigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </glass:GlassWindow.Resources>
   <!-- The window is larger than the glass: clicks on its transparent part reach the app behind. -->
   <Grid>
     <glass:GlassPane x:Name="Pane" HasPlate="True" HorizontalAlignment="Right" VerticalAlignment="Bottom" Radius="20" Margin="12,8">
-      <StackPanel x:Name="Rows">
+      <DockPanel x:Name="Rows">
+        <ItemsControl x:Name="DownloadBars" ItemsSource="{Binding Downloads}" Focusable="False" DockPanel.Dock="Top">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <StackPanel x:Name="Bar" Height="38" MinWidth="270" Margin="18,0"
+                          Visibility="{Binding IsShown, Converter={StaticResource BoolToVisible}}">
+                <Grid Margin="0,10,0,5">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Text="{Binding Amount}" FontSize="12" Margin="12,0,0,0" />
+                  <TextBlock Grid.Column="2" Text="{Binding Speed}" FontSize="12" FontWeight="SemiBold" MinWidth="68" TextAlignment="Right" Margin="12,0,0,0" />
+                </Grid>
+                <ProgressBar Style="{StaticResource DownloadBar}" Value="{Binding Percent, Mode=OneWay}" IsIndeterminate="{Binding IsUnknown, Mode=OneWay}"
+                             automation:AutomationProperties.Name="{Binding AccessibleName}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
         <StackPanel x:Name="Row" Orientation="Horizontal" Height="58" HorizontalAlignment="Right" Margin="9,0">
           <Button x:Name="IconsButton" Style="{StaticResource TrayButton}" Command="{Binding TrayIconsCommand}" ToolTip="{res:Text Tray.Icons}"
                   automation:AutomationProperties.Name="{res:Text Tray.Icons}">
@@ -119,7 +189,7 @@
             </StackPanel>
           </Button>
         </StackPanel>
-      </StackPanel>
+      </DockPanel>
     </glass:GlassPane>
     <!-- Why a click did nothing. -->
     <Popup x:Name="ProblemPopup" IsOpen="{Binding HasProblem, Mode=OneWay}" PlacementTarget="{Binding ElementName=Pane}" Placement="Top" VerticalOffset="-8" AllowsTransparency="True"

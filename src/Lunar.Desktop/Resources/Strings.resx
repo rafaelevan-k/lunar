@@ -752,4 +752,20 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Tray.LoadUnknown" xml:space="preserve"><value>{0}: not available</value></data>
   <data name="Settings.TrayUsage" xml:space="preserve"><value>RAM, CPU and GPU</value></data>
   <data name="Settings.TrayUsageHint" xml:space="preserve"><value>Three rings with the percentage in use, read every two seconds while the tray can be seen.</value></data>
+  <data name="Tray.Browsers" xml:space="preserve"><value>Browser</value></data>
+  <data name="Tray.Steam" xml:space="preserve"><value>Steam</value></data>
+  <data name="Tray.DownloadCount" xml:space="preserve"><value>{0} · {1} files</value></data>
+  <data name="Tray.DownloadOf" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="Tray.Megabyte" xml:space="preserve"><value>{0} MB</value></data>
+  <data name="Tray.Gigabyte" xml:space="preserve"><value>{0} GB</value></data>
+  <data name="Tray.Speed" xml:space="preserve"><value>{0} MB/s</value></data>
+  <data name="Tray.DownloadPaused" xml:space="preserve"><value>Paused</value></data>
+  <data name="Tray.DownloadName" xml:space="preserve"><value>{0}: {1} of {2} downloaded, {3}</value></data>
+  <data name="Tray.DownloadNameNoTotal" xml:space="preserve"><value>{0}: {1} downloaded, total size not known, {2}</value></data>
+  <data name="Tray.SpeedInWords" xml:space="preserve"><value>{0} megabytes per second</value></data>
+  <data name="Tray.SpeedUnknown" xml:space="preserve"><value>speed not known yet</value></data>
+  <data name="Settings.TrayBrowsers" xml:space="preserve"><value>Downloads in the browser</value></data>
+  <data name="Settings.TrayBrowsersHint" xml:space="preserve"><value>A bar with size and speed for Chrome, Edge and other Chromium browsers. Lunar reads the browser's own list of running downloads on this PC, uses only the sizes and keeps nothing.</value></data>
+  <data name="Settings.TraySteam" xml:space="preserve"><value>Download in Steam</value></data>
+  <data name="Settings.TraySteamHint" xml:space="preserve"><value>A bar of its own. Steam notes its speed once a minute, so the amount in between is worked out.</value></data>
 </root>
