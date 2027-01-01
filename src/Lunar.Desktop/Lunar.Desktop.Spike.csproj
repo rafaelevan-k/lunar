@@ -21,6 +21,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Spike\App.xaml.cs;Spike\Shell\SpikeWindow.xaml.cs;Spike\Shell\TrayController.cs" />
+    <!-- FE-48, ADR-0034: the motion prototype, started with "motion" or "motion-measure". -->
+    <Compile Include="Spike\Motion\*.cs" />
     <ApplicationDefinition Include="Spike\App.xaml" />
     <Page Include="Spike\Shell\SpikeWindow.xaml" />
   </ItemGroup>
