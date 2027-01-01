@@ -1,6 +1,6 @@
 # Lunar privacy and diagnostics
 
-This notice describes what Lunar 1.x does with your data, and it is installed next to the app. It is based on ADR-0009 (logging), ADR-0014 and ADR-0015 (Usage page), ADR-0019 (screen sharing), ADR-0020 (notes), ADR-0021 (brightness), ADR-0022 (recordings), ADR-0023 (Pomodoro and Do Not Disturb), ADR-0025 (update check), ADR-0026 (music in the island), ADR-0028 (screen translation) and ADR-0029 (Duplicate mode).
+This notice describes what Lunar 1.x does with your data, and it is installed next to the app. It is based on ADR-0009 (logging), ADR-0014 and ADR-0015 (Usage page), ADR-0019 (screen sharing), ADR-0020 (notes), ADR-0021 (brightness), ADR-0022 (recordings), ADR-0023 (Pomodoro and Do Not Disturb), ADR-0025 (update check), ADR-0026 (music in the island), ADR-0028 (screen translation), ADR-0030 (clicks elsewhere), ADR-0031 (full screen), ADR-0032 (the shortcut) and ADR-0029 (Duplicate mode).
 
 ## Summary
 
@@ -13,6 +13,7 @@ This notice describes what Lunar 1.x does with your data, and it is installed ne
 - Diagnostics (extra detail) are **off** unless you turn them on.
 - Your **notes** and **recordings** stay on this PC and are never logged or sent anywhere.
 - Every Lunar window is **kept out of screen sharing, screenshots and recordings**, always.
+- To close when you click elsewhere and to hide in full-screen apps, Lunar notices **that** a click happened and **how large** the window in front is. It never reads which app it is, and never your keyboard.
 - A projector in Duplicate mode is a display, not a capture: by default the island **hides itself while the screen is duplicated** (ADR-0029).
 
 ## What is logged
@@ -65,6 +66,12 @@ Lunar asks Windows to leave every one of its windows out of screen capture (ADR-
 ## Projectors in Duplicate mode (ADR-0029)
 
 A projector or monitor on a cable is a display, not a capture, so the setting above cannot keep Lunar off it. In Duplicate mode Windows shows the same picture on every screen. With **Settings → Privacy → Hide Lunar while the screen is duplicated** on (the default), the island hides itself from every screen while Windows duplicates the screen, and comes back when it stops. To know this, Lunar asks Windows only which outputs show the same desktop picture. It reads no display names or serial numbers, keeps nothing, and logs only that hiding started or ended, or an error code. Windows you open yourself (Settings, the tray menu, a screen translation) still appear on the projector.
+
+## Clicks, full screen and the shortcut (ADR-0030, ADR-0031, ADR-0032)
+
+- **Clicks elsewhere.** While the island is open, and only then, Windows tells Lunar when a mouse button or a tap goes down and up and where, so it can close when that was outside the island. The position is compared with the island and dropped. It is never kept, counted, logged or sent. Turn off **Settings → Display → Close the island when I click somewhere else** and Lunar does not listen at all.
+- **Full-screen apps.** To hide while an app fills the display, Lunar asks Windows for the size, style and display of the window in front, and whether it belongs to the desktop, the taskbar or Lunar. It never reads the window's title, the app's name or its content. Only "hidden" and "shown again" are logged, without which app. The switch is **Settings → Display → Hide the island in full-screen apps**.
+- **The shortcut that opens the island.** Lunar asks Windows to be told about that one key combination. It sees no other key you press. When it opens this way, it remembers which window you came from, only as Windows' number for it and only until the island closes, to give the keyboard back.
 
 ## Recordings (ADR-0022)
 

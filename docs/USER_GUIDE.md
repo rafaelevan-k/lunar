@@ -12,7 +12,7 @@ Lunar stays out of screen sharing, screenshots and recordings: you see it, the p
 
 It works on your PC only. It has no account and no telemetry. Once a day it asks GitHub whether a newer Lunar was released, and it never installs one unless you choose **Install now** (see 1).
 
-Version 1.0.x · Windows 11 x64.
+Version 1.2.x · Windows 11 x64.
 
 ---
 
@@ -37,6 +37,8 @@ Version 1.0.x · Windows 11 x64.
 | What you do | What happens |
 |---|---|
 | Click the eyes | The island opens. Click again to close it |
+| Click anywhere else | Closes the open island after a moment (see below) |
+| **Ctrl+Alt+L** | Opens the island with the keyboard ready, from any app. Press it again to close the island and go back to that app |
 | **Esc** | Closes the open island |
 | Tray icon → **Open** | Opens the island with the keyboard ready |
 | **← / →**, or the arrows and dots at the sides and bottom | Moves between the pages: **System**, **Media**, **Pomodoro**, **File converter**, **Notes**, **Usage** |
@@ -45,11 +47,28 @@ Version 1.0.x · Windows 11 x64.
 
 While closed, the eyes blink and look around. You can turn that off (see Settings).
 
+**The shortcut.** You can choose other keys, or turn it off, in **Settings → Display**. If another app or Lunar's own screen translation already uses the keys, Settings says so. On keyboards where **AltGr** types a letter with L, choose other keys: Windows treats AltGr as Ctrl+Alt.
+
+**Closing on a click elsewhere.** The island closes 0.3 seconds after you click or tap in another app, on the desktop or on the taskbar.
+- It stays open while you drag a file to it, while files are being added or a folder window is open, and while a recording needs it.
+- A note you are writing is saved first.
+- To drop a file on the converter page, have the Explorer window visible *before* you open the island: clicking Explorer first closes it. **Add files** always works.
+- Windows does not tell Lunar about clicks while a program running as administrator is in front, so the island then stays open.
+- **Settings → Display → Close the island when I click somewhere else** turns this off.
+
+### Full-screen apps
+
+While an app fills the display the island is on (a film, a game, a slide show, a browser after F11), the island hides, so it covers nothing. It comes back when you leave full screen.
+- An ordinary maximized window does not hide it.
+- Recordings, the focus timer and music keep going, and Lunar's own pop-ups wait.
+- **Ctrl+Alt+L** or the tray's **Open** still opens the island on top. It hides again when you close it.
+- **Settings → Display → Hide the island in full-screen apps** turns this off.
+
 ### While recording, translating, focusing or playing music
 
 While the island is closed it shows what is running instead of the eyes:
-- **Recording:** Pause and Stop at the left, red sound lines in the middle, the recorded time at the right. The island is a little wider. Pause and Stop work without opening the island; a click on the lines opens it.
-- **Focus session:** the time left in the middle. While paused, the time is dimmed with a pause symbol. A click opens the island.
+- **Recording:** Pause and Stop at the left, red sound lines in the middle, the recorded time at the right. The island is a little wider. Pause and Stop work without opening the island; a click on the lines opens the island on the Records page.
+- **Focus session:** the time left in the middle. While paused, the time is dimmed with a pause symbol. A click opens the island on the Pomodoro page.
 - **Screen translation running:** "Translating…" with a Cancel button.
 - **Music or video playing:** the track's picture at the left and sound bars at the right that move with what you hear. The bars take a colour from the picture. When you pause, the bars go flat and the eyes come back after 3 seconds. A click opens the island on the Media page. **Settings → Appearance → Show music in the collapsed island** turns this off.
 
@@ -58,10 +77,12 @@ Order when several run: recording, then translation, then the focus session, the
 ### Island style: Pill or Notch
 
 **Settings → Appearance → Island style**:
-- **Pill** (the default) is the floating, fully rounded island at the distance you chose from the top of the screen.
-- **Notch** sits against the top edge of the screen: wider and flatter than the Pill (230 by 32), flat on top with small curved shoulders and rounded at the bottom, and always dark.
+- **Pill** (the default) is the floating, fully rounded island at the distance you chose from the top of the screen. A thin line around it takes a colour from what is running.
+- **Notch** sits against the top edge of the screen: wider and flatter than the Pill (230 by 32), flat on top with small curved shoulders and rounded at the bottom.
   - Open, it is a wide panel hanging from the edge, with the pages as small tabs along its top instead of arrows and dots.
   - Music makes the closed Notch a little wider: the picture at one end, the bars at the other.
+
+Both styles are pure black in the dark and the light theme. The light theme changes Lunar's other windows, such as Settings. In Windows High Contrast the island uses your Windows colours.
 
 Switching applies at once. If the island is open it closes first. A recording or focus session keeps running. In Notch the distance-from-top setting does not apply, and it comes back when you switch to Pill.
 
@@ -241,7 +262,7 @@ Open it from the tray icon → **Settings**. Changes apply at once, except where
 | Section | Choices |
 |---|---|
 | Appearance | Theme: Match Windows, Dark or Light. **Island style**: Pill or Notch. **Reduce motion**: no slides, fades or confetti; Windows' own animation setting is always respected. **Animated eyes**: on or off. **Show music in the collapsed island**: on or off |
-| Display | Which display shows Lunar, and the distance from the top of the screen |
+| Display | Which display shows Lunar, and the distance from the top of the screen. **Close the island when I click somewhere else** and **Hide the island in full-screen apps** (both on by default). The shortcut that opens the island (see 2) |
 | Start with Windows | On or off (the same switch as in the tray menu) |
 | Conversions | The default folder for converted files |
 | Language | Match Windows, English or Bahasa Indonesia (applies the next time Lunar starts) |
@@ -274,7 +295,7 @@ Settings are saved only on this PC, in `%LocalAppData%\Lunar\settings.json`. If 
 - **Not yet checked on real hardware:**
   - a second monitor with a different scaling;
   - Narrator (the screen reader) reading every control;
-  - how the island behaves over fullscreen games and videos;
+  - hiding over full-screen games, videos and slide shows on a real screen;
   - Remote Desktop;
   - hiding in Duplicate mode with a real projector, a docking station or a DisplayLink adapter.
 - **Screen translation** needs your own free Azure Translator key and an internet connection, and depends on Microsoft's free allowance. It was not yet checked with a real key.
@@ -285,7 +306,7 @@ Settings are saved only on this PC, in `%LocalAppData%\Lunar\settings.json`. If 
 
 | Problem | Try |
 |---|---|
-| The island is not visible | Use the tray icon → **Open**. Check **Settings → Display**. Exit and start Lunar again |
+| The island is not visible | An app may be full screen, or the screen duplicated: point at the tray icon, it says so. Use the tray icon → **Open**. Check **Settings → Display**. Exit and start Lunar again |
 | The tray icon is hidden | Click the **^** arrow in the notification area. You can drag Lunar's icon out of it |
 | A switch says Windows refused the change | Use the **Open Settings** button it offers, or change it in Windows Settings |
 | A conversion was refused | Read the reason shown next to the file: limits, file type, damaged file or a password needed |

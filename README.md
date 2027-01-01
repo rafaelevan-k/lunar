@@ -60,6 +60,16 @@ Click the eyes, then swipe or use the arrow keys to move between six pages:
 | **Notes & Records** | Quick plain-text notes that save as you type, with Undo after a delete. The voice recorder: pick a microphone or let Windows choose, and get MP3 files in `Music\Lunar Recordings` or any folder you like |
 | **Usage** *(optional)* | Your Claude 5-hour and weekly limits at a glance, with a small notice when a limit resets. Off until you turn it on |
 
+### Coming in 1.2.0
+
+Already in this repository, not in the download yet:
+
+- **Closes when you click somewhere else.** A note you are writing is saved first.
+- **Stays out of full-screen apps**, so films, games and slide shows are no longer covered.
+- **Opens from the keyboard** with **Ctrl+Alt+L** or keys you choose, and takes you back to the app you came from.
+- **Opens on the right page** when you click it during a recording, a focus session or music.
+- **A new look:** pure black, a slimmer pill and a thin line in the colour of what is running.
+
 ### New in 1.1.2
 
 - **Hidden on a projector in Duplicate mode.** A projector on a cable is a second display, not screen sharing, and in

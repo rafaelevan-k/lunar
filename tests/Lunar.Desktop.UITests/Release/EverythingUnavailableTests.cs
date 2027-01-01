@@ -138,6 +138,56 @@ public sealed class EverythingUnavailableTests
         }
     }
 
+    // Sprint 12 (BE-56, ADR-0030): Windows does not let Lunar see clicks elsewhere.
+    private sealed class NoClicks : IPointerClickWatcher
+    {
+        public int Starts { get; private set; }
+
+        public event Action<PointerClick>? Clicked
+        {
+            add { }
+            remove { }
+        }
+
+        public Result Start()
+        {
+            Starts++;
+            return Result.Failure(new OperationError(ErrorCode.IoFailure, "No clicks."));
+        }
+
+        public void Stop()
+        {
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
+    // Sprint 12 (BE-56, ADR-0031): the window in front cannot be read.
+    private sealed class NoForeground : IFullscreenMonitor
+    {
+        public int Calls { get; private set; }
+
+        public event Action? Changed
+        {
+            add { }
+            remove { }
+        }
+
+        public Result Start() => Result.Failure(new OperationError(ErrorCode.IoFailure, "No window events."));
+
+        public Result<bool> IsFullscreen(string displayId)
+        {
+            Calls++;
+            return Result.Failure<bool>(new OperationError(ErrorCode.DeviceUnavailable, "The window in front is unreadable."));
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
     private sealed class NoFocusMode : IFocusModeControl
     {
         private static readonly OperationError Error = new(ErrorCode.Unsupported, "No quiet-hours service.");
@@ -298,6 +348,8 @@ public sealed class EverythingUnavailableTests
             });
             s.AddSingleton<IUpdateInstaller>(new UpdatePromptTests.FakeInstaller());
             s.AddSingleton<IDisplayDuplication>(new NoLayout());
+            s.AddSingleton<IPointerClickWatcher>(new NoClicks());
+            s.AddSingleton<IFullscreenMonitor>(new NoForeground());
         });
 
         var settingsService = services.GetRequiredService<SettingsService>();
@@ -362,8 +414,18 @@ public sealed class EverythingUnavailableTests
             () => activity.Current != IslandActivity.Eyes, () => exits++, log);
         // Sprint 11 (BE-52): the duplicate hider asks before the first show, as App does; an unreadable layout must never hide the island.
         var noLayout = (NoLayout)services.GetRequiredService<IDisplayDuplication>();
+        var visibility = new IslandVisibility(new IslandWindowVisibility(window, viewModel));
+        visibility.Follow(viewModel);
         using var duplicates = new DuplicateDisplayHider(noLayout, services.GetRequiredService<IWindowEnvironment>(), settingsService,
-            new IslandWindowVisibility(window, viewModel), toUi, log);
+            visibility.For(HideReason.Duplicated), toUi, log);
+        // Sprint 12 (BE-56): the same for an unreadable window in front; clicks elsewhere that cannot be seen; and keys that another app holds.
+        var noForeground = (NoForeground)services.GetRequiredService<IFullscreenMonitor>();
+        using var fullscreen = new FullscreenHider(noForeground, services.GetRequiredService<IWindowEnvironment>(), settingsService,
+            () => DisplayInfo.Fallback.Id, visibility, new DispatcherOneShotTimer(), toUi, log);
+        var noClicks = (NoClicks)services.GetRequiredService<IPointerClickWatcher>();
+        var guardSet = new Lunar.Application.Shell.IslandGuardSet(viewModel.SetGuards);
+        using var outsideClicks = new OutsideClickController(window, viewModel, noClicks, settingsService, guardSet, new DispatcherOneShotTimer(), toUi);
+        using var openShortcut = new Lunar.Application.Shell.UseCases.OpenIslandShortcut(new ScreenTranslationUiTests.FakeShortcut { Taken = true }, settingsService, log: log);
         try
         {
             position.Start();
@@ -371,6 +433,11 @@ public sealed class EverythingUnavailableTests
             Assert.True(settingsService.Current.Privacy.HideWhenDuplicated); // the setting is on, and still nothing is hidden
             Assert.Equal(1, noLayout.Calls);
             Assert.False(duplicates.IsHidden);
+            fullscreen.Start();
+            visibility.Start();
+            Assert.True(settingsService.Current.Island.HideInFullscreen);
+            Assert.Equal(1, noForeground.Calls);
+            Assert.False(visibility.IsHidden);
             window.ShowActivated = false;
             window.Show();
             Assert.True(window.IsVisible);
@@ -379,7 +446,7 @@ public sealed class EverythingUnavailableTests
             using var usageLifetime = new UsageLifetime(viewModel, usagePage);
             using var notesLifetime = new NotesLifetime(viewModel, notes);
             using var brightnessLifetime = new BrightnessLifetime(viewModel, navigation, brightness);
-            using var guards = new ConverterGuardLink(new Lunar.Application.Shell.IslandGuardSet(viewModel.SetGuards), converter);
+            using var guards = new ConverterGuardLink(guardSet, converter);
             using var busy = new ConverterBusyLink(viewModel, queue);
             Wait(Task.WhenAll(system.InitializeAsync(), media.InitializeAsync(), usagePage.InitializeAsync(), notes.InitializeAsync(), brightness.InitializeAsync(),
                 records.RefreshInputsAsync(CancellationToken.None)));
@@ -445,6 +512,16 @@ public sealed class EverythingUnavailableTests
             Assert.Equal(Lunar.Application.Updates.UpdatePhase.Idle, updates.Phase);
             Assert.False(updates.IsPromptVisible);
             Assert.Equal(0, exits);
+
+            // Clicks elsewhere cannot be seen: Lunar asked, was refused, and the island simply stayed open on every page.
+            Assert.True(settingsService.Current.Appearance.AutoCollapse);
+            Assert.InRange(noClicks.Starts, 1, int.MaxValue);
+            Assert.Equal(IslandVisualState.Expanded, viewModel.State);
+
+            // The keys that open the island belong to another app: starting is no failure, and Settings can say why.
+            var keys = openShortcut.StartAsync(CancellationToken.None);
+            Wait(keys);
+            Assert.Equal(Lunar.Application.Shell.UseCases.OpenShortcutState.TakenByAnotherApp, keys.Result);
 
             Assert.True(viewModel.Collapse());
             Pump(() => viewModel.State == IslandVisualState.Idle, 3000);
