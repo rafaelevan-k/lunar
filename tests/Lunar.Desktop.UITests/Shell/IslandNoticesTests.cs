@@ -178,6 +178,48 @@ public sealed class IslandNoticesTests
     });
 
     [Fact]
+    public void NeverOverARunningTranslation() => RunOnSta(() =>
+    {
+        SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+        using var setup = new Setup();
+        Wait(setup.Rig.Settings.UpdateAsync(s => s with { Translate = s.Translate with { Consented = true } }, CancellationToken.None));
+        var gate = new TaskCompletionSource();
+        var translator = new Features.ScreenTranslationUiTests.FakeTranslator { Wait = gate.Task };
+        var keys = new Features.ScreenTranslationUiTests.FakeKeys();
+        var shortcut = new Features.ScreenTranslationUiTests.FakeShortcut();
+        using var service = new Lunar.Application.Translate.ScreenTranslationService(
+            new Features.ScreenTranslationUiTests.FakeCapture(), new Features.ScreenTranslationUiTests.FakeReader(), translator, keys, setup.Rig.Settings);
+        using var card = new Lunar.Desktop.Features.Translate.TranslationSettingsViewModel(setup.Rig.Settings, keys, translator, shortcut, work => work());
+        using var coordinator = new Lunar.Desktop.Features.Translate.TranslateCoordinator(service, shortcut, setup.Rig.Settings, card, setup.Rig.Post, () => { }, () => "en", (_, _) => { });
+        setup.Rig.Activity.AttachTranslation(coordinator, new Lunar.Desktop.Features.Translate.TranslatingPillView(coordinator.CancelCommand));
+
+        setup.Bluetooth.Say("One");
+        Assert.NotNull(setup.OnScreen);
+        var running = coordinator.TriggerAsync();
+        for (var i = 0; i < 200 && setup.Rig.Activity.Current != IslandActivity.Translating; i++)
+        {
+            Thread.Sleep(10);
+            setup.Rig.Settle();
+        }
+
+        Assert.Equal(IslandActivity.Translating, setup.Rig.Activity.Current);
+        Assert.Null(setup.OnScreen); // its Cancel button takes the place at once
+        setup.Bluetooth.Say("Two");
+        Assert.Null(setup.Notices.Shown);
+
+        coordinator.CancelCommand.Execute(null);
+        gate.SetResult();
+        for (var i = 0; i < 200 && (!running.IsCompleted || setup.Rig.Activity.Current == IslandActivity.Translating); i++)
+        {
+            Thread.Sleep(10);
+            setup.Rig.Settle();
+        }
+
+        setup.Bluetooth.Say("Three");
+        Assert.NotNull(setup.OnScreen);
+    });
+
+    [Fact]
     public void TheSwitchStopsEverythingAtOnce() => RunOnSta(() =>
     {
         using var setup = new Setup();
