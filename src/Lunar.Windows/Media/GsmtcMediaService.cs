@@ -14,7 +14,8 @@ namespace Lunar.Windows.Media;
 ///   capability flags, whether Windows treats it as the current one, and its artwork (at most 2 MiB, empty when absent).
 ///   No session is an empty list, a success; several sessions are all listed, each with its own id, exactly one marked current.
 /// - Position is where the media is now: the position Windows stamped, moved forward by the time since the stamp while it
-///   plays. A live stream or an app without a timeline has no duration and no position, and can never be seeked.
+///   plays. For a player that only reports whole seconds it is worked out from its ticks (<see cref="WholeSecondPositions"/>,
+///   ADR-0047). A live stream or an app without a timeline has no duration and no position, and can never be seeked.
 /// - <see cref="Changes"/> carries the whole session list whenever something about any session really changed (a session
 ///   opened or closed, the current session changed, new media, a state change, a seek), one list at a time and never the same
 ///   list twice in a row. Bursts of OS events become one read. A session that disappears is simply missing from the next
@@ -56,6 +57,7 @@ public sealed class GsmtcMediaService : IMediaService, IDisposable
     private readonly MediaServiceTimings _timings;
     private readonly CancellationTokenSource _stop = new();
 
+    private readonly Dictionary<string, WholeSecondPositions> _positions = new(StringComparer.Ordinal);
     private List<MediaSessionReading>? _lastReadings;
     private int _retries;
     private int _throttling;
@@ -249,7 +251,8 @@ public sealed class GsmtcMediaService : IMediaService, IDisposable
             var readings = await _backend.ReadAsync(linked.Token).ConfigureAwait(false);
 
             var now = _time.GetUtcNow();
-            IReadOnlyList<MediaSessionSnapshot> snapshots = [.. readings.Select(reading => MediaSnapshotMapper.ToSnapshot(reading, now))];
+            IReadOnlyList<MediaSessionSnapshot> snapshots = [.. readings.Select(reading => MediaSnapshotMapper.ToSnapshot(Positioned(reading, now), now))];
+            ForgetPositions(readings);
             PublishIfChanged(readings, snapshots);
             return Result.Success(snapshots);
         }
@@ -272,6 +275,20 @@ public sealed class GsmtcMediaService : IMediaService, IDisposable
                 _ => new OperationError(ErrorCode.Unexpected, "The media sessions could not be read.", retryable: true)
             });
         }
+    }
+
+    // Under the gate, like every read.
+    private MediaSessionReading Positioned(MediaSessionReading reading, DateTimeOffset now)
+    {
+        if (!_positions.TryGetValue(reading.Id, out var positions))
+            _positions[reading.Id] = positions = new WholeSecondPositions(reading.Id);
+        return positions.Correct(reading, now);
+    }
+
+    private void ForgetPositions(IReadOnlyList<MediaSessionReading> readings)
+    {
+        foreach (var gone in _positions.Keys.Where(id => readings.All(reading => reading.Id != id)).ToList())
+            _positions.Remove(gone);
     }
 
     // A list goes to the observers only when something differs from the one they last got. Position drift while playing is not
