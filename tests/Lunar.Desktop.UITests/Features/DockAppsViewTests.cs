@@ -89,13 +89,14 @@ public sealed class DockAppsViewTests
     [Fact]
     public void TooManyAppsStayOnTheDisplayAndCanAllBeReached() => RunOnSta(() =>
     {
+        // Not wider than the real display: Windows cuts a wider window.
         var keys = Enumerable.Range(1, 32).Select(i => "app" + i).ToArray();
         using var rig = new DockRig(settings: Pinned(keys));
-        rig.Displays.All = [DockRig.Display(DockRig.Main, null, 1280 * DockRig.Dpi / 96, 720 * DockRig.Dpi / 96)];
+        rig.Displays.All = [DockRig.Display(DockRig.Main, null, 900 * DockRig.Dpi / 96, 700 * DockRig.Dpi / 96)];
         rig.Start();
         rig.Settle();
 
-        Assert.True(rig.Window.ActualWidth <= 1280, $"{rig.Window.ActualWidth}");
+        Assert.True(rig.Window.ActualWidth <= 900, $"{rig.Window.ActualWidth}");
         Assert.IsType<MorePlace>(rig.Model.Places[^1]);
         Assert.Equal(32, rig.Model.Places.OfType<AppPlace>().Concat(rig.Model.Hidden).Distinct().Count());
         var button = rig.Window.ButtonOf(rig.Model.Places[^1])!;
@@ -156,6 +157,44 @@ public sealed class DockAppsViewTests
         Assert.Same(rig.Window.ButtonOf(rig.App("web")), Keyboard.FocusedElement);
         Press(rig, Key.Escape);
         Assert.Equal(1, rig.Previous.Returned);
+    });
+
+    // FE-76
+    [Fact]
+    public void SeveralWindowsOfOneAppAreAChoiceByTitle() => RunOnSta(() =>
+    {
+        using var rig = new DockRig(settings: Pinned("web"));
+        rig.Start();
+        rig.Open(Window(4, "web", true), Window(9, "web"), new AppWindow(5, "web", string.Empty, true, false));
+        DockRig.Until(() => rig.App("web").Name.Length > 0);
+        Assert.Equal("The web, 3 windows open", rig.App("web").AccessibleName);
+        rig.Window.ButtonOf(rig.App("web"))!.Command.Execute(null);
+        var items = rig.Window.Menu!.Items.Cast<MenuItem>().ToList();
+        Assert.Equal(["Title 4", "The web", "Title 9"], items.Select(item => item.Header)); // always in the same order; no title: the name of the app
+        Assert.Equal("Title 9", AutomationProperties.GetName(items[2]));
+        items[2].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        DockRig.Until(() => rig.Apps.Asked.Contains("front 9"));
+        rig.Window.Menu!.IsOpen = false;
+        DockRig.Until(() => rig.Window.Menu is null); // and with it the titles
+    });
+
+    [Fact]
+    public void TheMenuOpensAnotherWindowAndAsksToClose() => RunOnSta(() =>
+    {
+        using var rig = new DockRig(settings: Pinned("mail", "web"));
+        rig.Start();
+        rig.Open(Window(4, "web"), Window(9, "web"));
+        Choose(rig, "web", "Open a new window");
+        DockRig.Until(() => rig.Apps.Asked.Contains("open web"));
+        Choose(rig, "web", "Close all 2 windows");
+        DockRig.Until(() => rig.Apps.Asked.Contains("close 4") && rig.Apps.Asked.Contains("close 9"));
+        Choose(rig, "mail", "Open");
+        DockRig.Until(() => rig.Apps.Asked.Contains("open mail"));
+
+        rig.Window.OpenMenuOf(rig.App("mail"));
+        Assert.DoesNotContain(rig.Window.Menu!.Items.Cast<MenuItem>(), item => ((string)item.Header).StartsWith("Close", StringComparison.Ordinal));
+        rig.Window.Menu!.IsOpen = false;
+        DockRig.Pump();
     });
 
     internal static void Choose(DockRig rig, string app, string item)

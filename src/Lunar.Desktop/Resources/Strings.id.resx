@@ -718,4 +718,12 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Dock.ProblemWindow" xml:space="preserve"><value>Jendela ini tidak merespons.</value></data>
   <data name="Dock.ProblemSave" xml:space="preserve"><value>Perubahan tidak bisa disimpan.</value></data>
   <data name="Settings.DockKeyboard" xml:space="preserve"><value>Ctrl + Alt + D memindahkan keyboard ke dock. Pilih dengan tombol panah, keluar dengan Esc.</value></data>
+  <data name="Dock.NewWindow" xml:space="preserve"><value>Buka jendela baru</value></data>
+  <data name="Dock.Open" xml:space="preserve"><value>Buka</value></data>
+  <data name="Dock.Close" xml:space="preserve"><value>Tutup</value></data>
+  <data name="Dock.CloseAll" xml:space="preserve"><value>Tutup semua {0} jendela</value></data>
+  <data name="Dock.MoveLeft" xml:space="preserve"><value>Geser ke kiri</value></data>
+  <data name="Dock.MoveRight" xml:space="preserve"><value>Geser ke kanan</value></data>
+  <data name="Settings.DockMagnify" xml:space="preserve"><value>Ikon membesar di bawah penunjuk</value></data>
+  <data name="Settings.DockMagnifyHint" xml:space="preserve"><value>Seret ikon untuk mengubah urutannya.</value></data>
 </root>

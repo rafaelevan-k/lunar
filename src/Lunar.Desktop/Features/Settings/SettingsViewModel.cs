@@ -105,6 +105,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         ToggleMediaPillCommand = Save(s => s with { Media = s.Media with { ShowInPill = !s.Media.ShowInPill } }, lifetime);
         ToggleHideWhenDuplicatedCommand = Save(s => s with { Privacy = s.Privacy with { HideWhenDuplicated = !s.Privacy.HideWhenDuplicated } }, lifetime);
         ToggleDockCommand = Save(s => s with { Dock = s.Dock with { Enabled = !s.Dock.Enabled } }, lifetime);
+        ToggleDockMagnifyCommand = Save(s => s with { Dock = s.Dock with { Magnify = !s.Dock.Magnify } }, lifetime);
         _dockTransparency = Level(s => s.Dock.Transparency, (s, value) => s with { Dock = s.Dock with { Transparency = value } });
         OffsetUpCommand = Save(
             s => s with { Island = s.Island with { TopOffsetDip = Math.Min(SettingsRules.MaxTopOffsetDip, s.Island.TopOffsetDip + OffsetStep) } },
@@ -208,6 +209,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>The dock at the lower edge takes the place of the Windows taskbar (ADR-0049). Off by default.</summary>
     public bool DockOn => _settings.Current.Dock.Enabled;
+
+    public bool DockMagnifies => _settings.Current.Dock.Magnify;
 
     /// <summary>How clear the glass of the dock is, in percent. Saved while the slider moves.</summary>
     public double DockTransparency
@@ -334,6 +337,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ToggleAutoCollapseCommand { get; }
 
     public ICommand ToggleDockCommand { get; }
+
+    public ICommand ToggleDockMagnifyCommand { get; }
 
     public ICommand ToggleHideInFullscreenCommand { get; }
 
@@ -625,7 +630,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private void Changed()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty)); // every property: the window is small
-        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleDockCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleNoticesCommand, ToggleLevelNoticesCommand, ToggleNotificationsCommand, ToggleHideBannersCommand, ToggleNotificationContentCommand, ToggleMusicColorsCommand, ToggleLyricsCommand, ForgetLyricsCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
+        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleDockCommand, ToggleDockMagnifyCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleNoticesCommand, ToggleLevelNoticesCommand, ToggleNotificationsCommand, ToggleHideBannersCommand, ToggleNotificationContentCommand, ToggleMusicColorsCommand, ToggleLyricsCommand, ForgetLyricsCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
             ((AsyncRelayCommand)command).NotifyCanExecuteChanged();
 
         ((RelayCommand)AskResetCommand).NotifyCanExecuteChanged();

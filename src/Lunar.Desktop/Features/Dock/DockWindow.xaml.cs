@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using Lunar.Application.Abstractions.Shell;
+using Lunar.Application.Dock;
 using Lunar.Application.Shell.Models;
 using Lunar.Desktop.Glass;
 using Lunar.Desktop.Resources;
@@ -30,6 +31,9 @@ public partial class DockWindow : Window
     private DockViewModel? _model;
     private ContextMenu? _menu;
     private bool _leaves;
+    private DockRowPanel? _row;
+    private (AppPlace Place, Point At)? _pressed;
+    private AppPlace? _dragged;
 
     public DockWindow()
     {
@@ -44,6 +48,15 @@ public partial class DockWindow : Window
         DataContextChanged += OnModelChanged;
         PreviewKeyDown += OnKey;
         ContextMenuOpening += OnMenuAsked;
+        Pane.PreviewMouseMove += (_, e) => OnPointer(e); // a pressed button keeps the later event for itself
+        Pane.MouseLeave += (_, _) => Icons?.Point(null);
+        Row.PreviewMouseLeftButtonDown += OnPressed;
+        Row.PreviewMouseLeftButtonUp += (_, e) => e.Handled = EndDrag(keep: true);
+        Row.LostMouseCapture += (_, e) =>
+        {
+            if (e.OriginalSource == Row) // not when a button gave it to the row
+                EndDrag(keep: false);
+        };
         Deactivated += (_, _) => Previous?.Forget();
     }
 
@@ -89,20 +102,91 @@ public partial class DockWindow : Window
         Previous?.Return();
     }
 
-    /// <summary>The widest the glass may get.</summary>
-    internal double MaxPaneWidth
-    {
-        get => Pane.MaxWidth;
-        set => Pane.MaxWidth = value;
-    }
-
     internal GlassPane Glass => Pane;
 
     /// <summary>The width the window needs for the glass as it is now and the room around it.</summary>
-    internal double WantedWidth()
+    internal double WantedWidth() => ((_model?.Places.Count ?? 1) * DockRowPanel.Slot) - DockLayout.IconGap + (2 * DockLayout.Padding) + (2 * DockLayout.Room);
+
+    /// <summary>The row of icons, once it is laid out.</summary>
+    internal DockRowPanel? Icons => _row ??= Find(Row);
+
+    /// <summary>Whether icons grow under the pointer, and whether anything moves step by step.</summary>
+    internal void SetMotion(bool magnifies, bool still)
     {
-        Pane.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        return Math.Ceiling(Pane.DesiredSize.Width) + (2 * DockLayout.Room);
+        if (Icons is not { } icons)
+            return;
+        icons.Magnifies = magnifies;
+        icons.IsStill = still;
+    }
+
+    private static DockRowPanel? Find(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if ((child as DockRowPanel ?? Find(child)) is { } found)
+                return found;
+        }
+
+        return null;
+    }
+
+    private double FromMiddle(MouseEventArgs e) => e.GetPosition(this).X - (ActualWidth / 2);
+
+    private void OnPressed(object sender, MouseButtonEventArgs e) =>
+        _pressed = PlaceAt(e.OriginalSource) is { } place ? (place, e.GetPosition(this)) : null;
+
+    private void OnPointer(MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed)
+            _pressed = null;
+        if (_dragged is null && _pressed is { } pressed && Math.Abs(e.GetPosition(this).X - pressed.At.X) > SystemParameters.MinimumHorizontalDragDistance + 2)
+        {
+            _pressed = null;
+            if (Mouse.Capture(Row)) // the button loses the press: a drag is not a click
+                _dragged = pressed.Place;
+        }
+
+        Icons?.Point(FromMiddle(e));
+        if (_dragged is not null)
+            Drag(_dragged, FromMiddle(e));
+    }
+
+    internal void Drag(AppPlace place, double fromMiddle)
+    {
+        if (_model is not { } model || Icons is not { } icons)
+            return;
+        var index = (int)Math.Floor((fromMiddle + (icons.PlainWidth / 2)) / DockRowPanel.Slot) - 1;
+        model.DragTo(place, index);
+        icons.Hold(Row.ItemContainerGenerator.ContainerFromItem(place) as UIElement, fromMiddle);
+    }
+
+    private bool EndDrag(bool keep)
+    {
+        _pressed = null;
+        if (_dragged is null)
+            return false;
+        _dragged = null;
+        if (keep)
+            _model?.Drop();
+        else
+            _model?.CancelDrag();
+        Icons?.Hold(null);
+        Row.ReleaseMouseCapture();
+        return true;
+    }
+
+    private static AppPlace? PlaceAt(object source) => ButtonAt(source)?.Content as AppPlace;
+
+    private static Button? ButtonAt(object source)
+    {
+        for (var at = source as DependencyObject; at is not null and not Window; at = at is Visual ? VisualTreeHelper.GetParent(at) : LogicalTreeHelper.GetParent(at))
+        {
+            if (at is Button button)
+                return button;
+        }
+
+        return null;
     }
 
     /// <summary>Where the picture behind the glass comes from. Call once; the window disposes it.</summary>
@@ -164,10 +248,17 @@ public partial class DockWindow : Window
     private void OnModelChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (_model is not null)
+        {
             _model.MoreWanted -= OnMoreWanted;
+            _model.ChoiceWanted -= OnChoiceWanted;
+        }
+
         _model = e.NewValue as DockViewModel;
         if (_model is not null)
+        {
             _model.MoreWanted += OnMoreWanted;
+            _model.ChoiceWanted += OnChoiceWanted;
+        }
     }
 
     private void OnKey(object sender, KeyEventArgs e)
@@ -176,6 +267,11 @@ public partial class DockWindow : Window
             return;
         switch (e.Key)
         {
+            // As on the Windows taskbar. With Alt the key comes as a system key.
+            case Key.System when e.SystemKey is Key.Left or Key.Right && Keyboard.Modifiers == (ModifierKeys.Alt | ModifierKeys.Shift):
+                if (Keyboard.FocusedElement is Button { Content: AppPlace moved })
+                    MoveBy(moved, e.SystemKey == Key.Right ? 1 : -1);
+                break;
             case Key.Escape:
                 GiveKeyboardBack();
                 break;
@@ -207,14 +303,8 @@ public partial class DockWindow : Window
     private void OnMenuAsked(object sender, ContextMenuEventArgs e)
     {
         e.Handled = true;
-        for (var at = e.OriginalSource as DependencyObject; at is not null and not Window; at = VisualTreeHelper.GetParent(at))
-        {
-            if (at is Button { Content: AppPlace place } button)
-            {
-                OpenMenu(button, MenuOf(place));
-                return;
-            }
-        }
+        if (ButtonAt(e.OriginalSource) is { Content: AppPlace place } button)
+            OpenMenu(button, MenuOf(place));
     }
 
     internal void OpenMenuOf(AppPlace place)
@@ -231,7 +321,52 @@ public partial class DockWindow : Window
 
     private IEnumerable<MenuItem> MenuOf(AppPlace place)
     {
+        var windows = place.App.Windows;
+        if (windows.Count > 1)
+        {
+            foreach (var window in windows)
+                yield return ItemOf(place, window);
+        }
+
+        yield return Item(Strings.Get(windows.Count == 0 ? "Dock.Open" : "Dock.NewWindow"), () => _model?.Open(place), leaves: true);
         yield return Item(Strings.Get(place.App.IsPinned ? "Dock.Unpin" : "Dock.Pin"), () => _model?.TogglePin(place));
+        if (_model?.CanMoveBy(place, -1) == true)
+            yield return Item(Strings.Get("Dock.MoveLeft"), () => MoveBy(place, -1));
+        if (_model?.CanMoveBy(place, 1) == true)
+            yield return Item(Strings.Get("Dock.MoveRight"), () => MoveBy(place, 1));
+        if (windows.Count > 0)
+            yield return Item(windows.Count == 1 ? Strings.Get("Dock.Close") : Strings.Format("Dock.CloseAll", windows.Count), () => _model?.Close(place), leaves: true);
+    }
+
+    // The title is only in this menu, as long as it is open.
+    private MenuItem ItemOf(AppPlace place, AppWindow window)
+    {
+        var item = Item(window.Title.Length > 0 ? window.Title : place.Name, () => _model?.BringForward(window), leaves: true);
+        item.Icon = place.Picture is { } picture ? new Image { Source = picture, Width = 20, Height = 20 } : null;
+        return item;
+    }
+
+    private void OnChoiceWanted(AppPlace place)
+    {
+        // An app behind "more" has no button of its own.
+        if (_model is { } model && (ButtonOf(place) ?? ButtonOf(model.Places[^1])) is { } button)
+            OpenMenu(button, place.App.Windows.Select(window => ItemOf(place, window)));
+    }
+
+    // The icon is taken out of the row and put back at its new place, which loses the keyboard.
+    private void MoveBy(AppPlace place, int by)
+    {
+        if (_model is not { } model)
+            return;
+        void Follow(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            model.Places.CollectionChanged -= Follow;
+            if (IsActive)
+                Dispatcher.BeginInvoke(() => ButtonOf(place)?.Focus(), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
+        model.Places.CollectionChanged += Follow;
+        model.MoveBy(place, by);
     }
 
     /// <param name="leaves">The user goes to another window by this, so the keyboard is not given back.</param>
@@ -297,7 +432,11 @@ public partial class DockWindow : Window
     private void OnClosed(object? sender, EventArgs e)
     {
         if (_model is not null)
+        {
             _model.MoreWanted -= OnMoreWanted;
+            _model.ChoiceWanted -= OnChoiceWanted;
+        }
+
         _model = null;
         _source?.RemoveHook(OnMessage);
         Pane.Behind = null;

@@ -32,7 +32,7 @@ internal sealed class DockRig : IDisposable
     public GlassPolicy Glass { get; }
     public DockPart Part { get; }
 
-    public DockRig(bool on = true, bool highContrast = false, LunarSettings? settings = null)
+    public DockRig(bool on = true, bool highContrast = false, LunarSettings? settings = null, bool realGlass = false)
     {
         // As in the app: what is awaited on this thread goes on here.
         var ui = Dispatcher.CurrentDispatcher;
@@ -52,7 +52,7 @@ internal sealed class DockRig : IDisposable
         Settings = new SettingsService(new SettingsWindowTests.Repository { Stored = settings with { Dock = settings.Dock with { Enabled = on } } });
         Settings.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
         Glass = new GlassPolicy(Theme, null, Post, () => highContrast);
-        Part = new DockPart(Settings, Displays, Fullscreen, Taskbar, Strip, Backdrop, Glass, () => new DockViewModel(Settings!, Apps, Apps, Panels, Post),
+        Part = new DockPart(Settings, Displays, Fullscreen, Taskbar, Strip, realGlass ? new Lunar.Windows.Capture.ScreenBackdrop() : Backdrop, Glass, () => new DockViewModel(Settings!, Apps, Apps, Panels, Post),
             _ =>
             {
                 Happened.Add("prepare");

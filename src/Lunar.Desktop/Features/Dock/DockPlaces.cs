@@ -24,6 +24,12 @@ internal abstract class DockPlace : INotifyPropertyChanged
 
     public ICommand ClickCommand { get; }
 
+    /// <summary>Marked below the icon.</summary>
+    public virtual bool IsOpen => false;
+
+    /// <summary>Its window is in front.</summary>
+    public virtual bool IsActive => false;
+
     protected void Changed([CallerMemberName] string? property = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(property));
 }
 
@@ -78,9 +84,9 @@ internal sealed class AppPlace : DockPlace
     /// <summary>Instead of a picture, when there is none.</summary>
     public string Initial => !_described || _picture is not null ? string.Empty : _name is { Length: > 0 } name ? name[..1].ToUpperInvariant() : "?";
 
-    public bool IsOpen => App.IsOpen;
+    public override bool IsOpen => App.IsOpen;
 
-    public bool IsActive => App.IsActive;
+    public override bool IsActive => App.IsActive;
 
     public void Update(DockApp app)
     {

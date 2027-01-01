@@ -29,6 +29,7 @@ internal sealed class DockViewModel : INotifyPropertyChanged, IDisposable
     private IReadOnlyList<DockApp> _row = [];
     private IReadOnlyList<AppPlace> _hidden = [];
     private int _capacity = 30;
+    private IReadOnlyList<string>? _preview;
     private bool _reading;
     private bool _again;
     private bool _started;
@@ -110,7 +111,10 @@ internal sealed class DockViewModel : INotifyPropertyChanged, IDisposable
         _lifetime.Dispose();
     }
 
-    /// <summary>A click on an app: opens it, brings it forward or minimises it.</summary>
+    /// <summary>The user has to choose one of the windows of this app.</summary>
+    public event Action<AppPlace>? ChoiceWanted;
+
+    /// <summary>A click on an app: opens it, brings it forward, minimises it, or asks for the window when it has several.</summary>
     public void Click(AppPlace place)
     {
         ArgumentNullException.ThrowIfNull(place);
@@ -127,9 +131,7 @@ internal sealed class DockViewModel : INotifyPropertyChanged, IDisposable
                 BringForward(app.Windows[0]);
                 break;
             default:
-                // One after the other, from the one in front.
-                var front = app.Windows.ToList().FindIndex(window => window.IsActive);
-                BringForward(app.Windows[(front + 1) % app.Windows.Count]);
+                ChoiceWanted?.Invoke(place);
                 break;
         }
     }
@@ -152,6 +154,73 @@ internal sealed class DockViewModel : INotifyPropertyChanged, IDisposable
         ArgumentNullException.ThrowIfNull(place);
         _ = ChangePinsAsync(pins => pins.Contains(place.Key) ? pins.Remove(place.Key) : pins.Add(place.Key));
     }
+
+    /// <summary>Asks the app to close its windows, as their own crosses do. An app that asks the user first, or stays, stays.</summary>
+    public void Close(AppPlace place)
+    {
+        ArgumentNullException.ThrowIfNull(place);
+        foreach (var window in place.App.Windows)
+            Do(() => _windows.Close(window.Id));
+    }
+
+    /// <summary>Whether <see cref="MoveBy"/> changes anything.</summary>
+    public bool CanMoveBy(AppPlace place, int by)
+    {
+        ArgumentNullException.ThrowIfNull(place);
+        var pins = DockPins.Parse(_settings.Current.Dock.Pins);
+        return !ReferenceEquals(pins.Move(place.Key, IndexIn(pins, place.Key) + by), pins);
+    }
+
+    /// <summary>Moves a pinned app by that many places.</summary>
+    public void MoveBy(AppPlace place, int by)
+    {
+        ArgumentNullException.ThrowIfNull(place);
+        _ = ChangePinsAsync(pins => pins.Move(place.Key, IndexIn(pins, place.Key) + by));
+    }
+
+    /// <summary>
+    /// The user drags this app to the place <paramref name="index"/>, counted without Start. Only shown until <see cref="Drop"/>. Among the pinned apps it
+    /// takes its place, and an open app becomes pinned there; further right an open app stays one.
+    /// </summary>
+    public void DragTo(AppPlace place, int index)
+    {
+        ArgumentNullException.ThrowIfNull(place);
+        var pins = DockPins.Parse(_settings.Current.Dock.Pins);
+        var others = pins.Keys.Where(key => !string.Equals(key, place.Key, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (pins.Contains(place.Key) || index < others.Count)
+            others.Insert(Math.Clamp(index, 0, others.Count), place.Key);
+        _preview = others;
+        Arrange();
+    }
+
+    /// <summary>The dragged app stays where it is now.</summary>
+    public void Drop()
+    {
+        if (_preview is not { } wanted)
+            return;
+        _ = SaveAsync();
+
+        async Task SaveAsync()
+        {
+            await ChangePinsAsync(_ => DockPins.From(wanted));
+            _post(() =>
+            {
+                if (_preview != wanted)
+                    return;
+                _preview = null;
+                Refresh();
+            });
+        }
+    }
+
+    /// <summary>The dragged app goes back.</summary>
+    public void CancelDrag()
+    {
+        _preview = null;
+        Arrange();
+    }
+
+    private static int IndexIn(DockPins pins, string key) => pins.Keys.ToList().FindIndex(other => string.Equals(other, key, StringComparison.OrdinalIgnoreCase));
 
     private async Task ChangePinsAsync(Func<DockPins, DockPins> change)
     {
@@ -281,7 +350,8 @@ internal sealed class DockViewModel : INotifyPropertyChanged, IDisposable
     {
         if (_disposed)
             return;
-        var apps = _row.Select(app => _apps[app.Key]).ToList();
+        var row = _preview is null ? _row : DockRow.Build(DockPins.From(_preview), [.. _row.SelectMany(app => app.Windows)], _row);
+        var apps = row.Select(app => _apps.GetValueOrDefault(app.Key)).OfType<AppPlace>().ToList();
         var room = Math.Max(1, _capacity - 1);
         var shown = apps.Count <= room ? apps.Count : room - 1;
         _hidden = apps.GetRange(shown, apps.Count - shown);

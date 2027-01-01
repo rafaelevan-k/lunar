@@ -164,7 +164,7 @@ internal sealed class DockPart : IDisposable
         _window = new DockWindow { DataContext = _viewModel, Previous = _previous };
         _capture?.Attach(_window); // left out of screen copies before it is first shown, or the glass would show itself
         _window.Attach(new GlassBackdrop(_backdrop, _window));
-        _window.Glass.SizeChanged += OnPaneSizeChanged;
+        _viewModel.Places.CollectionChanged += OnPlacesChanged;
         _glass.Changed += ApplyLook;
         _environment.DisplaysChanged += OnDisplaysChanged;
         _fullscreen.Changed += OnFullscreenChanged;
@@ -176,6 +176,7 @@ internal sealed class DockPart : IDisposable
         _covered = IsCovered();
         if (!_covered)
             _window.Show();
+        ApplyLook(); // the row exists only once the window was laid out
         Log("dock.on", "TurnOn");
         await ListenAsync();
         if (_disposed || _window is null)
@@ -229,17 +230,24 @@ internal sealed class DockPart : IDisposable
         _environment.DisplaysChanged -= OnDisplaysChanged;
         _fullscreen.Changed -= OnFullscreenChanged;
         _taskbar.Lost -= OnTaskbarLost;
-        window.Glass.SizeChanged -= OnPaneSizeChanged;
+        if (_viewModel is { } model)
+            model.Places.CollectionChanged -= OnPlacesChanged;
         window.Close();
         _viewModel?.Dispose();
         _viewModel = null;
     }
 
-    private void ApplyLook() => _window?.SetLook(_settings.Current.Dock.Transparency, _glass.IsSolid);
-
-    private void OnPaneSizeChanged(object sender, SizeChangedEventArgs e)
+    private void ApplyLook()
     {
-        if (e.WidthChanged)
+        var settings = _settings.Current;
+        _window?.SetLook(settings.Dock.Transparency, _glass.IsSolid);
+        _window?.SetMotion(settings.Dock.Magnify, MotionPolicy.InterfaceMotionOff(settings.Appearance, SystemParameters.ClientAreaAnimation));
+    }
+
+    // The window has the width of the row at rest and room for what grows, so it stays where it is while icons grow.
+    private void OnPlacesChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Move)
             Place();
     }
 
@@ -248,7 +256,6 @@ internal sealed class DockPart : IDisposable
         if (_window is null)
             return;
         var display = Display();
-        _window.MaxPaneWidth = DockLayout.MaxPaneWidth(display);
         _viewModel!.Capacity = DockLayout.Capacity(display);
         var width = _window.WantedWidth();
         _window.MoveTo(DockLayout.Place(display, width, overTaskbar: !_taskbar.IsAway), width);
@@ -287,9 +294,13 @@ internal sealed class DockPart : IDisposable
             return;
         _covered = covered;
         if (covered)
+        {
             _window.Hide();
-        else
-            _window.Show();
+            return;
+        }
+
+        _window.Show();
+        ApplyLook(); // it may not have been laid out before
     });
 
     // The dock then stands above the taskbar, without a strip of its own.
@@ -312,7 +323,7 @@ internal sealed class DockPart : IDisposable
 
     private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
     {
-        if (e.Previous.Dock == e.Current.Dock && e.Previous.Island.PreferredMonitorId == e.Current.Island.PreferredMonitorId)
+        if (e.Previous.Dock == e.Current.Dock && e.Previous.Appearance == e.Current.Appearance && e.Previous.Island.PreferredMonitorId == e.Current.Island.PreferredMonitorId)
             return;
         _post(() =>
         {

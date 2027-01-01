@@ -301,6 +301,10 @@
           </c:SettingRow>
           <TextBlock x:Name="DockSolidNote" Text="{res:Text Settings.GlassIsSolid}" Style="{StaticResource RowNote}" Visibility="{Binding GlassIsSolid, Converter={StaticResource BoolToVisible}}" />
         </StackPanel>
+        <c:SettingRow Title="{res:Text Settings.DockMagnify}" Hint="{res:Text Settings.DockMagnifyHint}">
+          <Button x:Name="DockMagnifySwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding DockMagnifies}" Command="{Binding ToggleDockMagnifyCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.DockMagnify}" automation:AutomationProperties.HelpText="{res:Text Settings.DockMagnifyHint}" />
+        </c:SettingRow>
       </c:SettingGroup>
       </Border>
       </StackPanel>

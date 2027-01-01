@@ -718,4 +718,12 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Dock.ProblemWindow" xml:space="preserve"><value>This window did not react.</value></data>
   <data name="Dock.ProblemSave" xml:space="preserve"><value>The change could not be saved.</value></data>
   <data name="Settings.DockKeyboard" xml:space="preserve"><value>Ctrl + Alt + D moves the keyboard to the dock. Choose with the arrow keys, leave with Esc.</value></data>
+  <data name="Dock.NewWindow" xml:space="preserve"><value>Open a new window</value></data>
+  <data name="Dock.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Dock.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Dock.CloseAll" xml:space="preserve"><value>Close all {0} windows</value></data>
+  <data name="Dock.MoveLeft" xml:space="preserve"><value>Move to the left</value></data>
+  <data name="Dock.MoveRight" xml:space="preserve"><value>Move to the right</value></data>
+  <data name="Settings.DockMagnify" xml:space="preserve"><value>Icons grow under the pointer</value></data>
+  <data name="Settings.DockMagnifyHint" xml:space="preserve"><value>Drag an icon to change the order.</value></data>
 </root>
