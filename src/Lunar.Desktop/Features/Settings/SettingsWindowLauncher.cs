@@ -60,13 +60,18 @@ internal sealed class SettingsWindowLauncher : IDisposable
 
     internal SettingsWindow? Window => _window;
 
-    internal void Show()
+    internal void Show() => Show(null);
+
+    /// <param name="category">The category to show; null leaves an open window where it is and opens a new one on General.</param>
+    internal void Show(SettingsCategory? category)
     {
         if (_disposed)
             return;
 
         if (_window is { } open)
         {
+            if (category is { } asked)
+                open.Select(asked);
             if (open.WindowState == System.Windows.WindowState.Minimized)
                 open.WindowState = System.Windows.WindowState.Normal;
             if (_interactive)
@@ -76,6 +81,8 @@ internal sealed class SettingsWindowLauncher : IDisposable
 
         _model = new SettingsViewModel(_settings, _environment, _folders, _post, _diagnosticsInUse, _log, _startup, _capture, _updates) { Translation = _translation, OpenShortcut = _openShortcut };
         _window = new SettingsWindow { DataContext = _model };
+        if (category is { } first)
+            _window.Select(first);
         _capture?.Attach(_window); // hidden from screen sharing before it is shown (ADR-0019)
         _window.Closed += OnClosed;
         if (!_interactive)

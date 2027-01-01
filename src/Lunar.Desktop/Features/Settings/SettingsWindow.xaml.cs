@@ -13,11 +13,15 @@ namespace Lunar.Desktop.Features.Settings;
 /// shows <see cref="SettingsViewModel"/>; it saves, reads and decides nothing itself. Escape closes it; it refreshes the display list
 /// whenever it is brought forward, so a monitor plugged in meanwhile appears.
 /// </summary>
+/// <remarks>The categories are in the order of <see cref="SettingsCategory"/> (ADR-0040).</remarks>
 public partial class SettingsWindow : Window
 {
     public SettingsWindow()
     {
         InitializeComponent();
+        _pages = [GeneralPage, IslandPage, AppearancePage, NoticesPage, ConverterPage, TranslationPage, PrivacyPage, UpdatesPage];
+        Categories.SelectionChanged += OnCategoryChanged;
+        Select(SettingsCategory.General);
         Activated += OnActivated;
         PreviewKeyDown += OnPreviewKeyDown;
         PreviewGotKeyboardFocus += OnPreviewGotKeyboardFocus;
@@ -26,8 +30,29 @@ public partial class SettingsWindow : Window
         Loaded += (_, _) => ApplySoftPalette();
     }
 
+    private readonly FrameworkElement[] _pages;
     private ResourceDictionary? _soft;
     private INotifyPropertyChanged? _source;
+
+    /// <summary>Shows one category.</summary>
+    internal void Select(SettingsCategory category) => Categories.SelectedIndex = (int)category;
+
+    /// <summary>Shows the category that an element is in, if it is in one. For tests.</summary>
+    internal void Reveal(DependencyObject element)
+    {
+        for (DependencyObject? node = element; node is not null; node = LogicalTreeHelper.GetParent(node))
+        {
+            if (Array.IndexOf(_pages, node) is >= 0 and var index)
+                Categories.SelectedIndex = index;
+        }
+    }
+
+    private void OnCategoryChanged(object sender, SelectionChangedEventArgs e)
+    {
+        for (var i = 0; i < _pages.Length; i++)
+            _pages[i].Visibility = i == Categories.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
+        ContentScroll.ScrollToTop();
+    }
 
     /// <summary>The soft palette in use ("Dark" or "Light"), or null in High Contrast or before it is loaded. For tests.</summary>
     internal string? SoftPalette { get; private set; }
@@ -137,7 +162,7 @@ public partial class SettingsWindow : Window
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && !e.Handled)
+        if (e.Key == Key.Escape && !e.Handled && e.OriginalSource is not Controls.ShortcutBox { IsRecording: true })
         {
             e.Handled = true;
             Close();
@@ -147,6 +172,7 @@ public partial class SettingsWindow : Window
     private void OnClosed(object? sender, EventArgs e)
     {
         Activated -= OnActivated;
+        Categories.SelectionChanged -= OnCategoryChanged;
         PreviewKeyDown -= OnPreviewKeyDown;
         PreviewGotKeyboardFocus -= OnPreviewGotKeyboardFocus;
         Closed -= OnClosed;

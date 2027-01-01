@@ -7,7 +7,7 @@
     Spacing, Components), so the controls follow the dark, light and high-contrast palettes. Load after Components.xaml.
     Every interactive control is a tab stop with the shared focus ring (Lunar.Style.FocusVisual) and a disabled look
     that is not colour alone (reduced opacity plus the disabled text colour).
-    Keys: Lunar.Style.Slider, Lunar.Style.Toggle, Lunar.Style.SwitchButton, Lunar.Style.ActionButton, and implicit styles for IconButton,
+    Keys: Lunar.Style.Slider, Lunar.Style.LevelSlider, Lunar.Style.TextBox, Lunar.Style.PasswordBox, Lunar.Style.Toggle, Lunar.Style.SwitchButton, Lunar.Style.ActionButton, and implicit styles for IconButton,
     StatusChip, InlineError, SkeletonBlock and ToolTip.
   -->
   <shell:StadiumRadiusConverter x:Key="Lunar.Converter.Stadium" />
@@ -95,6 +95,104 @@
         </ControlTemplate>
       </Setter.Value>
     </Setter>
+  </Style>
+
+  <!-- ===== Level slider (ADR-0040): a thick rounded bar, filled up to the value; the same parts, keys and names as the thin one. ===== -->
+  <Style x:Key="Lunar.Style.LevelSlider" TargetType="Slider" BasedOn="{StaticResource Lunar.Style.Slider}">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Slider">
+          <Grid x:Name="Root" Background="Transparent" Height="22">
+            <Rectangle x:Name="FocusRing" Margin="-3" RadiusX="14" RadiusY="14" StrokeThickness="2" Stroke="{DynamicResource Lunar.Brush.Focus}" Visibility="Collapsed" />
+            <Border CornerRadius="11" Background="{DynamicResource Lunar.Brush.Control}" BorderBrush="{DynamicResource Lunar.Brush.TextDisabled}" BorderThickness="1" />
+            <Track x:Name="PART_Track">
+              <Track.DecreaseRepeatButton>
+                <RepeatButton Focusable="False" IsTabStop="False" Command="Slider.DecreaseLarge">
+                  <RepeatButton.Template>
+                    <ControlTemplate TargetType="RepeatButton">
+                      <!-- It runs under the round end, so the filled part is one shape. -->
+                      <Border Margin="0,0,-11,0" CornerRadius="11,0,0,11" Background="{DynamicResource Lunar.Brush.Accent}" />
+                    </ControlTemplate>
+                  </RepeatButton.Template>
+                </RepeatButton>
+              </Track.DecreaseRepeatButton>
+              <Track.IncreaseRepeatButton>
+                <RepeatButton Focusable="False" IsTabStop="False" Command="Slider.IncreaseLarge">
+                  <RepeatButton.Template>
+                    <ControlTemplate TargetType="RepeatButton">
+                      <Border Background="Transparent" />
+                    </ControlTemplate>
+                  </RepeatButton.Template>
+                </RepeatButton>
+              </Track.IncreaseRepeatButton>
+              <Track.Thumb>
+                <Thumb Width="22" Height="22" Focusable="False">
+                  <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb">
+                      <Ellipse Fill="{DynamicResource Lunar.Brush.Accent}" />
+                    </ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+            </Track>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Root" Property="Opacity" Value="0.4" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- ===== Text fields (ADR-0040): a filled box with round corners; the outline and the thicker focus ring are not colour alone. ===== -->
+  <ControlTemplate x:Key="Lunar.Template.TextField" TargetType="Control">
+    <Grid>
+      <Border x:Name="Face" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+        <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False" />
+      </Border>
+      <Rectangle x:Name="FocusRing" Margin="-2" RadiusX="10" RadiusY="10" StrokeThickness="2" Stroke="{DynamicResource Lunar.Brush.Focus}" Visibility="Collapsed" IsHitTestVisible="False" />
+    </Grid>
+    <ControlTemplate.Triggers>
+      <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Opacity" Value="0.4" />
+      </Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+
+  <Style x:Key="Lunar.Style.TextBox" TargetType="TextBox">
+    <Setter Property="Background" Value="{DynamicResource Lunar.Brush.Background}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Lunar.Brush.TextDisabled}" />
+    <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.TextPrimary}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource Lunar.Brush.TextPrimary}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource Lunar.Brush.Accent}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Lunar.Font.Family}" />
+    <Setter Property="FontSize" Value="{DynamicResource Lunar.Font.Size.Body}" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Template" Value="{StaticResource Lunar.Template.TextField}" />
+  </Style>
+
+  <Style x:Key="Lunar.Style.PasswordBox" TargetType="PasswordBox">
+    <Setter Property="Background" Value="{DynamicResource Lunar.Brush.Background}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Lunar.Brush.TextDisabled}" />
+    <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.TextPrimary}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource Lunar.Brush.TextPrimary}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource Lunar.Brush.Accent}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Lunar.Font.Family}" />
+    <Setter Property="FontSize" Value="{DynamicResource Lunar.Font.Size.Body}" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Template" Value="{StaticResource Lunar.Template.TextField}" />
   </Style>
 
   <!-- ===== Toggle switch ===== -->

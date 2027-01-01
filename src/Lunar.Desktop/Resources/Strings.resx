@@ -570,7 +570,7 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Translate.ShortcutWorks" xml:space="preserve"><value>{0} translates the screen.</value></data>
   <data name="Translate.ShortcutTaken" xml:space="preserve"><value>Another app already uses this shortcut. Choose another one.</value></data>
   <data name="Translate.ShortcutRefused" xml:space="preserve"><value>Windows did not accept this shortcut.</value></data>
-  <data name="Translate.ShortcutInvalid" xml:space="preserve"><value>Write a shortcut like Ctrl+Alt+T, with Ctrl, Alt or Win.</value></data>
+  <data name="Translate.ShortcutInvalid" xml:space="preserve"><value>Press a shortcut like Ctrl+Alt+T, with Ctrl, Alt or Win.</value></data>
   <data name="Translate.PrivacyNote" xml:space="preserve"><value>Only the recognised text is sent, only when you ask, and only after you allowed it once. Lunar keeps no picture, text or translation.</value></data>
   <data name="Tray.HiddenWhileDuplicated" xml:space="preserve"><value>Lunar is hidden while the screen is duplicated</value></data>
   <data name="Tray.OpenHiddenTip" xml:space="preserve"><value>The island stays hidden while the screen is duplicated. Use Extend, or turn the setting off in Settings.</value></data>
@@ -605,6 +605,11 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Settings.PageDown" xml:space="preserve"><value>Move {0} down</value></data>
   <data name="Settings.PageShow" xml:space="preserve"><value>Show {0}</value></data>
   <data name="Island.DropToConvert" xml:space="preserve"><value>Drop to convert</value></data>
+  <data name="Settings.CategoryGeneral" xml:space="preserve"><value>General</value></data>
+  <data name="Settings.CategoryIsland" xml:space="preserve"><value>Island</value></data>
+  <data name="Settings.CategoryNotices" xml:space="preserve"><value>Notices</value></data>
+  <data name="Settings.PressKeys" xml:space="preserve"><value>Press the keys…</value></data>
+  <data name="Settings.ShortcutFieldHint" xml:space="preserve"><value>Click the field and press the new keys. Esc keeps the old ones.</value></data>
   <data name="Notice.Percent" xml:space="preserve"><value>{0}%</value></data>
   <data name="Notice.Charger" xml:space="preserve"><value>Plugged in</value></data>
   <data name="Notice.BatteryLow" xml:space="preserve"><value>Battery low</value></data>
@@ -629,7 +634,7 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Settings.OpenShortcutHint" xml:space="preserve"><value>Press it again to close the island and go on typing in the app you came from.</value></data>
   <data name="Settings.OpenShortcutKeys" xml:space="preserve"><value>Shortcut that opens the island</value></data>
   <data name="Settings.OpenShortcutWorks" xml:space="preserve"><value>{0} opens and closes the island.</value></data>
-  <data name="Settings.OpenShortcutInvalid" xml:space="preserve"><value>Write a shortcut like Ctrl+Alt+L, with Ctrl, Alt or Win.</value></data>
+  <data name="Settings.OpenShortcutInvalid" xml:space="preserve"><value>Press a shortcut like Ctrl+Alt+L, with Ctrl, Alt or Win.</value></data>
   <data name="Settings.OpenShortcutSame" xml:space="preserve"><value>Screen translation already uses this shortcut. Choose another one.</value></data>
   <data name="Translate.ShortcutUsedByIsland" xml:space="preserve"><value>This shortcut already opens the island. Choose another one.</value></data>
 </root>

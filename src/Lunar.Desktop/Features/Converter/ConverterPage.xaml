@@ -287,15 +287,12 @@
               <TextBlock Text="{res:Text X.ResolutionPixelsPerInch}" Style="{StaticResource OptionLabel}" />
               <ItemsControl ItemsSource="{Binding Dpi.Options}" ItemTemplate="{StaticResource ChoiceButton}" ItemsPanel="{StaticResource WrapPanelTemplate}" Focusable="False" />
               <TextBlock Text="{res:Text X.PagesEmptyMeansEveryPage}" Style="{StaticResource OptionLabel}" />
-              <TextBox x:Name="PagesBox" Text="{Binding PagesText, UpdateSourceTrigger=PropertyChanged}" MaxLength="500"
-                       Background="{DynamicResource Lunar.Brush.Surface}" Foreground="{DynamicResource Lunar.Brush.TextPrimary}"
-                       BorderBrush="{DynamicResource Lunar.Brush.Border}" CaretBrush="{DynamicResource Lunar.Brush.TextPrimary}" Padding="6,4"
+              <TextBox x:Name="PagesBox" Text="{Binding PagesText, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" Style="{DynamicResource Lunar.Style.TextBox}"
                        automation:AutomationProperties.Name="{res:Text X.PagesToConvert}" />
               <TextBlock x:Name="PagesProblemText" Text="{Binding PagesProblem}" Style="{DynamicResource Lunar.Text.Error}" TextWrapping="Wrap" Margin="0,4,0,0"
                          Visibility="{Binding HasPagesProblem, Converter={StaticResource BoolToVisible}}" automation:AutomationProperties.LiveSetting="Assertive" />
               <TextBlock Text="{res:Text X.PasswordIfAPDFIs}" Style="{StaticResource OptionLabel}" />
-              <PasswordBox x:Name="PdfPasswordBox" Background="{DynamicResource Lunar.Brush.Surface}" Foreground="{DynamicResource Lunar.Brush.TextPrimary}"
-                           BorderBrush="{DynamicResource Lunar.Brush.Border}" CaretBrush="{DynamicResource Lunar.Brush.TextPrimary}" Padding="6,4" MaxLength="256"
+              <PasswordBox x:Name="PdfPasswordBox" Style="{DynamicResource Lunar.Style.PasswordBox}" MaxLength="256"
                            automation:AutomationProperties.Name="{res:Text X.PDFPassword}" />
             </StackPanel>
 

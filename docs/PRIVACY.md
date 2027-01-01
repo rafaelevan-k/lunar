@@ -70,9 +70,9 @@ A projector or monitor on a cable is a display, not a capture, so the setting ab
 
 ## Clicks, full screen and the shortcut (ADR-0030, ADR-0031, ADR-0032)
 
-- **Clicks elsewhere.** While the island is open, and only then, Windows tells Lunar when a mouse button or a tap goes down and up and where, so it can close when that was outside the island. The position is compared with the island and dropped. It is never kept, counted, logged or sent. Turn off **Settings → Display → Close the island when I click somewhere else** and Lunar does not listen at all.
-- **Full-screen apps.** To hide while an app fills the display, Lunar asks Windows for the size, style and display of the window in front, and whether it belongs to the desktop, the taskbar or Lunar. It never reads the window's title, the app's name or its content. Only "hidden" and "shown again" are logged, without which app. The switch is **Settings → Display → Hide the island in full-screen apps**.
-- **The shortcut that opens the island.** Lunar asks Windows to be told about that one key combination. It sees no other key you press. When it opens this way, it remembers which window you came from, only as Windows' number for it and only until the island closes, to give the keyboard back.
+- **Clicks elsewhere.** While the island is open, and only then, Windows tells Lunar when a mouse button or a tap goes down and up and where, so it can close when that was outside the island. The position is compared with the island and dropped. It is never kept, counted, logged or sent. Turn off **Settings → Island → Close the island when I click somewhere else** and Lunar does not listen at all.
+- **Full-screen apps.** To hide while an app fills the display, Lunar asks Windows for the size, style and display of the window in front, and whether it belongs to the desktop, the taskbar or Lunar. It never reads the window's title, the app's name or its content. Only "hidden" and "shown again" are logged, without which app. The switch is **Settings → Island → Hide the island in full-screen apps**.
+- **The shortcut that opens the island.** Lunar asks Windows to be told about that one key combination. It sees no other key you press. The field in Settings that records a new shortcut reads only the keys you press in that field. When it opens this way, it remembers which window you came from, only as Windows' number for it and only until the island closes, to give the keyboard back.
 
 ## Recordings (ADR-0022)
 

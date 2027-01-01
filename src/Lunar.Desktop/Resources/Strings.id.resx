@@ -570,7 +570,7 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Translate.ShortcutWorks" xml:space="preserve"><value>{0} menerjemahkan layar.</value></data>
   <data name="Translate.ShortcutTaken" xml:space="preserve"><value>Aplikasi lain sudah memakai pintasan ini. Pilih yang lain.</value></data>
   <data name="Translate.ShortcutRefused" xml:space="preserve"><value>Windows tidak menerima pintasan ini.</value></data>
-  <data name="Translate.ShortcutInvalid" xml:space="preserve"><value>Tulis pintasan seperti Ctrl+Alt+T, dengan Ctrl, Alt, atau Win.</value></data>
+  <data name="Translate.ShortcutInvalid" xml:space="preserve"><value>Tekan pintasan seperti Ctrl+Alt+T, dengan Ctrl, Alt, atau Win.</value></data>
   <data name="Translate.PrivacyNote" xml:space="preserve"><value>Hanya teks yang terbaca yang dikirim, hanya saat Anda meminta, dan hanya setelah Anda mengizinkan sekali. Lunar tidak menyimpan gambar, teks, atau terjemahan.</value></data>
   <data name="Tray.HiddenWhileDuplicated" xml:space="preserve"><value>Lunar disembunyikan saat layar di-duplicate</value></data>
   <data name="Tray.OpenHiddenTip" xml:space="preserve"><value>Island tetap tersembunyi selama layar di-duplicate. Gunakan Extend, atau matikan pengaturannya di Settings.</value></data>
@@ -605,6 +605,11 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Settings.PageDown" xml:space="preserve"><value>Turunkan {0}</value></data>
   <data name="Settings.PageShow" xml:space="preserve"><value>Tampilkan {0}</value></data>
   <data name="Island.DropToConvert" xml:space="preserve"><value>Lepas untuk mengonversi</value></data>
+  <data name="Settings.CategoryGeneral" xml:space="preserve"><value>Umum</value></data>
+  <data name="Settings.CategoryIsland" xml:space="preserve"><value>Island</value></data>
+  <data name="Settings.CategoryNotices" xml:space="preserve"><value>Pemberitahuan</value></data>
+  <data name="Settings.PressKeys" xml:space="preserve"><value>Tekan tombolnya…</value></data>
+  <data name="Settings.ShortcutFieldHint" xml:space="preserve"><value>Klik kolomnya, lalu tekan tombol yang baru. Esc mempertahankan yang lama.</value></data>
   <data name="Notice.Percent" xml:space="preserve"><value>{0}%</value></data>
   <data name="Notice.Charger" xml:space="preserve"><value>Daya tersambung</value></data>
   <data name="Notice.BatteryLow" xml:space="preserve"><value>Baterai lemah</value></data>
@@ -629,7 +634,7 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Settings.OpenShortcutHint" xml:space="preserve"><value>Tekan lagi untuk menutup island dan lanjut mengetik di aplikasi sebelumnya.</value></data>
   <data name="Settings.OpenShortcutKeys" xml:space="preserve"><value>Pintasan untuk membuka island</value></data>
   <data name="Settings.OpenShortcutWorks" xml:space="preserve"><value>{0} membuka dan menutup island.</value></data>
-  <data name="Settings.OpenShortcutInvalid" xml:space="preserve"><value>Tulis pintasan seperti Ctrl+Alt+L, dengan Ctrl, Alt, atau Win.</value></data>
+  <data name="Settings.OpenShortcutInvalid" xml:space="preserve"><value>Tekan pintasan seperti Ctrl+Alt+L, dengan Ctrl, Alt, atau Win.</value></data>
   <data name="Settings.OpenShortcutSame" xml:space="preserve"><value>Terjemahan layar sudah memakai pintasan ini. Pilih yang lain.</value></data>
   <data name="Translate.ShortcutUsedByIsland" xml:space="preserve"><value>Pintasan ini sudah dipakai untuk membuka island. Pilih yang lain.</value></data>
 </root>

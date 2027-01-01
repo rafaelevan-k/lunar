@@ -94,8 +94,7 @@ public sealed class OpenShortcutViewModel : INotifyPropertyChanged, IDisposable
             return;
         }
 
-        if (changed.Value is not (OpenShortcutState.NotAccepted or OpenShortcutState.UsedByTranslation))
-            Text = _settings.Current.Island.OpenShortcut; // written the usual way
+        Text = _settings.Current.Island.OpenShortcut; // what counts now: the new keys, or the old ones when the new ones were refused
         Say(changed.Value);
     }
 

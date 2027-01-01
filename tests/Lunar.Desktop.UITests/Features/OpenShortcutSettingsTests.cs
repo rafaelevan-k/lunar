@@ -63,7 +63,7 @@ public sealed class OpenShortcutSettingsTests : IDisposable
     }
 
     [Fact]
-    public async Task EachProblemHasItsOwnWordsAndTheTypedTextStays()
+    public async Task EachProblemHasItsOwnWordsAndRefusedKeysLeaveTheOldOnes()
     {
         await Start();
         var said = new List<string>();
@@ -72,7 +72,7 @@ public sealed class OpenShortcutSettingsTests : IDisposable
             _keys.Taken = taken;
             await Apply(text);
             Assert.True(_row.IsProblem);
-            Assert.Equal(text, _row.Text);
+            Assert.Equal(taken ? text : "Ctrl+Alt+L", _row.Text); // keys that another app holds are saved, and the row says that they do not work
             said.Add(_row.Message!);
         }
 

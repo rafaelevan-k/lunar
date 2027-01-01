@@ -47,21 +47,21 @@ Version 1.2.x · Windows 11 x64.
 
 While closed, the eyes blink and look around. You can turn that off (see Settings).
 
-**Your pages.** **Settings → Display → Pages** lists the six pages. Move a page up or down, or switch it off to leave it out. At least one page stays. A hidden page keeps working: a running Pomodoro or a conversion goes on.
+**Your pages.** **Settings → Island → Pages** lists the six pages. Move a page up or down, or switch it off to leave it out. At least one page stays. A hidden page keeps working: a running Pomodoro or a conversion goes on.
 
 **When the eyes are shown** is your choice in **Settings → Appearance**:
 - **While closed** (the default): the open island shows a short soft line at the top instead. Click the line to close the island.
 - **Always:** the eyes stay above the open pages.
 - **Never:** the closed island is plain black until something runs. A click still opens it.
 
-**The shortcut.** You can choose other keys, or turn it off, in **Settings → Display**. If another app or Lunar's own screen translation already uses the keys, Settings says so. On keyboards where **AltGr** types a letter with L, choose other keys: Windows treats AltGr as Ctrl+Alt.
+**The shortcut.** You can choose other keys, or turn it off, in **Settings → Island**: click the field and press the new keys. **Esc** keeps the old ones. Keys that Lunar already uses do their own job instead of being recorded. If another app or Lunar's own screen translation already uses the keys, Settings says so. On keyboards where **AltGr** types a letter with L, choose other keys: Windows treats AltGr as Ctrl+Alt.
 
 **Closing on a click elsewhere.** The island closes 0.3 seconds after you click or tap in another app, on the desktop or on the taskbar.
 - It stays open while you drag a file to it, while files are being added or a folder window is open, and while a recording needs it.
 - A note you are writing is saved first.
 - To convert a file from Explorer, drag it straight onto the **closed** island (see [File converter](#file-converter)). Clicking Explorer closes an open island.
 - Windows does not tell Lunar about clicks while a program running as administrator is in front, so the island then stays open.
-- **Settings → Display → Close the island when I click somewhere else** turns this off.
+- **Settings → Island → Close the island when I click somewhere else** turns this off.
 
 ### Full-screen apps
 
@@ -69,7 +69,7 @@ While an app fills the display the island is on (a film, a game, a slide show, a
 - An ordinary maximized window does not hide it.
 - Recordings, the focus timer and music keep going, and Lunar's own pop-ups wait.
 - **Ctrl+Alt+L** or the tray's **Open** still opens the island on top. It hides again when you close it.
-- **Settings → Display → Hide the island in full-screen apps** turns this off.
+- **Settings → Island → Hide the island in full-screen apps** turns this off.
 
 ### Short notices
 
@@ -80,7 +80,7 @@ The closed island tells you about small events for about 2.5 seconds, then goes 
 - a conversion finished or failed while the island was closed.
 
 A click on a notice opens the page it belongs to. Nothing is shown over an open island, a recording or a screen translation, in full-screen apps or while the screen is duplicated.
-- **Settings → Display → Short notices in the island** turns them off.
+- **Settings → Notices → Short notices in the island** turns them off.
 - **Also for volume and brightness** adds those two. It is off at first, because Windows shows its own bar for them.
 
 ### While recording, translating, focusing or playing music
@@ -95,7 +95,7 @@ While the island is closed it shows what is running instead of the eyes:
 - The grid button at the bottom right (**All pages**), or **←** / **→**, turns the card into the whole island, on the page of that activity.
 - The card closes like the island: click the line or the eyes at its top, click anywhere else, or press **Esc**. It also closes when the activity ends.
 - **Ctrl+Alt+L** and the tray's **Open** always open the whole island.
-- **Settings → Display → Show a small card when I click a running activity** turns the card off. A click then opens the page at once.
+- **Settings → Island → Show a small card when I click a running activity** turns the card off. A click then opens the page at once.
 
 **Two at once.** When two activities run, the second one is a small circle to the right of the island: the track's picture, a ring that empties as the focus session passes, or the translation symbol. Click the circle to open that activity. A third activity is not shown.
 
@@ -135,7 +135,7 @@ So, by default, **Lunar hides the island while the screen is duplicated**. It th
 - Windows you open yourself (Settings, the tray menu, a screen translation) still appear, on the projector too.
 - If Windows cannot say how the screens are set up, the island stays visible.
 
-**To keep Lunar for yourself while presenting:** use **Extend** (Win+P → Extend), choose your laptop screen in **Settings → Display**, and show your presentation on the projector. The switch is in **Settings → Privacy → Hide Lunar while the screen is duplicated**. Turn it off if you duplicate to a desk monitor and want the island there.
+**To keep Lunar for yourself while presenting:** use **Extend** (Win+P → Extend), choose your laptop screen in **Settings → Island**, and show your presentation on the projector. The switch is in **Settings → Privacy → Hide Lunar while the screen is duplicated**. Turn it off if you duplicate to a desk monitor and want the island there.
 
 ## 3. System page
 
@@ -280,23 +280,22 @@ Good to know:
 - Japanese text needs Windows' Japanese language (OCR) to be installed. Indonesian is read with the English reader.
 - Protected video and some apps show black to Lunar and cannot be read.
 - It is machine translation and can be wrong.
-- If another app already uses Ctrl+Alt+T, Settings says so; type another shortcut, such as `Ctrl+Alt+Y`, and press **Apply**.
+- If another app already uses Ctrl+Alt+T, Settings says so; click the shortcut field and press other keys, such as `Ctrl+Alt+Y`.
 
 ## 9. Settings
 
-Open it from the tray icon → **Settings**. Changes apply at once, except where noted.
+Open it from the tray icon → **Settings**. Choose a category at the left, with the mouse or the arrow keys. Changes apply at once, except where noted.
 
-| Section | Choices |
+| Category | Choices |
 |---|---|
-| Appearance | Theme: Match Windows, Dark or Light. **Island style**: Pill or Notch. **Reduce motion**: no slides, fades or confetti; Windows' own animation setting is always respected. **When to show the eyes**: while closed, always or never. **Animated eyes**: on or off. **Show music in the collapsed island**: on or off |
-| Display | Which display shows Lunar, and the distance from the top of the screen. **Close the island when I click somewhere else**, **Show a small card when I click a running activity** and **Hide the island in full-screen apps** (all on by default). The shortcut that opens the island (see 2) |
-| Start with Windows | On or off (the same switch as in the tray menu) |
-| Conversions | The default folder for converted files |
-| Language | Match Windows, English or Bahasa Indonesia (applies the next time Lunar starts) |
-| Privacy | **Detailed diagnostics**: more detail in the local log files (applies the next time Lunar starts). A line says whether Lunar is hidden from screen sharing (always on, no switch). **Hide Lunar while the screen is duplicated** (on by default, see 2) |
+| General | **Start with Windows** (the same switch as in the tray menu). **Language**: Match Windows, English or Bahasa Indonesia (applies the next time Lunar starts). **Reset all settings**: everything goes back to its default, which also turns the Usage page off |
+| Island | Which display shows Lunar, and the distance from the top of the screen. **Close the island when I click somewhere else**, **Show a small card when I click a running activity** and **Hide the island in full-screen apps** (all on by default). The shortcut that opens the island, and the order of the pages (see 2) |
+| Appearance | Theme: Match Windows, Dark or Light. **Island style**: Pill or Notch. **When to show the eyes**: while closed, always or never. **Reduce motion**: no slides, fades or confetti; Windows' own animation setting is always respected. **Animated eyes**. **Show music in the collapsed island** |
+| Notices | **Short notices in the island** (on by default) and **Also for volume and brightness** (off by default, see 2) |
+| File converter | The default folder for converted files |
 | Screen translation | On or off; translate into the other language (English ↔ Indonesian), English, Indonesian or Japanese; your Azure Translator key (Save, Test, Remove) and region; the shortcut (see 8a) |
+| Privacy | **Detailed diagnostics**: more detail in the local log files (applies the next time Lunar starts). A line says whether Lunar is hidden from screen sharing (always on, no switch). **Hide Lunar while the screen is duplicated** (on by default, see 2) |
 | Updates | **Check for updates** (on by default): once a day Lunar asks GitHub for the newest release. The line below says which version you have, or offers **Install now** when a newer one is out |
-| Reset all settings | Every setting goes back to its default. This also turns the Usage page off |
 
 Settings are saved only on this PC, in `%LocalAppData%\Lunar\settings.json`. If that file is damaged, Lunar uses the last good copy or the defaults and tells you so.
 
@@ -333,7 +332,7 @@ Settings are saved only on this PC, in `%LocalAppData%\Lunar\settings.json`. If 
 
 | Problem | Try |
 |---|---|
-| The island is not visible | An app may be full screen, or the screen duplicated: point at the tray icon, it says so. Use the tray icon → **Open**. Check **Settings → Display**. Exit and start Lunar again |
+| The island is not visible | An app may be full screen, or the screen duplicated: point at the tray icon, it says so. Use the tray icon → **Open**. Check **Settings → Island**. Exit and start Lunar again |
 | The tray icon is hidden | Click the **^** arrow in the notification area. You can drag Lunar's icon out of it |
 | A switch says Windows refused the change | Use the **Open Settings** button it offers, or change it in Windows Settings |
 | A conversion was refused | Read the reason shown next to the file: limits, file type, damaged file or a password needed |

@@ -134,8 +134,8 @@ public sealed class SettingsWindowTests
 
         public Lunar.Application.Shell.UseCases.OpenIslandShortcut? Shortcut { get; private set; }
 
-        public Rig(Action<Repository>? configure = null, string palette = "Colors.Dark.xaml", double width = 480, double height = 680,
-            StartupSwitch? startup = null, Lunar.Desktop.Shell.CaptureExclusionGuard? capture = null, bool openShortcut = false)
+        public Rig(Action<Repository>? configure = null, string palette = "Colors.Dark.xaml", double width = 720, double height = 620,
+            StartupSwitch? startup = null, Lunar.Desktop.Shell.CaptureExclusionGuard? capture = null, bool openShortcut = false, bool translation = false)
         {
             configure?.Invoke(Repository);
             Service = new SettingsService(Repository);
@@ -144,6 +144,10 @@ public sealed class SettingsWindowTests
             {
                 OpenShortcut = openShortcut
                     ? new OpenShortcutViewModel(Service, Shortcut = new Lunar.Application.Shell.UseCases.OpenIslandShortcut(new ScreenTranslationUiTests.FakeShortcut(), Service), work => work())
+                    : null,
+                Translation = translation
+                    ? new Lunar.Desktop.Features.Translate.TranslationSettingsViewModel(Service, new ScreenTranslationUiTests.FakeKeys(), new ScreenTranslationUiTests.FakeTranslator(),
+                        new ScreenTranslationUiTests.FakeShortcut(), work => work())
                     : null
             };
             Shortcut?.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
@@ -165,8 +169,27 @@ public sealed class SettingsWindowTests
         }
 
         public T Named<T>(string name)
-            where T : class =>
-            (Window.FindName(name) as T) ?? throw new InvalidOperationException(name + " is missing.");
+            where T : class
+        {
+            var found = (Window.FindName(name) as T) ?? throw new InvalidOperationException(name + " is missing.");
+            Window.Reveal((DependencyObject)(object)found); // its category, as a person would choose it first
+            Window.UpdateLayout();
+            return found;
+        }
+
+        /// <summary>Runs the check in each category that is offered.</summary>
+        public void InEachCategory(Action<SettingsCategory> check)
+        {
+            foreach (var category in Enum.GetValues<SettingsCategory>())
+            {
+                if (((ListBoxItem)Window.Categories.Items[(int)category]).Visibility != Visibility.Visible)
+                    continue;
+                Window.Select(category);
+                Pump();
+                Window.UpdateLayout();
+                check(category);
+            }
+        }
 
         public void Dispose()
         {
@@ -202,10 +225,14 @@ public sealed class SettingsWindowTests
     {
         using var rig = new Rig();
 
-        var controls = Descendants<ButtonBase>(rig.Window).Where(c => c is not RepeatButton && Shown(c)).ToList();
-
-        Assert.True(controls.Count >= 12, $"Only {controls.Count} controls were found.");
-        Assert.All(controls, c => Assert.False(string.IsNullOrWhiteSpace(NameOf(c)), $"{c.GetType().Name} has no name."));
+        var count = 0;
+        rig.InEachCategory(_ =>
+        {
+            var controls = Descendants<ButtonBase>(rig.Window).Where(c => c is not RepeatButton && Shown(c)).ToList();
+            count += controls.Count;
+            Assert.All(controls, c => Assert.False(string.IsNullOrWhiteSpace(NameOf(c)), $"{c.GetType().Name} has no name."));
+        });
+        Assert.True(count >= 40, $"Only {count} controls were found.");
     });
 
     [Fact]
@@ -617,7 +644,8 @@ public sealed class SettingsWindowTests
         Assert.Equal(SettingsText.ReadOnly, rig.Named<TextBlock>("NoticeText").Text);
         foreach (var name in new[] { "ReduceMotionSwitch", "AutoCollapseSwitch", "ActivityCardSwitch", "HideInFullscreenSwitch", "NoticesSwitch", "EyesSwitch", "DiagnosticsSwitch", "HideWhenDuplicatedSwitch", "OffsetUpButton", "OffsetDownButton", "ChooseFolderButton", "AskResetButton" })
             Assert.False(rig.Named<Button>(name).IsEnabled, name);
-        Assert.All(Descendants<RadioButton>(rig.Window), r => Assert.False(r.IsEnabled));
+        rig.InEachCategory(_ => Assert.All(Descendants<RadioButton>(rig.Window), r => Assert.False(r.IsEnabled)));
+        Assert.True(rig.Window.Categories.IsEnabled); // looking is still possible
     });
 
     [Fact]
@@ -641,13 +669,11 @@ public sealed class SettingsWindowTests
     {
         using var rig = new Rig();
 
-        var controls = Descendants<ButtonBase>(rig.Window).Where(c => c is not RepeatButton && Shown(c) && c.IsEnabled).ToList();
-
-        Assert.All(controls, c =>
+        rig.InEachCategory(_ => Assert.All(Descendants<ButtonBase>(rig.Window).Where(c => c is not RepeatButton && Shown(c) && c.IsEnabled), c =>
         {
             Assert.True(c.Focusable, NameOf(c));
             Assert.True(c.IsTabStop, NameOf(c));
-        });
+        }));
     });
 
     [Fact]
@@ -665,21 +691,14 @@ public sealed class SettingsWindowTests
     });
 
     [Theory]
-    [InlineData("Colors.Dark.xaml", 480, 680)]
-    [InlineData("Colors.Light.xaml", 480, 680)]
-    [InlineData("Colors.HighContrast.xaml", 480, 680)]
-    [InlineData("Colors.Dark.xaml", 380, 520)]
+    [InlineData("Colors.Dark.xaml", 720, 620)]
+    [InlineData("Colors.Light.xaml", 720, 620)]
+    [InlineData("Colors.HighContrast.xaml", 720, 620)]
+    [InlineData("Colors.Dark.xaml", 560, 420)]
     public void NothingIsCutOffSidewaysAndTheContentScrollsVertically(string palette, double width, double height) => RunOnSta(() =>
     {
-        using var rig = new Rig(palette: palette, width: width, height: height);
-        var scroll = Descendants<ScrollViewer>(rig.Window).First();
-
-        Assert.True(scroll.ExtentWidth <= scroll.ViewportWidth + 0.5, $"Content is {scroll.ExtentWidth} wide in a {scroll.ViewportWidth} viewport.");
-        foreach (var text in Descendants<TextBlock>(rig.Window).Where(Shown))
-        {
-            if (text.TextWrapping == TextWrapping.NoWrap && text.ActualWidth > 0)
-                Assert.True(text.ActualWidth <= scroll.ViewportWidth, $"'{text.Text}' is wider than the window.");
-        }
+        using var rig = new Rig(palette: palette, width: width, height: height, openShortcut: true, translation: true);
+        rig.InEachCategory(category => AssertFits(rig.Window, category));
     });
 
     [Theory]
@@ -898,6 +917,21 @@ public sealed class SettingsWindowTests
         Assert.False(launcher.IsOpen);
     });
 
+    // Every control ends inside the part that scrolls, and the list of categories is whole.
+    private static void AssertFits(SettingsWindow window, SettingsCategory category)
+    {
+        var scroll = window.ContentScroll;
+        Assert.True(scroll.ExtentWidth <= scroll.ViewportWidth + 0.5, $"{category}: content is {scroll.ExtentWidth} wide in a {scroll.ViewportWidth} viewport.");
+        foreach (var element in Descendants<FrameworkElement>(scroll).Where(e => e is TextBlock or Control && Shown(e) && e.ActualWidth > 0 && scroll.IsAncestorOf(e)))
+        {
+            var right = element.TranslatePoint(new Point(element.ActualWidth, 0), scroll).X;
+            Assert.True(right <= scroll.ActualWidth + 0.5, $"{category}: {(element as TextBlock)?.Text ?? element.Name} ends at {right:0} of {scroll.ActualWidth:0}.");
+        }
+
+        var last = window.Categories.Items.Cast<ListBoxItem>().Last();
+        Assert.True(last.TranslatePoint(new Point(0, last.ActualHeight), window.Categories).Y <= window.Categories.ActualHeight + 0.5, "the categories are cut off");
+    }
+
     private static double Contrast(Color a, Color b)
     {
         var la = Luminance(a);
@@ -926,8 +960,8 @@ public sealed class SettingsWindowTests
         Lunar.Desktop.Resources.Strings.Use(language);
         try
         {
-            using var rig = new Rig();
-            Lunar.Desktop.UITests.Accessibility.AutomationAudit.AssertAccessible(rig.Window);
+            using var rig = new Rig(openShortcut: true, translation: true);
+            rig.InEachCategory(_ => Lunar.Desktop.UITests.Accessibility.AutomationAudit.AssertAccessible(rig.Window));
         }
         finally
         {
@@ -975,9 +1009,8 @@ public sealed class SettingsWindowTests
         {
             foreach (var palette in new[] { "Colors.Dark.xaml", "Colors.Light.xaml", "Colors.HighContrast.xaml" })
             {
-                using var rig = new Rig(palette: palette, width: 380, height: 520);
-                var scroll = Descendants<ScrollViewer>(rig.Window).First();
-                Assert.True(scroll.ExtentWidth <= scroll.ViewportWidth + 0.5, $"Content is {scroll.ExtentWidth} wide in a {scroll.ViewportWidth} viewport.");
+                using var rig = new Rig(palette: palette, width: 560, height: 420, openShortcut: true, translation: true);
+                rig.InEachCategory(category => AssertFits(rig.Window, category));
             }
         }
         finally
@@ -1021,12 +1054,12 @@ public sealed class SettingsWindowTests
 
         using var rig = new Rig(openShortcut: true);
         Pump();
-        var box = rig.Named<TextBox>("OpenShortcutBox");
+        var box = rig.Named<ShortcutBox>("OpenShortcutBox");
         Assert.True(Shown(rig.Named<StackPanel>("OpenShortcutRow")));
         Assert.Equal("Ctrl+Alt+L", box.Text);
         Assert.Equal("Shortcut that opens the island", NameOf(box));
         Assert.Contains("opens and closes the island", rig.Named<TextBlock>("OpenShortcutMessage").Text, StringComparison.Ordinal);
-        Assert.True(rig.Named<Button>("OpenShortcutApply").IsEnabled);
+        Assert.Contains("Esc keeps the old ones", AutomationProperties.GetHelpText(box), StringComparison.Ordinal);
 
         var dir = System.Environment.GetEnvironmentVariable("LUNAR_RENDER_DIR");
         if (!string.IsNullOrEmpty(dir))
@@ -1050,6 +1083,168 @@ public sealed class SettingsWindowTests
         rig.Service.UpdateAsync(s => s with { Island = s.Island with { OpenShortcutEnabled = false } }, CancellationToken.None).GetAwaiter().GetResult();
         Pump();
         Assert.False(box.IsEnabled);
-        Assert.False(rig.Named<Button>("OpenShortcutApply").IsEnabled);
     });
+
+    // ---- FE-57, ADR-0040 ------------------------------------------------------------------------------------------------
+
+    private static KeyEventArgs Send(UIElement target, Key key)
+    {
+        var args = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(target)!, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+        target.RaiseEvent(args);
+        return args;
+    }
+
+    [Fact]
+    public void OneCategoryIsShownAtATimeAndTranslationOnlyWhenItIsThere() => RunOnSta(() =>
+    {
+        using var rig = new Rig();
+        Assert.Equal("General", rig.Window.CategoryTitle.Text);
+        Assert.Equal("Settings", AutomationProperties.GetName(rig.Window.Categories));
+        var seen = new List<string>();
+        var pages = new FrameworkElement[] { rig.Window.GeneralPage, rig.Window.IslandPage, rig.Window.AppearancePage, rig.Window.NoticesPage, rig.Window.ConverterPage, rig.Window.TranslationPage, rig.Window.PrivacyPage, rig.Window.UpdatesPage };
+        rig.InEachCategory(category =>
+        {
+            seen.Add(rig.Window.CategoryTitle.Text);
+            Assert.Equal(pages[(int)category], Assert.Single(pages, p => p.IsVisible));
+            Assert.Equal(rig.Window.CategoryTitle.Text, AutomationProperties.GetName((ListBoxItem)rig.Window.Categories.SelectedItem));
+        });
+        Assert.Equal(["General", "Island", "Appearance", "Notices", "File converter", "Privacy", "Updates"], seen); // this rig has no translation
+    });
+
+    [Fact]
+    public void TheArrowKeysMoveBetweenTheCategories() => RunOnSta(() =>
+    {
+        using var rig = new Rig();
+        var item = (ListBoxItem)rig.Window.Categories.SelectedItem;
+        rig.Window.Activate();
+        if (!item.Focus() || !item.IsKeyboardFocused)
+            Assert.Skip("This desktop does not give a test window the keyboard.");
+        var down = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(item)!, 0, Key.Down) { RoutedEvent = Keyboard.KeyDownEvent };
+        item.RaiseEvent(down);
+        Assert.Equal("Island", rig.Window.CategoryTitle.Text);
+    });
+
+    [Fact]
+    public void TheShortcutFieldRecordsKeysKeepsTheOldOnesOnEscAndSaysWhyItRefuses() => RunOnSta(() =>
+    {
+        using var rig = new Rig(openShortcut: true);
+        var box = rig.Named<ShortcutBox>("OpenShortcutBox");
+        Assert.True(box.IsReadOnly); // nothing is typed
+
+        box.Start();
+        Assert.Equal("Press the keys…", box.Text);
+        Assert.True(box.Press(Key.LeftCtrl, ModifierKeys.Control));
+        Assert.Equal("Ctrl+…", box.Text);
+        Assert.True(box.Press(Key.Escape, ModifierKeys.None));
+        Assert.Equal("Ctrl+Alt+L", box.Text);
+        Assert.False(box.Press(Key.Tab, ModifierKeys.None)); // on to the next control
+        Assert.False(box.Press(Key.F4, ModifierKeys.Alt));
+        Assert.False(box.Press(Key.Escape, ModifierKeys.None)); // now it is the window's
+
+        box.Start();
+        Assert.True(box.Press(Key.D7, ModifierKeys.Control | ModifierKeys.Shift));
+        Pump();
+        Assert.Equal("Ctrl+Shift+7", box.Text);
+        Assert.Equal("Ctrl+Shift+7", rig.Repository.Stored.Island.OpenShortcut);
+        Assert.Contains("Ctrl+Shift+7", rig.Named<TextBlock>("OpenShortcutMessage").Text, StringComparison.Ordinal);
+
+        foreach (var (key, modifiers, words) in new[] { (Key.K, ModifierKeys.None, "with Ctrl, Alt or Win"), (Key.Left, ModifierKeys.Control, "with Ctrl, Alt or Win"), (Key.T, ModifierKeys.Control | ModifierKeys.Alt, "Screen translation already uses") })
+        {
+            Assert.True(box.Press(key, modifiers));
+            Pump();
+            Assert.Equal("Ctrl+Shift+7", box.Text); // the old keys stay
+            Assert.Equal("Ctrl+Shift+7", rig.Repository.Stored.Island.OpenShortcut);
+            Assert.Contains(words, rig.Named<TextBlock>("OpenShortcutMessage").Text, StringComparison.Ordinal);
+        }
+    });
+
+    // The translation shortcut is the same field.
+    [Fact]
+    public void TheTranslationShortcutIsRecordedTheSameWay() => RunOnSta(() =>
+    {
+        using var rig = new Rig(translation: true);
+        var box = rig.Named<ShortcutBox>("TranslationShortcut");
+        Assert.True(rig.Window.TranslationPage.IsVisible);
+        Assert.Equal("Ctrl+Alt+T", box.Text);
+        box.Start();
+        Assert.True(box.Press(Key.Y, ModifierKeys.Control | ModifierKeys.Alt));
+        Pump();
+        Assert.Equal("Ctrl+Alt+Y", rig.Repository.Stored.Translate.Shortcut);
+        Assert.True(box.Press(Key.L, ModifierKeys.Control | ModifierKeys.Alt)); // opens the island
+        Pump();
+        Assert.Equal("Ctrl+Alt+Y", box.Text);
+        Assert.Equal("Ctrl+Alt+Y", rig.Repository.Stored.Translate.Shortcut);
+        Assert.Contains("already opens the island", rig.Named<TextBlock>("TranslationShortcutMessage").Text, StringComparison.Ordinal);
+    });
+
+    [Fact]
+    public void EscBelongsToTheFieldWhileItRecordsAndThenToTheWindow() => RunOnSta(() =>
+    {
+        using var rig = new Rig(openShortcut: true);
+        var closed = false;
+        rig.Window.Closed += (_, _) => closed = true;
+        var box = rig.Named<ShortcutBox>("OpenShortcutBox");
+        box.Start();
+        Assert.True(Send(box, Key.Escape).Handled);
+        Assert.False(closed);
+        Assert.False(box.IsRecording);
+        Send(box, Key.Escape);
+        Assert.True(closed);
+    });
+
+    [Fact]
+    public void TheLauncherOpensTheCategoryThatWasAskedForAndLeavesAnOpenWindowWhereItIs() => RunOnSta(() =>
+    {
+        using var service = new SettingsService(new Repository());
+        using var launcher = new SettingsWindowLauncher(service, new Environment(), new Folders(), work => work(), diagnosticsInUse: false, log: null, interactive: false);
+        launcher.Show(SettingsCategory.Privacy);
+        Assert.True(launcher.Window!.PrivacyPage.IsVisible);
+        launcher.Show();
+        Assert.True(launcher.Window.PrivacyPage.IsVisible);
+        launcher.Show(SettingsCategory.Updates);
+        Assert.True(launcher.Window.UpdatesPage.IsVisible);
+    });
+
+    [Fact]
+    public void RendersEachCategory()
+    {
+        var dir = System.Environment.GetEnvironmentVariable("LUNAR_RENDER_DIR");
+        if (string.IsNullOrEmpty(dir))
+            Assert.Skip("Renders PNGs for a person to look at; set LUNAR_RENDER_DIR to a folder to run it.");
+        RunOnSta(() =>
+        {
+            try
+            {
+                foreach (var (language, width, height) in new[] { ("en", 720, 620), ("id", 560, 420) })
+                {
+                    Lunar.Desktop.Resources.Strings.Use(language);
+                    using var rig = new Rig(openShortcut: true, translation: true, width: width, height: height);
+                    Pump();
+                    rig.InEachCategory(category => Save(rig.Window, $"settings-{language}-{(int)category}-{category}"));
+                }
+            }
+            finally
+            {
+                Lunar.Desktop.Resources.Strings.Use("en");
+            }
+        });
+
+        void Save(Window window, string name)
+        {
+            var root = (FrameworkElement)window.Content;
+            var visual = new DrawingVisual();
+            using (var draw = visual.RenderOpen())
+            {
+                draw.DrawRectangle(window.Background, null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
+                draw.DrawRectangle(new VisualBrush(root) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, root.ActualWidth, root.ActualHeight) }, null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
+            }
+
+            var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)(root.ActualWidth * 1.5), (int)(root.ActualHeight * 1.5), 144, 144, PixelFormats.Pbgra32);
+            bmp.Render(visual);
+            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+            using var file = File.Create(System.IO.Path.Combine(dir, name + ".png"));
+            encoder.Save(file);
+        }
+    }
 }

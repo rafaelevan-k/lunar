@@ -41,6 +41,15 @@ internal static class AutomationAudit
             var label = control.GetType().Name + (control is FrameworkElement { Name.Length: > 0 } fe ? " " + fe.Name : string.Empty);
             if (string.IsNullOrWhiteSpace(NameOf(control)))
                 problems.Add(label + " has no accessible name.");
+            if (control is ListBox list)
+            {
+                // Tab goes to the selected item of a list and the arrow keys go on from there; the list itself is no stop.
+                if (KeyboardNavigation.GetTabNavigation(list) != KeyboardNavigationMode.Once || list.SelectedItem is not ListBoxItem { Focusable: true, IsTabStop: true })
+                    problems.Add(label + " has no selected item that the Tab key can reach.");
+                problems.AddRange(list.Items.OfType<ListBoxItem>().Where(i => IsShown(i) && string.IsNullOrWhiteSpace(NameOf(i))).Select(_ => label + " has an item without a name."));
+                continue;
+            }
+
             if (control.IsEnabled && (!control.Focusable || !control.IsTabStop))
                 problems.Add(label + " is enabled but cannot be reached with the Tab key.");
         }

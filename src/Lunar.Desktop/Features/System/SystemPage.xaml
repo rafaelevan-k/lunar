@@ -156,7 +156,7 @@
               </Style>
             </Grid.Style>
             <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
-                    Style="{DynamicResource Lunar.Style.Slider}"
+                    Style="{DynamicResource Lunar.Style.LevelSlider}"
                     behaviors:SliderInteraction.IsTracking="True"
                     behaviors:SliderInteraction.WheelStep="2"
                     behaviors:SliderInteraction.IsAdjusting="{Binding IsAdjusting, Mode=OneWayToSource}"
@@ -205,7 +205,7 @@
             </Grid>
 
             <Slider x:Name="BrightnessSlider" Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
-                    Style="{DynamicResource Lunar.Style.Slider}"
+                    Style="{DynamicResource Lunar.Style.LevelSlider}"
                     behaviors:SliderInteraction.IsTracking="True"
                     behaviors:SliderInteraction.WheelStep="2"
                     behaviors:SliderInteraction.IsAdjusting="{Binding IsAdjusting, Mode=OneWayToSource}"

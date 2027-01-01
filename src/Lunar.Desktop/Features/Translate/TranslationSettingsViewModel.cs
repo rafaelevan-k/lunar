@@ -225,6 +225,7 @@ public sealed class TranslationSettingsViewModel : INotifyPropertyChanged, IDisp
         {
             ShortcutProblem = true;
             ShortcutMessage = Strings.Get("Translate.ShortcutInvalid");
+            ShortcutText = _settings.Current.Translate.Shortcut; // the old keys stay
             return;
         }
 
@@ -232,6 +233,7 @@ public sealed class TranslationSettingsViewModel : INotifyPropertyChanged, IDisp
         {
             ShortcutProblem = true;
             ShortcutMessage = Strings.Get("Translate.ShortcutUsedByIsland"); // ADR-0032 §5: refused before saving
+            ShortcutText = _settings.Current.Translate.Shortcut;
             return;
         }
 

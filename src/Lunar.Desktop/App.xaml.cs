@@ -252,9 +252,9 @@ public partial class App : System.Windows.Application
             _settingsService,
             _translationSettings,
             toUi,
-            () => _settingsWindow?.Show(),
+            () => _settingsWindow?.Show(SettingsCategory.Translation),
             () => Strings.Culture.Name,
-            (message, needsSettings) => Lunar.Desktop.Features.Translate.TranslateNoticeWindow.Show(message, needsSettings ? () => _settingsWindow?.Show() : null, w => capture?.Attach(w)),
+            (message, needsSettings) => Lunar.Desktop.Features.Translate.TranslateNoticeWindow.Show(message, needsSettings ? () => _settingsWindow?.Show(SettingsCategory.Translation) : null, w => capture?.Attach(w)),
             w => capture?.Attach(w),
             log: _log);
         _system = new SystemPageViewModel(
