@@ -1,6 +1,6 @@
 # Lunar privacy and diagnostics
 
-This notice describes what Lunar 1.x does with your data, and it is installed next to the app. It is based on ADR-0009 (logging), ADR-0014 and ADR-0015 (Usage page), ADR-0019 (screen sharing), ADR-0020 (notes), ADR-0021 (brightness), ADR-0022 (recordings), ADR-0023 (Pomodoro and Do Not Disturb), ADR-0025 (update check), ADR-0026 (music in the island), ADR-0028 (screen translation), ADR-0030 (clicks elsewhere), ADR-0031 (full screen), ADR-0032 (the shortcut) and ADR-0029 (Duplicate mode).
+This notice describes what Lunar 1.x does with your data, and it is installed next to the app. It is based on ADR-0009 (logging), ADR-0014 and ADR-0015 (Usage page), ADR-0019 (screen sharing), ADR-0020 (notes), ADR-0021 (brightness), ADR-0022 (recordings), ADR-0023 (Pomodoro and Do Not Disturb), ADR-0025 (update check), ADR-0026 (music in the island), ADR-0028 (screen translation), ADR-0030 (clicks elsewhere), ADR-0031 (full screen), ADR-0032 (the shortcut), ADR-0038 (short notices) and ADR-0029 (Duplicate mode).
 
 ## Summary
 
@@ -14,6 +14,7 @@ This notice describes what Lunar 1.x does with your data, and it is installed ne
 - Your **notes** and **recordings** stay on this PC and are never logged or sent anywhere.
 - Every Lunar window is **kept out of screen sharing, screenshots and recordings**, always.
 - To close when you click elsewhere and to hide in full-screen apps, Lunar notices **that** a click happened and **how large** the window in front is. It never reads which app it is, and never your keyboard.
+- **Short notices** show the charge of your battery and the **name of a Bluetooth device** for a few seconds when it connects. The name is never saved, logged or sent. Turn notices off in Settings and nothing is listened to.
 - A projector in Duplicate mode is a display, not a capture: by default the island **hides itself while the screen is duplicated** (ADR-0029).
 
 ## What is logged

@@ -201,6 +201,11 @@ public static class ServiceRegistration
         // ADR-0030: clicks elsewhere close the open island. Nothing listens until the island is open.
         services.AddSingleton<IFullscreenMonitor>(sp => new Lunar.Windows.Display.WindowsFullscreenMonitor(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<IPointerClickWatcher>(sp => new Lunar.Windows.Shell.WindowsPointerClickWatcher(sp.GetRequiredService<IDiagnosticLog>()));
+        // Short notices (ADR-0038, BE-60): the charger, the battery and Bluetooth devices. Nothing listens until notices are on.
+        services.AddSingleton<IPowerSource>(sp => new Lunar.Windows.Power.WindowsPowerSource(sp.GetRequiredService<IDiagnosticLog>()));
+        services.AddSingleton<IBluetoothConnections>(sp => new WindowsBluetoothConnections(sp.GetRequiredService<IDiagnosticLog>()));
+        services.AddSingleton<Lunar.Application.Notices.NoticeMonitor>(sp => new Lunar.Application.Notices.NoticeMonitor(
+            sp.GetRequiredService<IPowerSource>(), sp.GetRequiredService<IBluetoothConnections>(), TimeProvider.System, sp.GetRequiredService<IDiagnosticLog>()));
         // Display brightness (ADR-0021, BE-37): built-in panels through WMI, external monitors through DDC/CI. Idle until a screen asks.
         services.AddSingleton<IBrightnessService>(sp => new WindowsBrightnessService(sp.GetRequiredService<IDiagnosticLog>()));
         // Start with Windows (BE-29): the current user's Run entry for the running executable; nothing is registered until the user turns it on.
