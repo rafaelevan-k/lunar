@@ -75,18 +75,18 @@ Already in this repository, not in the download yet:
 - **Short notices** when the charger or a Bluetooth device connects, the battery is low or a conversion is done.
 - **Drop a file on the closed island** to convert it.
 - **Your island:** choose when the eyes show, put the pages in your order and hide the ones you do not use.
-- **Tidier Settings** in categories, and shortcuts you set by pressing them.
+- **New Settings** in clear groups, with a live picture of your island, and shortcuts you set by pressing them.
 - **A short introduction** the first time Lunar starts.
 - **Windows notifications in the island**, WhatsApp included. They drop in one by one, and Windows' own banners are paused meanwhile.
 - **The colour of the music** behind the open island.
-- **Lyrics** that move with the song, whichever app plays it.
+- **Lyrics** that move with the song, whichever app plays it, and that you can shift when they are early or late.
 
 ### New in 1.1.2
 
 - **Hidden on a projector in Duplicate mode.** A projector on a cable is a second display, not screen sharing, and in
   Duplicate mode (Win+P) Windows shows the same picture on both screens. Lunar now hides the island while the screen is
   duplicated and brings it back, closed, when you switch to Extend or unplug. Recordings, the timer and music keep going.
-  To keep Lunar for yourself while presenting, use **Extend** and choose your laptop screen in Settings → Display. You
+  To keep Lunar for yourself while presenting, use **Extend** and choose your laptop screen in Settings → Island. You
   can turn this off in Settings → Privacy.
 
 Earlier: music in the island, the Pill or Notch style and screen translation (1.1.1); the Pomodoro timer with Do Not

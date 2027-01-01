@@ -100,7 +100,7 @@ During a focus session Lunar turns on Windows Do Not Disturb (alarms only) and a
 
 - **This PC first.** When you open the lyrics of a song, Lunar looks for an `.lrc` file, or lyrics inside a music file, in your Music folder. Nothing is sent for that.
 - **Then LRCLIB**, a free collection at `lrclib.net`, only if you pressed **Allow** once. Lunar sends the **title and the artist** over HTTPS, and nothing else about you or the song. Like any website, LRCLIB sees your IP address and the time.
-- **What is kept:** the lyrics that were found, in `%LocalAppData%\Lunar\lyrics`, at most 500 songs, so a song is asked for only once. The files do not name the song, but their words can show which songs you looked up. **Settings → Privacy → Remove saved lyrics** deletes them.
+- **What is kept:** the lyrics that were found, in `%LocalAppData%\Lunar\lyrics`, at most 500 songs, so a song is asked for only once. If you move the lyrics of a song in time, that is kept there too. The files do not name the song, but their words can show which songs you looked up. **Settings → Privacy → Remove saved lyrics** deletes them.
 - **Turning it off:** **Settings → Privacy → Look up lyrics online**. Lyrics already on this PC still work.
 - **Logs:** fixed event names and an error category only.
 

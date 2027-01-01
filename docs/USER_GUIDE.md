@@ -180,6 +180,7 @@ The lyrics button shows the words of the song, whichever app plays it. Spotify a
 
 What was found is kept on this PC, so the next time no internet is needed.
 - The line that is sung is bright and in the middle. Click a line to go there, if the app allows seeking.
+- **Lyrics too early or too late for one song?** Press the button with the clock next to the lyrics button. **Earlier** and **Later** move them by half a second at a time, and Lunar remembers it for that song.
 - Some songs have lyrics without times. They do not move; scroll them yourself.
 - Not every song has lyrics, and some contain mistakes: volunteers write them.
 
@@ -311,7 +312,7 @@ Good to know:
 
 ## 9. Settings
 
-Open it from the tray icon → **Settings**. Choose a category at the left, with the mouse or the arrow keys. Changes apply at once, except where noted.
+Open it from the tray icon → **Settings**. Choose a category at the left, with the mouse or the arrow keys. Changes apply at once, except where noted. At the top of **Appearance** a small picture shows the island, closed and open, as you change it; what it plays is made up.
 
 | Category | Choices |
 |---|---|
@@ -321,7 +322,7 @@ Open it from the tray icon → **Settings**. Choose a category at the left, with
 | Notices | **Show Windows notifications in the island**, **Only in Lunar, not in the corner too** and **Show what a notification says** (all on by default, see 2). **Short notices in the island** (on by default) and **Also for volume and brightness** (off by default, see 2) |
 | File converter | The default folder for converted files |
 | Screen translation | On or off; translate into the other language (English ↔ Indonesian), English, Indonesian or Japanese; your Azure Translator key (Save, Test, Remove) and region; the shortcut (see 8a) |
-| Privacy | **Look up lyrics online** (off until you allow it) and **Remove saved lyrics** (see 4). **Detailed diagnostics**: more detail in the local log files (applies the next time Lunar starts). A line says whether Lunar is hidden from screen sharing (always on, no switch). **Hide Lunar while the screen is duplicated** (on by default, see 2) |
+| Privacy | **Look up lyrics online** (off until you allow it) and **Remove saved lyrics**, which also removes the times you moved (see 4). **Detailed diagnostics**: more detail in the local log files (applies the next time Lunar starts). A line says whether Lunar is hidden from screen sharing (always on, no switch). **Hide Lunar while the screen is duplicated** (on by default, see 2) |
 | Updates | **Check for updates** (on by default): once a day Lunar asks GitHub for the newest release. The line below says which version you have, or offers **Install now** when a newer one is out |
 
 Settings are saved only on this PC, in `%LocalAppData%\Lunar\settings.json`. If that file is damaged, Lunar uses the last good copy or the defaults and tells you so.
