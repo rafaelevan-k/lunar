@@ -798,6 +798,36 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
         Assert.Equal(LunarSettings.Defaults.Dock, wrong.Value.Settings.Dock);
     }
 
+    // Sprint 18 (ADR-0049): the parts of Lunar, the glass and the tray.
+    [Fact]
+    public async Task ThePartsTheGlassAndTheTrayAreAdditiveAndDamagedKeysBecomeTheDefault()
+    {
+        WriteRaw(MainPath, """{ "schemaVersion": 1, "island": { "topOffsetDip": 12 }, "appearance": { "theme": "Dark" } }""");
+        var without = await Create().LoadAsync(Token);
+        Assert.Equal(SettingsRecovery.None, without.Value.Recovery);
+        Assert.True(without.Value.Settings.Island.Enabled);
+        Assert.Equal(IslandSurface.Black, without.Value.Settings.Appearance.IslandSurface); // an update changes nothing by itself
+        Assert.Equal(new TraySettings { Enabled = false, Corner = TrayCorner.LowerRight, Transparency = 60, Usage = true, BrowserDownloads = false, SteamDownloads = false }, without.Value.Settings.Tray);
+
+        var chosen = Custom() with
+        {
+            Island = Custom().Island with { Enabled = false },
+            Appearance = Custom().Appearance with { IslandSurface = IslandSurface.Glass, IslandTransparency = 15 },
+            Dock = new DockSettings { Transparency = 35 },
+            Tray = new TraySettings { Enabled = true, Corner = TrayCorner.UpperRight, Transparency = 85, Usage = false, BrowserDownloads = true, SteamDownloads = true }
+        };
+        var repository = Create();
+        Assert.True((await repository.SaveAsync(chosen, Token)).IsSuccess);
+        Assert.Equal(chosen, (await repository.LoadAsync(Token)).Value.Settings); // each transparency has its own value
+
+        WriteRaw(MainPath, """{ "schemaVersion": 1, "island": { "enabled": 0 }, "appearance": { "islandSurface": "Wood", "islandTransparency": 900 }, "tray": { "corner": 1, "transparency": -4, "usage": "x" } }""");
+        var wrong = await Create().LoadAsync(Token);
+        Assert.Equal(SettingsRecovery.ValuesReset, wrong.Value.Recovery);
+        Assert.Equal(LunarSettings.Defaults.Tray, wrong.Value.Settings.Tray);
+        Assert.Equal(LunarSettings.Defaults.Appearance, wrong.Value.Settings.Appearance);
+        Assert.True(wrong.Value.Settings.Island.Enabled);
+    }
+
     // Sprint 12 (ADR-0032): the shortcut that opens the island.
     [Fact]
     public async Task TheOpenShortcutFieldsAreAdditiveAndDamagedKeysBecomeTheDefault()

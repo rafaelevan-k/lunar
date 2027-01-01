@@ -17,6 +17,20 @@ public enum IslandStyle
     Notch
 }
 
+/// <summary>What the island is made of (ADR-0049): black, or glass that shows what is behind it.</summary>
+public enum IslandSurface
+{
+    Black,
+    Glass
+}
+
+/// <summary>The corner of the display the floating tray is in (ADR-0049).</summary>
+public enum TrayCorner
+{
+    LowerRight,
+    UpperRight
+}
+
 /// <summary>When the island shows its eyes (ADR-0043).</summary>
 public enum EyesVisibility
 {
@@ -31,6 +45,9 @@ public enum EyesVisibility
 public sealed record IslandSettings
 {
     public const string DefaultOpenShortcut = "Ctrl+Alt+L";
+
+    /// <summary>The island is on. Off means no island window and nothing that works for it (ADR-0049). On by default.</summary>
+    public bool Enabled { get; init; } = true;
 
     /// <summary>Display device name (<c>DisplayInfo.Id</c>); null means the primary display.</summary>
     public string? PreferredMonitorId { get; init; }
@@ -77,6 +94,12 @@ public sealed record AppearanceSettings
 
     /// <summary>The open island takes the colour of the playing track's picture (ADR-0044). On by default.</summary>
     public bool MusicColors { get; init; } = true;
+
+    /// <summary>Black (the default) or glass (ADR-0049). Applies at once.</summary>
+    public IslandSurface IslandSurface { get; init; } = IslandSurface.Black;
+
+    /// <summary>How clear the island's glass is, in percent: 0 is solid, 100 is clear. Only with <see cref="IslandSurface.Glass"/>.</summary>
+    public int IslandTransparency { get; init; } = SettingsRules.DefaultTransparency;
 }
 
 public sealed record MediaSettings
@@ -170,6 +193,30 @@ public sealed record DockSettings
     public int Transparency { get; init; } = SettingsRules.DefaultTransparency;
 }
 
+/// <summary>The floating tray (ADR-0049): the clock, Wi-Fi, battery, the use of this PC and running downloads. Independent of the dock.</summary>
+public sealed record TraySettings
+{
+    /// <summary>Off by default.</summary>
+    public bool Enabled { get; init; }
+
+    public TrayCorner Corner { get; init; } = TrayCorner.LowerRight;
+
+    /// <summary>How clear the glass is, in percent: 0 is solid, 100 is clear.</summary>
+    public int Transparency { get; init; } = SettingsRules.DefaultTransparency;
+
+    /// <summary>The rings for RAM, CPU and GPU. On by default.</summary>
+    public bool Usage { get; init; } = true;
+
+    /// <summary>
+    /// A bar for the running downloads of the browsers. Off by default: it reads the browsers' own notes about downloads, which also hold names and
+    /// addresses. Lunar uses only the sizes and keeps nothing.
+    /// </summary>
+    public bool BrowserDownloads { get; init; }
+
+    /// <summary>A bar for the running download of Steam, read from Steam's own log. Off by default.</summary>
+    public bool SteamDownloads { get; init; }
+}
+
 /// <summary>Short notices in the closed island (ADR-0038).</summary>
 public sealed record NoticeSettings
 {
@@ -249,4 +296,6 @@ public sealed record LunarSettings
     public TranslateSettings Translate { get; init; } = new();
 
     public DockSettings Dock { get; init; } = new();
+
+    public TraySettings Tray { get; init; } = new();
 }

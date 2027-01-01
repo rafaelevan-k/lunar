@@ -50,7 +50,9 @@ public static class SettingsRules
             {
                 Theme = Enum.IsDefined(appearance.Theme) ? appearance.Theme : ThemePreference.System,
                 IslandStyle = Enum.IsDefined(appearance.IslandStyle) ? appearance.IslandStyle : IslandStyle.Pill,
-                Eyes = Enum.IsDefined(appearance.Eyes) ? appearance.Eyes : EyesVisibility.WhileClosed
+                Eyes = Enum.IsDefined(appearance.Eyes) ? appearance.Eyes : EyesVisibility.WhileClosed,
+                IslandSurface = Enum.IsDefined(appearance.IslandSurface) ? appearance.IslandSurface : IslandSurface.Black,
+                IslandTransparency = Transparency(appearance.IslandTransparency)
             },
             Media = media with { PreferredSessionId = Token(media.PreferredSessionId, MaxIdLength) },
             Conversion = conversion with { OutputDirectory = Token(conversion.OutputDirectory, MaxPathLength) },
@@ -65,7 +67,8 @@ public static class SettingsRules
             Updates = settings.Updates ?? new UpdateSettings(),
             Notices = settings.Notices ?? new NoticeSettings(),
             Translate = NormalizeTranslate(settings.Translate ?? new TranslateSettings()),
-            Dock = NormalizeDock(settings.Dock ?? new DockSettings())
+            Dock = NormalizeDock(settings.Dock ?? new DockSettings()),
+            Tray = NormalizeTray(settings.Tray ?? new TraySettings())
         };
 
         changed = normalized != settings;
@@ -76,6 +79,12 @@ public static class SettingsRules
     {
         Pins = dock.Pins is null ? null : Dock.DockPins.Parse(dock.Pins).Text,
         Transparency = Transparency(dock.Transparency)
+    };
+
+    private static TraySettings NormalizeTray(TraySettings tray) => tray with
+    {
+        Corner = Enum.IsDefined(tray.Corner) ? tray.Corner : TrayCorner.LowerRight,
+        Transparency = Transparency(tray.Transparency)
     };
 
     private static int Transparency(int value) => value is >= MinTransparency and <= MaxTransparency ? value : DefaultTransparency;

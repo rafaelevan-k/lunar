@@ -31,6 +31,7 @@ internal static class SettingsSerializer
         var notices = Section(root, "notices", ref reset);
         var notifications = Section(root, "notifications", ref reset);
         var dock = Section(root, "dock", ref reset);
+        var tray = Section(root, "tray", ref reset);
 
         var settings = new LunarSettings
         {
@@ -38,6 +39,7 @@ internal static class SettingsSerializer
             Locale = Text(root, "locale", ref reset),
             Island = new IslandSettings
             {
+                Enabled = Bool(island, "enabled", defaults.Island.Enabled, ref reset),
                 PreferredMonitorId = Text(island, "preferredMonitorId", ref reset),
                 TopOffsetDip = Int(island, "topOffsetDip", defaults.Island.TopOffsetDip, ref reset),
                 HideInFullscreen = Bool(island, "hideInFullscreen", defaults.Island.HideInFullscreen, ref reset),
@@ -56,7 +58,9 @@ internal static class SettingsSerializer
                 AutoCollapse = Bool(appearance, "autoCollapse", defaults.Appearance.AutoCollapse, ref reset),
                 IslandStyle = Name(appearance, "islandStyle", defaults.Appearance.IslandStyle, ref reset),
                 Eyes = Name(appearance, "eyes", defaults.Appearance.Eyes, ref reset),
-                MusicColors = Bool(appearance, "musicColors", defaults.Appearance.MusicColors, ref reset)
+                MusicColors = Bool(appearance, "musicColors", defaults.Appearance.MusicColors, ref reset),
+                IslandSurface = Name(appearance, "islandSurface", defaults.Appearance.IslandSurface, ref reset),
+                IslandTransparency = Int(appearance, "islandTransparency", defaults.Appearance.IslandTransparency, ref reset)
             },
             Media = new MediaSettings
             {
@@ -105,6 +109,15 @@ internal static class SettingsSerializer
                 Pins = Text(dock, "pins", ref reset),
                 Magnify = Bool(dock, "magnify", defaults.Dock.Magnify, ref reset),
                 Transparency = Int(dock, "transparency", defaults.Dock.Transparency, ref reset)
+            },
+            Tray = new TraySettings
+            {
+                Enabled = Bool(tray, "enabled", defaults.Tray.Enabled, ref reset),
+                Corner = Name(tray, "corner", defaults.Tray.Corner, ref reset),
+                Transparency = Int(tray, "transparency", defaults.Tray.Transparency, ref reset),
+                Usage = Bool(tray, "usage", defaults.Tray.Usage, ref reset),
+                BrowserDownloads = Bool(tray, "browserDownloads", defaults.Tray.BrowserDownloads, ref reset),
+                SteamDownloads = Bool(tray, "steamDownloads", defaults.Tray.SteamDownloads, ref reset)
             }
         };
 
@@ -122,6 +135,7 @@ internal static class SettingsSerializer
             ["locale"] = settings.Locale,
             ["island"] = new JsonObject
             {
+                ["enabled"] = settings.Island.Enabled,
                 ["preferredMonitorId"] = settings.Island.PreferredMonitorId,
                 ["topOffsetDip"] = settings.Island.TopOffsetDip,
                 ["hideInFullscreen"] = settings.Island.HideInFullscreen,
@@ -140,7 +154,9 @@ internal static class SettingsSerializer
                 ["autoCollapse"] = settings.Appearance.AutoCollapse,
                 ["islandStyle"] = settings.Appearance.IslandStyle.ToString(),
                 ["eyes"] = settings.Appearance.Eyes.ToString(),
-                ["musicColors"] = settings.Appearance.MusicColors
+                ["musicColors"] = settings.Appearance.MusicColors,
+                ["islandSurface"] = settings.Appearance.IslandSurface.ToString(),
+                ["islandTransparency"] = settings.Appearance.IslandTransparency
             },
             ["media"] = new JsonObject
             {
@@ -189,6 +205,15 @@ internal static class SettingsSerializer
                 ["pins"] = settings.Dock.Pins,
                 ["magnify"] = settings.Dock.Magnify,
                 ["transparency"] = settings.Dock.Transparency
+            },
+            ["tray"] = new JsonObject
+            {
+                ["enabled"] = settings.Tray.Enabled,
+                ["corner"] = settings.Tray.Corner.ToString(),
+                ["transparency"] = settings.Tray.Transparency,
+                ["usage"] = settings.Tray.Usage,
+                ["browserDownloads"] = settings.Tray.BrowserDownloads,
+                ["steamDownloads"] = settings.Tray.SteamDownloads
             }
         };
 

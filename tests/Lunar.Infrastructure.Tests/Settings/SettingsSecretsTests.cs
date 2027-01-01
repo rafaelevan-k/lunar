@@ -63,11 +63,11 @@ public sealed class SettingsSecretsTests
         // A new field is a reviewed decision: it must be added here, with a reason it is not private.
         Assert.Equal(
             [
-                "appearance", "appearance.autoCollapse", "appearance.eyeAnimationEnabled", "appearance.eyes", "appearance.islandStyle", "appearance.musicColors", "appearance.reduceMotion", "appearance.theme", // islandStyle: ADR-0027, a look
+                "appearance", "appearance.autoCollapse", "appearance.eyeAnimationEnabled", "appearance.eyes", "appearance.islandStyle", "appearance.islandSurface", "appearance.islandTransparency", "appearance.musicColors", "appearance.reduceMotion", "appearance.theme", // islandStyle: ADR-0027, a look
                 "conversion", "conversion.outputDirectory",
                 "dock", "dock.enabled", "dock.magnify", "dock.pins", "dock.transparency", // ADR-0049: switches, a number and only the apps the user pinned, never the open ones
                 "focus", "focus.lastMinutes",
-                "island", "island.activityCard", "island.hiddenPages", "island.hideInFullscreen", "island.introductionSeen", "island.openShortcut", "island.openShortcutEnabled", "island.pages", "island.preferredMonitorId", "island.topOffsetDip", // ADR-0031, ADR-0032, ADR-0036: switches and a shortcut
+                "island", "island.activityCard", "island.enabled", "island.hiddenPages", "island.hideInFullscreen", "island.introductionSeen", "island.openShortcut", "island.openShortcutEnabled", "island.pages", "island.preferredMonitorId", "island.topOffsetDip", // ADR-0031, ADR-0032, ADR-0036: switches and a shortcut
                 "launchAtStartup", "locale",
                 "media", "media.lyricsAllowed", "media.preferredSessionId", "media.showInPill", // ADR-0026, ADR-0046: yes/no switches, nothing private
                 "notices", "notices.enabled", "notices.levels", // ADR-0038: two switches; no device name is ever stored
@@ -77,6 +77,7 @@ public sealed class SettingsSecretsTests
                 "schemaVersion",
                 // ADR-0028: switches, a language, a shortcut, the service's name and its data-centre region. The key is never in settings.
                 "translate", "translate.consented", "translate.enabled", "translate.provider", "translate.region", "translate.shortcut", "translate.target",
+                "tray", "tray.browserDownloads", "tray.corner", "tray.enabled", "tray.steamDownloads", "tray.transparency", "tray.usage", // ADR-0049: switches, a corner and a number; nothing of a download
                 "updates", "updates.check", // ADR-0025: a yes/no switch, nothing private
                 "usage", "usage.enabled"
             ],
