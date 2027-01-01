@@ -713,6 +713,42 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
         Assert.True(wrong.Value.Settings.Island.ActivityCard);
         Assert.Equal(SettingsRecovery.ValuesReset, wrong.Value.Recovery);
     }
+
+    // Sprint 14 (ADR-0038, 0039, 0041, 0043).
+    [Fact]
+    public async Task TheSprint14FieldsAreAdditiveSurviveSavingAndAreRepaired()
+    {
+        WriteRaw(MainPath, """{ "schemaVersion": 1, "island": { "topOffsetDip": 12 } }""");
+        var without = await Create().LoadAsync(Token);
+        Assert.Equal(SettingsRecovery.None, without.Value.Recovery);
+        Assert.Equal(LunarSettings.Defaults.Notices, without.Value.Settings.Notices);
+        Assert.True(without.Value.Settings.Notices.Enabled);
+        Assert.False(without.Value.Settings.Notices.Levels);
+        Assert.Equal(EyesVisibility.WhileClosed, without.Value.Settings.Appearance.Eyes);
+        Assert.Null(without.Value.Settings.Island.Pages);
+        Assert.Null(without.Value.Settings.Island.HiddenPages);
+        Assert.False(without.Value.Settings.Island.IntroductionSeen);
+
+        var chosen = Custom() with
+        {
+            Notices = new NoticeSettings { Enabled = false, Levels = true },
+            Appearance = Custom().Appearance with { Eyes = EyesVisibility.Never },
+            Island = Custom().Island with { Pages = "Media,System,Pomodoro,Converter,Notes,Usage", HiddenPages = "Usage", IntroductionSeen = true }
+        };
+        var repository = Create();
+        Assert.True((await repository.SaveAsync(chosen, Token)).IsSuccess);
+        Assert.Equal(chosen, (await repository.LoadAsync(Token)).Value.Settings);
+
+        WriteRaw(MainPath, """{ "schemaVersion": 1, "notices": { "enabled": "no", "levels": 1 }, "appearance": { "eyes": "Sometimes" }, "island": { "pages": "Media,Films,Media", "hiddenPages": "System,Media,Pomodoro,Converter,Notes,Usage", "introductionSeen": 1 } }""");
+        var wrong = await Create().LoadAsync(Token);
+        Assert.Equal(SettingsRecovery.ValuesReset, wrong.Value.Recovery);
+        Assert.Equal(LunarSettings.Defaults.Notices, wrong.Value.Settings.Notices);
+        Assert.Equal(EyesVisibility.WhileClosed, wrong.Value.Settings.Appearance.Eyes);
+        Assert.Equal("Media,System,Pomodoro,Converter,Notes,Usage", wrong.Value.Settings.Island.Pages);
+        Assert.Null(wrong.Value.Settings.Island.HiddenPages);
+        Assert.False(wrong.Value.Settings.Island.IntroductionSeen);
+    }
+
     // Sprint 12 (ADR-0032): the shortcut that opens the island.
     [Fact]
     public async Task TheOpenShortcutFieldsAreAdditiveAndDamagedKeysBecomeTheDefault()

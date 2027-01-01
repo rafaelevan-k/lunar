@@ -17,6 +17,17 @@ public enum IslandStyle
     Notch
 }
 
+/// <summary>When the island shows its eyes (ADR-0043).</summary>
+public enum EyesVisibility
+{
+    /// <summary>While closed; the open island shows a soft line in their place.</summary>
+    WhileClosed,
+    Always,
+
+    /// <summary>The plain look: the closed island is only its shape until something runs.</summary>
+    Never
+}
+
 public sealed record IslandSettings
 {
     public const string DefaultOpenShortcut = "Ctrl+Alt+L";
@@ -37,6 +48,15 @@ public sealed record IslandSettings
 
     /// <summary>A click on a running activity opens a small card with only that activity instead of the whole panel (ADR-0036). On by default.</summary>
     public bool ActivityCard { get; init; } = true;
+
+    /// <summary>The pages in the user's order, as names separated by commas (ADR-0041); null for the default order. See <c>PageLayout</c>.</summary>
+    public string? Pages { get; init; }
+
+    /// <summary>The hidden pages, in the same form; null when none is hidden.</summary>
+    public string? HiddenPages { get; init; }
+
+    /// <summary>The first-run introduction was shown or skipped (ADR-0039).</summary>
+    public bool IntroductionSeen { get; init; }
 }
 
 public sealed record AppearanceSettings
@@ -51,6 +71,9 @@ public sealed record AppearanceSettings
 
     /// <summary>Pill (the default) or Notch (ADR-0027). Applies at once.</summary>
     public IslandStyle IslandStyle { get; init; } = IslandStyle.Pill;
+
+    /// <summary>When the eyes are shown (ADR-0043). Applies at once.</summary>
+    public EyesVisibility Eyes { get; init; } = EyesVisibility.WhileClosed;
 }
 
 public sealed record MediaSettings
@@ -102,6 +125,16 @@ public sealed record FocusSettings
 {
     /// <summary>The minutes of the last focus session (ADR-0023).</summary>
     public int LastMinutes { get; init; } = FocusTimerRules.DefaultMinutes;
+}
+
+/// <summary>Short notices in the closed island (ADR-0038).</summary>
+public sealed record NoticeSettings
+{
+    /// <summary>Charger, low battery, Bluetooth device and finished conversion. On by default.</summary>
+    public bool Enabled { get; init; } = true;
+
+    /// <summary>Volume and brightness too. Off by default: Windows shows its own bar for them.</summary>
+    public bool Levels { get; init; }
 }
 
 public sealed record UpdateSettings
@@ -165,6 +198,8 @@ public sealed record LunarSettings
     public FocusSettings Focus { get; init; } = new();
 
     public UpdateSettings Updates { get; init; } = new();
+
+    public NoticeSettings Notices { get; init; } = new();
 
     public TranslateSettings Translate { get; init; } = new();
 }

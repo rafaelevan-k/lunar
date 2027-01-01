@@ -28,6 +28,7 @@ internal static class SettingsSerializer
         var focus = Section(root, "focus", ref reset);
         var updates = Section(root, "updates", ref reset);
         var translate = Section(root, "translate", ref reset);
+        var notices = Section(root, "notices", ref reset);
 
         var settings = new LunarSettings
         {
@@ -40,7 +41,10 @@ internal static class SettingsSerializer
                 HideInFullscreen = Bool(island, "hideInFullscreen", defaults.Island.HideInFullscreen, ref reset),
                 OpenShortcutEnabled = Bool(island, "openShortcutEnabled", defaults.Island.OpenShortcutEnabled, ref reset),
                 OpenShortcut = Text(island, "openShortcut", ref reset) ?? defaults.Island.OpenShortcut,
-                ActivityCard = Bool(island, "activityCard", defaults.Island.ActivityCard, ref reset)
+                ActivityCard = Bool(island, "activityCard", defaults.Island.ActivityCard, ref reset),
+                Pages = Text(island, "pages", ref reset),
+                HiddenPages = Text(island, "hiddenPages", ref reset),
+                IntroductionSeen = Bool(island, "introductionSeen", defaults.Island.IntroductionSeen, ref reset)
             },
             Appearance = new AppearanceSettings
             {
@@ -48,7 +52,8 @@ internal static class SettingsSerializer
                 ReduceMotion = Bool(appearance, "reduceMotion", defaults.Appearance.ReduceMotion, ref reset),
                 EyeAnimationEnabled = Bool(appearance, "eyeAnimationEnabled", defaults.Appearance.EyeAnimationEnabled, ref reset),
                 AutoCollapse = Bool(appearance, "autoCollapse", defaults.Appearance.AutoCollapse, ref reset),
-                IslandStyle = Name(appearance, "islandStyle", defaults.Appearance.IslandStyle, ref reset)
+                IslandStyle = Name(appearance, "islandStyle", defaults.Appearance.IslandStyle, ref reset),
+                Eyes = Name(appearance, "eyes", defaults.Appearance.Eyes, ref reset)
             },
             Media = new MediaSettings
             {
@@ -68,6 +73,11 @@ internal static class SettingsSerializer
                 InputDeviceId = Text(recorder, "inputDeviceId", ref reset)
             },
             Focus = new FocusSettings { LastMinutes = Int(focus, "lastMinutes", defaults.Focus.LastMinutes, ref reset) },
+            Notices = new NoticeSettings
+            {
+                Enabled = Bool(notices, "enabled", defaults.Notices.Enabled, ref reset),
+                Levels = Bool(notices, "levels", defaults.Notices.Levels, ref reset)
+            },
             Updates = new UpdateSettings { Check = Bool(updates, "check", defaults.Updates.Check, ref reset) },
             Translate = new TranslateSettings
             {
@@ -99,7 +109,10 @@ internal static class SettingsSerializer
                 ["hideInFullscreen"] = settings.Island.HideInFullscreen,
                 ["openShortcutEnabled"] = settings.Island.OpenShortcutEnabled,
                 ["openShortcut"] = settings.Island.OpenShortcut,
-                ["activityCard"] = settings.Island.ActivityCard
+                ["activityCard"] = settings.Island.ActivityCard,
+                ["pages"] = settings.Island.Pages,
+                ["hiddenPages"] = settings.Island.HiddenPages,
+                ["introductionSeen"] = settings.Island.IntroductionSeen
             },
             ["appearance"] = new JsonObject
             {
@@ -107,7 +120,8 @@ internal static class SettingsSerializer
                 ["reduceMotion"] = settings.Appearance.ReduceMotion,
                 ["eyeAnimationEnabled"] = settings.Appearance.EyeAnimationEnabled,
                 ["autoCollapse"] = settings.Appearance.AutoCollapse,
-                ["islandStyle"] = settings.Appearance.IslandStyle.ToString()
+                ["islandStyle"] = settings.Appearance.IslandStyle.ToString(),
+                ["eyes"] = settings.Appearance.Eyes.ToString()
             },
             ["media"] = new JsonObject
             {
@@ -127,6 +141,11 @@ internal static class SettingsSerializer
                 ["inputDeviceId"] = settings.Recorder.InputDeviceId
             },
             ["focus"] = new JsonObject { ["lastMinutes"] = settings.Focus.LastMinutes },
+            ["notices"] = new JsonObject
+            {
+                ["enabled"] = settings.Notices.Enabled,
+                ["levels"] = settings.Notices.Levels
+            },
             ["updates"] = new JsonObject { ["check"] = settings.Updates.Check },
             ["translate"] = new JsonObject
             {

@@ -28,6 +28,7 @@ public static class SettingsRules
         var privacy = settings.Privacy ?? new PrivacySettings();
         var recorder = settings.Recorder ?? new RecorderSettings();
         var focus = settings.Focus ?? new FocusSettings();
+        var pages = Shell.PageLayout.Parse(island.Pages, island.HiddenPages);
 
         var normalized = settings with
         {
@@ -38,12 +39,15 @@ public static class SettingsRules
                 TopOffsetDip = island.TopOffsetDip is >= MinTopOffsetDip and <= MaxTopOffsetDip
                     ? island.TopOffsetDip
                     : DefaultTopOffsetDip,
-                OpenShortcut = Shell.ShortcutRules.Parse(island.OpenShortcut) is null ? IslandSettings.DefaultOpenShortcut : island.OpenShortcut
+                OpenShortcut = Shell.ShortcutRules.Parse(island.OpenShortcut) is null ? IslandSettings.DefaultOpenShortcut : island.OpenShortcut,
+                Pages = pages.Order,
+                HiddenPages = pages.Hidden
             },
             Appearance = appearance with
             {
                 Theme = Enum.IsDefined(appearance.Theme) ? appearance.Theme : ThemePreference.System,
-                IslandStyle = Enum.IsDefined(appearance.IslandStyle) ? appearance.IslandStyle : IslandStyle.Pill
+                IslandStyle = Enum.IsDefined(appearance.IslandStyle) ? appearance.IslandStyle : IslandStyle.Pill,
+                Eyes = Enum.IsDefined(appearance.Eyes) ? appearance.Eyes : EyesVisibility.WhileClosed
             },
             Media = media with { PreferredSessionId = Token(media.PreferredSessionId, MaxIdLength) },
             Conversion = conversion with { OutputDirectory = Token(conversion.OutputDirectory, MaxPathLength) },
@@ -56,6 +60,7 @@ public static class SettingsRules
             },
             Focus = focus with { LastMinutes = FocusTimerRules.IsValid(focus.LastMinutes) ? focus.LastMinutes : FocusTimerRules.DefaultMinutes },
             Updates = settings.Updates ?? new UpdateSettings(),
+            Notices = settings.Notices ?? new NoticeSettings(),
             Translate = NormalizeTranslate(settings.Translate ?? new TranslateSettings())
         };
 
