@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Input;
 using System.Windows.Threading;
+using Lunar.Desktop.Behaviors;
 using Lunar.Desktop.Features.Settings;
 using Lunar.Desktop.Themes;
 
@@ -45,9 +46,15 @@ public partial class IntroductionWindow : Window
         NextButton.Focus();
     }
 
-    private void ApplyPalettes()
+    private void ApplyPalette()
     {
         _palette.Apply();
+        Motion.SetReduceMotion(this, _model.Settings.ReduceMotion || !SystemParameters.ClientAreaAnimation);
+    }
+
+    private void ApplyPalettes()
+    {
+        ApplyPalette();
         Picture.Resources.MergedDictionaries.Clear();
         if (SystemParameters.HighContrast)
             return;
@@ -66,7 +73,7 @@ public partial class IntroductionWindow : Window
     private void OnModelChanged(object? sender, PropertyChangedEventArgs e) =>
         Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
         {
-            _palette.Apply();
+            ApplyPalette();
             _focus.Restore();
         });
 

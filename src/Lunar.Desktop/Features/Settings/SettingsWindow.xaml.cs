@@ -4,8 +4,10 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Lunar.Application.Abstractions.Shell;
+using Lunar.Desktop.Behaviors;
 
 namespace Lunar.Desktop.Features.Settings;
 
@@ -34,6 +36,9 @@ public partial class SettingsWindow : Window
         DataContextChanged += OnDataContextChanged;
         Loaded += (_, _) => ApplySoftPalette();
     }
+
+    private static readonly TimeSpan PageTime = TimeSpan.FromMilliseconds(180);
+    private static readonly IEasingFunction PageEase = Frozen(new CubicEase { EasingMode = EasingMode.EaseOut });
 
     private readonly FrameworkElement[] _pages;
     private readonly SoftPalette _palette;
@@ -64,13 +69,28 @@ public partial class SettingsWindow : Window
         for (var i = 0; i < _pages.Length; i++)
             _pages[i].Visibility = i == Categories.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
         ContentScroll.ScrollToTop();
+        if (IsVisible && Categories.SelectedIndex >= 0 && !Motion.GetReduceMotion(this))
+            Enter(_pages[Categories.SelectedIndex]);
+    }
+
+    // The new page comes up a little and appears (FE-68). It can be used from the first moment: only how it is drawn moves.
+    private static void Enter(FrameworkElement page)
+    {
+        var rise = new TranslateTransform();
+        page.RenderTransform = rise;
+        rise.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, 0, PageTime) { EasingFunction = PageEase, FillBehavior = FillBehavior.Stop });
+        page.BeginAnimation(OpacityProperty, new DoubleAnimation(0.2, 1, PageTime) { EasingFunction = PageEase, FillBehavior = FillBehavior.Stop });
     }
 
     /// <summary>The soft palette in use ("Dark" or "Light"), or null in High Contrast or before it is loaded. For tests.</summary>
     internal string? SoftPalette => _palette.Name;
 
     /// <summary>The choice is made again after every settings change, because the theme may just have changed.</summary>
-    internal void ApplySoftPalette() => _palette.Apply();
+    internal void ApplySoftPalette()
+    {
+        _palette.Apply();
+        Motion.SetReduceMotion(this, Model?.ReduceMotion == true || !SystemParameters.ClientAreaAnimation);
+    }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
@@ -88,6 +108,12 @@ public partial class SettingsWindow : Window
             ApplySoftPalette();
             _focus.Restore();
         });
+
+    private static IEasingFunction Frozen(EasingFunctionBase ease)
+    {
+        ease.Freeze();
+        return ease;
+    }
 
     private SettingsViewModel? Model => DataContext as SettingsViewModel;
 

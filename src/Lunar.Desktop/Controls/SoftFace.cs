@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using Lunar.Desktop.Behaviors;
 
 namespace Lunar.Desktop.Controls;
 
@@ -10,12 +12,20 @@ namespace Lunar.Desktop.Controls;
 /// darker fill while pressed, the accent when it is on or chosen, and a clear ring with a gap for the keyboard. A switch is the same face with a knob.
 /// The templates in Themes/SoftControls.xaml only say what the face belongs to; how a state looks is decided here and nowhere else.
 /// </summary>
-/// <remarks>High Contrast has no soft fills, so <see cref="AlwaysLined"/> keeps the line there.</remarks>
+/// <remarks>
+/// A state fades in and out in a moment (FE-68), a press the quickest; the click itself never waits for it. With reduced motion, and while the face is not
+/// on screen, it changes at once. High Contrast has no soft fills, so <see cref="AlwaysLined"/> keeps the line there.
+/// </remarks>
 public sealed class SoftFace : Decorator
 {
     private const double RingGap = 2;
     private const double RingWidth = 2;
     private const double KnobInset = 3;
+
+    private static readonly TimeSpan Quick = TimeSpan.FromMilliseconds(80);
+    private static readonly TimeSpan Soft = TimeSpan.FromMilliseconds(160);
+    private static readonly TimeSpan Switching = TimeSpan.FromMilliseconds(200);
+    private static readonly IEasingFunction Ease = Frozen();
 
     // Before the states, which refer to them.
     private static readonly DependencyProperty HeatProperty = Amount("Heat");
@@ -214,7 +224,23 @@ public sealed class SoftFace : Decorator
         return pen;
     }
 
-    private void Move(DependencyProperty amount, bool on) => SetValue(amount, on ? 1.0 : 0.0);
+    private void Move(DependencyProperty amount, bool on)
+    {
+        var to = on ? 1.0 : 0.0;
+        var from = (double)GetValue(amount);
+        SetValue(amount, to);
+        var duration = amount == OnAmountProperty ? Switching : on ? Quick : Soft;
+        BeginAnimation(amount, IsLoaded && IsVisible && !Motion.GetReduceMotion(this)
+            ? new DoubleAnimation(from, to, duration) { EasingFunction = Ease, FillBehavior = FillBehavior.Stop }
+            : null);
+    }
+
+    private static CubicEase Frozen()
+    {
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        ease.Freeze();
+        return ease;
+    }
 
     private void UpdateRing(bool focused)
     {

@@ -1217,11 +1217,196 @@ public sealed partial class SettingsWindowTests
         Assert.Equal("Dark", NameOf(Descendants<RadioButton>(rig.Named<ItemsControl>("ThemeList")).Single(r => r.IsChecked == true)));
     });
 
+    /// <summary>Opt-in, because it needs a desktop that shows the window: the title bar as it is on the screen.</summary>
+    [Theory]
+    [InlineData(ThemePreference.Dark, 0x17181C)]
+    public void OnTheScreenTheTitleBarHasThatColour(ThemePreference theme, int rgb)
+    {
+        var dir = System.Environment.GetEnvironmentVariable("LUNAR_RENDER_DIR");
+        if (string.IsNullOrEmpty(dir))
+            Assert.Skip("Looks at a window on the screen; set LUNAR_RENDER_DIR to a folder to run it.");
+        RunOnSta(() =>
+        {
+            using var rig = new Rig(r => r.Stored = r.Stored with { Appearance = r.Stored.Appearance with { Theme = theme } }, width: 800, height: 700);
+            rig.Window.Frame = new Lunar.Windows.Shell.WindowsWindowFrame();
+            rig.Window.Topmost = true;
+            rig.Window.Left = rig.Window.Top = 60;
+            rig.Window.ApplySoftPalette();
+            var until = DateTime.UtcNow.AddSeconds(1);
+            PumpUntil(() => DateTime.UtcNow > until);
+            var scale = VisualTreeHelper.GetDpi(rig.Window).DpiScaleX;
+            using var copy = new System.Drawing.Bitmap((int)(820 * scale), (int)(720 * scale));
+            using (var draw = System.Drawing.Graphics.FromImage(copy))
+                draw.CopyFromScreen((int)(50 * scale), (int)(50 * scale), 0, 0, copy.Size);
+            copy.Save(System.IO.Path.Combine(dir, $"screen-{theme}.png"));
+            Assert.Equal(rgb, copy.GetPixel((int)(400 * scale), (int)(20 * scale)).ToArgb() & 0xFFFFFF);
+        });
+    }
+
     private sealed class FakeFrame : Lunar.Application.Abstractions.Shell.IWindowFrame
     {
         public List<(nint Window, bool Dark, int? Color)> Painted { get; } = [];
 
         public void Paint(nint windowHandle, bool dark, int? color) => Painted.Add((windowHandle, dark, color));
+    }
+
+    // FE-68: short movement that nothing waits for, and none with reduced motion.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheMarkGlidesToTheChosenItemUnlessMotionIsReduced(bool reduced) => RunOnSta(() =>
+    {
+        using var rig = new Rig(r => r.Stored = r.Stored with { Appearance = r.Stored.Appearance with { ReduceMotion = reduced } });
+        Pump();
+        rig.Window.Select(SettingsCategory.Appearance);
+        Pump();
+        var list = rig.Named<ItemsControl>("ThemeList");
+        var mark = Descendants<SelectionGlide>(list).Single();
+        Assert.False(mark.IsGliding); // on first sight it is simply there
+        AssertAt(mark, mark.Mark, "Match Windows");
+
+        Descendants<RadioButton>(list).Single(r => NameOf(r) == "Light").Command.Execute(null);
+        Assert.Equal(ThemePreference.Light, rig.Repository.Stored.Appearance.Theme); // saved before anything has moved
+        PumpUntil(() => mark.Target.X > 50);
+        AssertAt(mark, mark.Target, "Light");
+        Assert.Equal(!reduced, mark.IsGliding);
+        PumpUntil(() => !mark.IsGliding);
+        AssertAt(mark, mark.Mark, "Light");
+
+        void AssertAt(SelectionGlide glide, Rect where, string name)
+        {
+            var choice = Descendants<RadioButton>(list).Single(r => NameOf(r) == name);
+            var at = choice.TransformToVisual(glide).TransformBounds(new Rect(choice.RenderSize));
+            Assert.True(Math.Abs(at.X - where.X) < 0.5 && Math.Abs(at.Width - where.Width) < 0.5, $"{name} is at {at}, the mark at {where}.");
+        }
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APageCanBeUsedWhileItComesIn(bool reduced) => RunOnSta(() =>
+    {
+        using var rig = new Rig(r => r.Stored = r.Stored with { Appearance = r.Stored.Appearance with { ReduceMotion = reduced } });
+        Pump();
+        rig.Window.Select(SettingsCategory.Privacy);
+        var page = rig.Window.PrivacyPage;
+        rig.Window.UpdateLayout();
+        var button = (Button)rig.Window.FindName("DiagnosticsSwitch");
+        Assert.True(button is { IsVisible: true, IsEnabled: true, IsHitTestVisible: true });
+        button.Command.Execute(null);
+        Assert.True(rig.Repository.Stored.Privacy.DiagnosticsEnabled);
+        Assert.Equal(!reduced, Moves(() => page.Opacity, 1));
+        Assert.Equal(0, (page.RenderTransform as TranslateTransform)?.Y ?? 0);
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASwitchSlidesAfterItWasSavedUnlessMotionIsReduced(bool reduced) => RunOnSta(() =>
+    {
+        using var rig = new Rig(r => r.Stored = r.Stored with { Appearance = r.Stored.Appearance with { ReduceMotion = reduced } });
+        Pump();
+        var button = rig.Named<Button>("EyesSwitch");
+        Pump();
+        var face = Descendants<SoftFace>(button).Single();
+        Assert.Equal(1, face.OnAmount);
+        button.Command.Execute(null);
+        Assert.False(rig.Repository.Stored.Appearance.EyeAnimationEnabled);
+        Assert.Equal(!reduced, Moves(() => face.OnAmount, 0));
+    });
+
+    /// <summary>The value was on its way to where it ends within a second, and is there at the end.</summary>
+    private static bool Moves(Func<double> value, double end)
+    {
+        var moved = false;
+        var until = DateTime.UtcNow.AddSeconds(1);
+        PumpUntil(() =>
+        {
+            moved |= value() > Math.Min(end, 1 - end) && value() < 1;
+            return DateTime.UtcNow > until;
+        });
+        Assert.Equal(end, value());
+        return moved;
+    }
+
+    private static void PumpUntil(Func<bool> done)
+    {
+        var end = DateTime.UtcNow.AddSeconds(5);
+        while (!done() && DateTime.UtcNow < end)
+        {
+            Pump();
+            Thread.Sleep(5);
+        }
+
+        Assert.True(done());
+    }
+
+    /// <summary>Opt-in: the times between frames while Settings moves, against the pass mark of the island (ADR-0034).</summary>
+    [Fact]
+    public void MeasuresTheMovementOfSettings()
+    {
+        var dir = System.Environment.GetEnvironmentVariable("LUNAR_MEASURE_DIR");
+        if (string.IsNullOrEmpty(dir))
+            Assert.Skip("Measures frame times for a minute; set LUNAR_MEASURE_DIR to a folder to run it.");
+        RunOnSta(() =>
+        {
+            using var file = new StreamWriter(System.IO.Path.Combine(dir, "settings.csv"));
+            file.WriteLine("movement;frames;p95Ms;maxMs;within20Percent;over50;verdict");
+            using var rig = new Rig(openShortcut: true, translation: true, width: 800, height: 700);
+            rig.Window.Left = rig.Window.Top = 40; // on the screen, where frames are really made
+            Pump();
+            for (var i = 0; i < 8; i++)
+                Frames(() => rig.Window.Select((SettingsCategory)i)); // once, unmeasured
+            List<double> pages = [], switches = [], choices = [];
+            for (var round = 0; round < 6; round++)
+            {
+                for (var i = 0; i < 8; i++)
+                    pages.AddRange(Frames(() => rig.Window.Select((SettingsCategory)i)));
+            }
+
+            rig.Window.Select(SettingsCategory.Appearance);
+            Frames(() => { });
+            for (var i = 0; i < 40; i++)
+            {
+                switches.AddRange(Frames(() => ((Button)rig.Window.FindName("EyesSwitch")).Command.Execute(null)));
+                var list = (ItemsControl)rig.Window.FindName("EyesList");
+                choices.AddRange(Frames(() => Descendants<RadioButton>(list).ElementAt((i + 1) % 3).Command.Execute(null)));
+            }
+
+            foreach (var (name, frames) in new[] { ("category", pages), ("switch", switches), ("choice", choices) })
+            {
+                var sorted = frames.Order().ToList();
+                var within = 100.0 * sorted.Count(f => f <= 20) / sorted.Count;
+                var over = sorted.Count(f => f > 50);
+                file.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                    $"{name};{sorted.Count};{sorted[(int)(0.95 * sorted.Count)]:0.0};{sorted[^1]:0.0};{within:0.0};{over};{(within >= 95 && over == 0 ? "PASS" : "FAIL")}"));
+            }
+        });
+
+        // The frames of a quarter of a second after the change, which is longer than any of the movements.
+        static List<double> Frames(Action change)
+        {
+            List<double> frames = [];
+            TimeSpan? last = null;
+            var loop = new DispatcherFrame();
+            var end = DateTime.UtcNow.AddMilliseconds(250);
+            void OnFrame(object? sender, EventArgs e)
+            {
+                var now = ((RenderingEventArgs)e).RenderingTime;
+                if (now == last)
+                    return;
+                if (last is { } before)
+                    frames.Add((now - before).TotalMilliseconds);
+                last = now;
+                loop.Continue = DateTime.UtcNow < end;
+            }
+
+            change();
+            CompositionTarget.Rendering += OnFrame;
+            Dispatcher.PushFrame(loop);
+            CompositionTarget.Rendering -= OnFrame;
+            return frames;
+        }
     }
 
     // FE-45, ADR-0032 §3.
@@ -1397,7 +1582,7 @@ public sealed partial class SettingsWindowTests
                 foreach (var (language, width, height) in new[] { ("en", 720, 620), ("id", 560, 420) })
                 {
                     Lunar.Desktop.Resources.Strings.Use(language);
-                    using var rig = new Rig(openShortcut: true, translation: true, width: width, height: height);
+                    using var rig = new Rig(r => r.Stored = r.Stored with { Appearance = r.Stored.Appearance with { ReduceMotion = true } }, openShortcut: true, translation: true, width: width, height: height);
                     Pump();
                     rig.InEachCategory(category => Save(rig.Window, $"settings-{language}-{(int)category}-{category}"));
                     rig.Window.Resources.MergedDictionaries.Add(Load("Themes", "Colors.Settings.Light.xaml"));

@@ -133,7 +133,10 @@
       <Setter.Value>
         <ControlTemplate TargetType="ItemsControl">
           <Border Background="{DynamicResource Lunar.Brush.Control}" CornerRadius="10" Padding="2">
-            <ItemsPresenter />
+            <Grid>
+              <c:SelectionGlide Fill="{DynamicResource Lunar.Brush.Accent}" Radius="9" />
+              <ItemsPresenter />
+            </Grid>
           </Border>
         </ControlTemplate>
       </Setter.Value>
@@ -144,6 +147,24 @@
     <Setter Property="Margin" Value="1" />
     <Setter Property="Padding" Value="13,4" />
     <Setter Property="MinHeight" Value="30" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <!-- What is chosen has the mark of the track behind it. -->
+        <ControlTemplate TargetType="RadioButton">
+          <c:SoftFace x:Name="Face" Style="{StaticResource Lunar.Style.SoftFace}" Radius="9" Fill="Transparent" OnFill="Transparent" IsPressed="{TemplateBinding IsPressed}"
+                      IsOn="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}}">
+            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                              TextElement.Foreground="{TemplateBinding Foreground}" />
+          </c:SoftFace>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.OnAccent}" />
+              <Setter Property="FontWeight" Value="SemiBold" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 
   <!-- One setting: words on the left, its control on the right, or below where there is no room. -->

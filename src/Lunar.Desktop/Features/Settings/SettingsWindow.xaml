@@ -55,7 +55,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
-            <c:SoftFace x:Name="Face" Style="{DynamicResource Lunar.Style.SoftFace}" Margin="0,0,0,2" Fill="Transparent" OnFill="{DynamicResource Lunar.Brush.Control}" IsOn="{TemplateBinding IsSelected}">
+            <c:SoftFace x:Name="Face" Style="{DynamicResource Lunar.Style.SoftFace}" Margin="0,0,0,2" Fill="Transparent" OnFill="Transparent" IsOn="{TemplateBinding IsSelected}">
               <DockPanel Margin="8,6">
                 <Border Width="25" Height="25" CornerRadius="7" Margin="0,0,11,0" VerticalAlignment="Center" Background="{TemplateBinding Background}">
                   <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" FontWeight="Normal"
@@ -97,7 +97,10 @@
       <ListBox.Template>
         <ControlTemplate TargetType="ListBox">
           <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden" Padding="2">
-            <ItemsPresenter />
+            <Grid>
+              <c:SelectionGlide Fill="{DynamicResource Lunar.Brush.Control}" />
+              <ItemsPresenter />
+            </Grid>
           </ScrollViewer>
         </ControlTemplate>
       </ListBox.Template>
