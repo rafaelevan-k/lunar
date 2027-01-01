@@ -278,7 +278,7 @@ public sealed class IslandLayoutTests
             {
                 window.ViewContent = new Border { Width = 900, Height = 900 };
 
-                Assert.Equal(160d, Assert.IsType<Border>(window.Content).Width); // the pill keeps its size; only the window beside it follows the content
+                Assert.Equal(160d, Assert.IsType<Border>(window.FindName("Pill")).Width); // the pill keeps its size; only the window beside it follows the content
                 Assert.Equal(36d, window.PanelSize.Height);
             }
             finally
@@ -324,7 +324,7 @@ public sealed class IslandLayoutTests
             window.Show();
             try
             {
-                var pill = Assert.IsType<Border>(window.Content);
+                var pill = Assert.IsType<Border>(window.FindName("Pill"));
                 window.UpdateLayout();
                 Assert.True(pill.ActualHeight > 0);
                 Assert.Equal(new CornerRadius(pill.ActualHeight / 2), pill.CornerRadius); // stadium: semicircular ends

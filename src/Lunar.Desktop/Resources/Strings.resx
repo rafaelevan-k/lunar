@@ -591,6 +591,9 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Tray.HiddenInFullscreen" xml:space="preserve"><value>Lunar is hidden while an app is full screen</value></data>
   <data name="Settings.ActivityCard" xml:space="preserve"><value>Show a small card when I click a running activity</value></data>
   <data name="Settings.ActivityCardHint" xml:space="preserve"><value>For music, a Pomodoro or a recording. All pages in the card opens everything. When off, a click opens the whole island at once.</value></data>
+  <data name="Second.MediaPlaying" xml:space="preserve"><value>Music is also playing</value></data>
+  <data name="Second.FocusCountdown" xml:space="preserve"><value>A Pomodoro is also running</value></data>
+  <data name="Second.Translating" xml:space="preserve"><value>A translation is also running</value></data>
   <data name="Card.AllPages" xml:space="preserve"><value>All pages</value></data>
   <data name="Card.FocusProgress" xml:space="preserve"><value>Part of the session that has passed</value></data>
   <data name="Settings.HideInFullscreen" xml:space="preserve"><value>Hide the island in full-screen apps</value></data>

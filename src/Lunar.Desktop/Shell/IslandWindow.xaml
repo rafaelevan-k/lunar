@@ -20,20 +20,25 @@
   <!-- The pill. At rest it fills the window, whose size IslandPositionController sets (FE-03, FE-05). While the island
        expands or collapses it has the panel's size and only the outline drawn by MovingFrame moves (ADR-0035). ApplySize gives
        it a margin: the room the spring needs to go past the panel. It is transparent, and clicks there reach the app behind. -->
-  <Border x:Name="Pill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-          Background="{DynamicResource Lunar.Brush.Background}"
-          BorderBrush="{DynamicResource Lunar.Brush.Border}"
-          BorderThickness="1"
-          SnapsToDevicePixels="True">
-    <!-- Radius is half the height up to the panel radius: a stadium while idle (like the iPhone Dynamic Island), 24 DIP
-         in every expanded layout (PRD §3.5), and it follows the height smoothly while the pill grows or shrinks. -->
-    <Border.CornerRadius>
-      <Binding Path="ActualHeight" RelativeSource="{RelativeSource Self}" Converter="{StaticResource StadiumRadius}" />
-    </Border.CornerRadius>
-    <!-- Single view host: later features (eyes, pages) are presented here. -->
-    <Grid>
-      <local:IslandFrame x:Name="MovingFrame" />
-      <ContentControl x:Name="ViewHost" Focusable="False" IsTabStop="False" />
-    </Grid>
-  </Border>
+  <Grid x:Name="Root">
+    <Border x:Name="Pill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+            Background="{DynamicResource Lunar.Brush.Background}"
+            BorderBrush="{DynamicResource Lunar.Brush.Border}"
+            BorderThickness="1"
+            SnapsToDevicePixels="True">
+      <!-- Radius is half the height up to the panel radius: a stadium while idle (like the iPhone Dynamic Island), 24 DIP
+           in every expanded layout (PRD §3.5), and it follows the height smoothly while the pill grows or shrinks. -->
+      <Border.CornerRadius>
+        <Binding Path="ActualHeight" RelativeSource="{RelativeSource Self}" Converter="{StaticResource StadiumRadius}" />
+      </Border.CornerRadius>
+      <!-- Single view host: later features (eyes, pages) are presented here. -->
+      <Grid>
+        <local:IslandFrame x:Name="MovingFrame" />
+        <ContentControl x:Name="ViewHost" Focusable="False" IsTabStop="False" />
+      </Grid>
+    </Border>
+
+    <!-- A second running activity sits beside the closed pill (ADR-0037). The window is as wide as the panel, so there is room. -->
+    <ContentControl x:Name="SecondHost" Focusable="False" IsTabStop="False" HorizontalAlignment="Left" VerticalAlignment="Top" />
+  </Grid>
 </Window>

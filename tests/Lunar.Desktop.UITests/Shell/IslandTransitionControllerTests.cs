@@ -41,7 +41,7 @@ public sealed class IslandTransitionControllerTests
         var transition = new IslandTransitionController(window, viewModel, reduceMotion);
         position.Start();
         window.Show();
-        return new Rig(window, viewModel, position, transition, Assert.IsType<Border>(window.Content));
+        return new Rig(window, viewModel, position, transition, Assert.IsType<Border>(window.FindName("Pill")));
     }
 
     private static void Pump(Func<bool> until, int timeoutMs = 3000)

@@ -78,6 +78,15 @@ public partial class IslandWindow : Window
 
     private void ApplyLine()
     {
+        if (_second is not null)
+        {
+            _second.BorderThickness = new Thickness(Pill.BorderThickness.Left);
+            if (_palette.Count == 0)
+                _second.SetResourceReference(System.Windows.Controls.Control.BorderBrushProperty, "Lunar.Brush.Border");
+            else
+                _second.BorderBrush = LineBrush(_second.Activity);
+        }
+
         if (_moving)
             return; // the frame draws the line now; it is put back when the movement ends
         if (_palette.Count == 0)
@@ -86,13 +95,12 @@ public partial class IslandWindow : Window
             return;
         }
 
-        Pill.BorderBrush = LineBrush();
+        Pill.BorderBrush = LineBrush(_lineActivity);
     }
 
-    private System.Windows.Media.SolidColorBrush LineBrush()
+    private System.Windows.Media.SolidColorBrush LineBrush(IslandActivity activity)
     {
-
-        var brush = new System.Windows.Media.SolidColorBrush(IslandLine.For(_lineActivity,
+        var brush = new System.Windows.Media.SolidColorBrush(IslandLine.For(activity,
             TryFindResource("Lunar.Color.Recording") as System.Windows.Media.Color?, TryFindResource("Lunar.Color.Accent") as System.Windows.Media.Color?, _lineMedia));
         brush.Freeze();
         return brush;
@@ -103,6 +111,7 @@ public partial class IslandWindow : Window
 
     private void UpdateClip()
     {
+        PlaceSecond();
         if (_moving)
         {
             DrawOutline(); // cut to the moving outline instead
@@ -146,6 +155,33 @@ public partial class IslandWindow : Window
         var top = (int)Math.Floor(from.Y);
         return new Lunar.Application.Shell.Models.PixelRect(left, top,
             Math.Max(0, (int)Math.Ceiling(to.X) - left), Math.Max(0, (int)Math.Ceiling(to.Y) - top));
+    }
+
+    /// <summary>Space between the closed pill and the circle of a second activity (ADR-0037).</summary>
+    internal const double SecondGap = 6;
+
+    private SecondActivityView? _second;
+
+    /// <summary>The circle beside the closed pill. Call once. UI thread only.</summary>
+    internal void AttachSecond(SecondActivityView second)
+    {
+        ArgumentNullException.ThrowIfNull(second);
+        _second = second;
+        SecondHost.Content = second;
+        ApplyLine();
+        PlaceSecond();
+    }
+
+    /// <summary>Is there room for the circle beside a pill of this width?</summary>
+    internal bool HasRoomForSecond(double idleWidth, double idleHeight) => (idleWidth / 2) + SecondGap + idleHeight <= PanelSize.Width / 2;
+
+    // Beside the outline as it is now, so the circle moves along when the pill gets wider or narrower. Only drawn elsewhere: no layout.
+    private void PlaceSecond()
+    {
+        if (_second is null)
+            return;
+        var outline = _moving ? MovingOutline().Width : Pill.ActualWidth;
+        _second.Left = IslandLayout.MotionRoom + (PanelSize.Width / 2) + (outline / 2) + SecondGap;
     }
 
     /// <summary>Raised after <see cref="ViewContent"/> is replaced, so the owner can measure the new content.</summary>
@@ -323,7 +359,7 @@ public partial class IslandWindow : Window
         var shape = MovingOutline();
         var border = Pill.BorderThickness;
         var fill = TryFindResource("Lunar.Brush.Background") as System.Windows.Media.Brush;
-        var stroke = _palette.Count == 0 ? TryFindResource("Lunar.Brush.Border") as System.Windows.Media.Brush : LineBrush();
+        var stroke = _palette.Count == 0 ? TryFindResource("Lunar.Brush.Border") as System.Windows.Media.Brush : LineBrush(_lineActivity);
         var inner = new Rect(shape.X, 0, Math.Max(0, shape.Width - border.Left - border.Right), Math.Max(0, shape.Height - border.Top - border.Bottom));
         System.Windows.Media.Geometry? clip;
         if (_style == Lunar.Application.Settings.Models.IslandStyle.Notch)
@@ -344,6 +380,7 @@ public partial class IslandWindow : Window
         }
 
         ViewHost.Clip = clip;
+        PlaceSecond();
         var travel = OpenSize.Height - _closed.Height;
         var grown = travel > 1 ? (_height.Value - _closed.Height) / travel : 0; // only the closed pill changes its width: no page is seen
         (ViewContent as IIslandMotionContent)?.Move(grown, _stage.Width > 0 ? shape.Width / _stage.Width : 1);
@@ -435,6 +472,7 @@ public partial class IslandWindow : Window
             Width = width;
         if (Height != height)
             Height = height;
+        PlaceSecond();
     }
 
     /// <summary>

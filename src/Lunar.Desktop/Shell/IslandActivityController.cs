@@ -26,6 +26,7 @@ public sealed class IslandActivityController : IDisposable
     private IslandWindow? _window;
     private Lunar.Desktop.Features.Translate.TranslateCoordinator? _translate;
     private FrameworkElement? _translateView;
+    private SecondActivityView? _second;
     private bool _wasShown;
     private bool _wasPaused;
     private bool _focusWasActive;
@@ -77,6 +78,9 @@ public sealed class IslandActivityController : IDisposable
     /// <summary>What the collapsed island shows now.</summary>
     public IslandActivity Current { get; private set; }
 
+    /// <summary>The next running activity, shown in the circle beside the closed island (ADR-0037), or the eyes.</summary>
+    public IslandActivity Second { get; private set; }
+
     /// <summary>A recording or a focus session started or ended (<see cref="Current"/> changed). The update prompt waits for these (FE-38).</summary>
     public event EventHandler? Changed;
 
@@ -88,6 +92,8 @@ public sealed class IslandActivityController : IDisposable
         _records.PropertyChanged -= OnRecordsChanged;
         _focus.PropertyChanged -= OnFocusChanged;
         _island.PropertyChanged -= OnIslandChanged;
+        if (_window is not null)
+            _window.SizeChanged -= OnWindowSizeChanged;
         if (_translate is not null)
             _translate.PropertyChanged -= OnTranslateChanged;
         if (_media is not null)
@@ -140,6 +146,46 @@ public sealed class IslandActivityController : IDisposable
         FollowLine();
     }
 
+    /// <summary>Adds the circle for a second activity (ADR-0037). A click runs <paramref name="open"/>. Call once, after <see cref="AttachWindow"/>, on the UI thread.</summary>
+    public void AttachSecond(SecondActivityView second, Action<IslandActivity> open)
+    {
+        ArgumentNullException.ThrowIfNull(second);
+        ArgumentNullException.ThrowIfNull(open);
+        _second = second;
+        second.Command = new RelayCommand(() =>
+        {
+            if (second.Activity != IslandActivity.Eyes)
+                open(second.Activity);
+        });
+        // It stands beside the shell, not in it, so it follows the shell's reduced motion by a binding.
+        System.Windows.Data.BindingOperations.SetBinding(second, Behaviors.Motion.ReduceMotionProperty,
+            new System.Windows.Data.Binding { Source = _shell, Path = new PropertyPath(Behaviors.Motion.ReduceMotionProperty) });
+        if (_window is not null)
+        {
+            _window.AttachSecond(second);
+            _window.SizeChanged += OnWindowSizeChanged; // another display can have more or less room
+        }
+
+        FollowSecond();
+    }
+
+    private void OnWindowSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!_disposed)
+            FollowSecond();
+    }
+
+    // Only beside the closed island, and only when the display has room for it.
+    private void FollowSecond()
+    {
+        if (_second is null)
+            return;
+        var show = _island.State == IslandVisualState.Idle && _window?.HasRoomForSecond(_island.IdleWidth, _island.IdleHeight) == true;
+        _second.Width = _second.Height = _island.IdleHeight;
+        _second.Show(show ? Second : IslandActivity.Eyes);
+        FollowLine();
+    }
+
     private void OnTintChanged(object? sender, EventArgs e)
     {
         if (!_disposed)
@@ -165,7 +211,10 @@ public sealed class IslandActivityController : IDisposable
         if (_disposed)
             return;
         if (e.PropertyName == nameof(IslandViewModel.State))
+        {
             FollowMediaVisibility();
+            FollowSecond();
+        }
         else if (e.PropertyName == nameof(IslandViewModel.Style))
             Update(); // the same activity is wider in the Notch
     }
@@ -187,7 +236,9 @@ public sealed class IslandActivityController : IDisposable
         Current = IslandActivitySelector.Choose(_records.ShowsInIsland, _translate?.ShowsInIsland == true, _focus.IsActive, _media?.ShowsInIsland == true);
         _island.IdleWidth = IslandLayout.IdleWidthFor(Current, _island.Style);
         (_mediaView as MediaPillView)?.SetStyle(_island.Style);
+        Second = IslandActivitySelector.ChooseSecond(_records.ShowsInIsland, _translate?.ShowsInIsland == true, _focus.IsActive, _media?.ShowsInIsland == true);
         FollowLine();
+        FollowSecond();
         _shell.SetIdleActivity(Current switch
         {
             IslandActivity.Recording => _recordingView,

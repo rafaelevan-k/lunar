@@ -371,6 +371,7 @@ public partial class App : System.Windows.Application
         ];
         IslandStyleApplier.Apply(settings.Appearance.IslandStyle, viewModel, _shell, _window, _position, place: false);
         _activity.AttachWindow(_window); // the line around the Pill follows the activity (ADR-0033)
+        _activity.AttachSecond(new SecondActivityView(_mediaPill, _pomodoroPage), activityPages.Open); // a second activity beside the pill (ADR-0037)
         _settingsService.Changed += (_, e) => toUi(() => ApplyIslandStyle(e.Current.Appearance.IslandStyle));
         SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
         _position.Start(); // placed before it is shown; a listener failure is logged inside and the window stays placed

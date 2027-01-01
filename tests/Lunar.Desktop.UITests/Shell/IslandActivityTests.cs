@@ -135,7 +135,7 @@ public sealed class IslandActivityTests
             Position.Start();
             Window.Show();
             Settle();
-            PillBorder = Assert.IsType<Border>(Window.Content);
+            PillBorder = Assert.IsType<Border>(Window.FindName("Pill"));
         }
 
         public RecordsPageTests.FakeEngine Engine { get; } = new();

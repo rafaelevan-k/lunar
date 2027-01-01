@@ -78,6 +78,8 @@ While the island is closed it shows what is running instead of the eyes:
 - **Ctrl+Alt+L** and the tray's **Open** always open the whole island.
 - **Settings → Display → Show a small card when I click a running activity** turns the card off. A click then opens the page at once.
 
+**Two at once.** When two activities run, the second one is a small circle to the right of the island: the track's picture, a ring that empties as the focus session passes, or the translation symbol. Click the circle to open that activity. A third activity is not shown.
+
 Order when several run: recording, then translation, then the focus session, then music. Opening the island shows the eyes again. When the focus time is over, the eyes come back and smile.
 
 ### Island style: Pill or Notch

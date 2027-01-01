@@ -217,12 +217,14 @@ public sealed class IslandLookTests
             Activity = Own(new IslandActivityController(Island, Shell, Records, RecordingView, Focus, new FocusPillView { DataContext = Focus }, MediaPill, MediaView));
             IslandStyleApplier.Apply(IslandStyle.Pill, Island, Shell, Window, Position, place: false); // as App does before the first show
             Activity.AttachWindow(Window);
+            SecondCircle = new SecondActivityView(MediaPill, Focus);
+            Activity.AttachSecond(SecondCircle, Clicks.Open);
             Position.Start();
             Window.Show();
             Wait(Task.WhenAll(system.InitializeAsync(), brightness.InitializeAsync(), media.InitializeAsync(), usage.InitializeAsync(CancellationToken.None),
                 notes.InitializeAsync(), Records.RefreshInputsAsync(CancellationToken.None)));
             Settle();
-            PillBorder = Assert.IsType<Border>(Window.Content);
+            PillBorder = Assert.IsType<Border>(Window.FindName("Pill"));
         }
 
         public FakeMediaService Media { get; } = new();
@@ -237,6 +239,8 @@ public sealed class IslandLookTests
         public IReadOnlyDictionary<IslandActivity, FrameworkElement> Cards { get; }
 
         public ActivityPages Clicks { get; }
+
+        public SecondActivityView SecondCircle { get; }
 
         public MediaPillTests.FakeMeter Meter { get; } = new();
 

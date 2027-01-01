@@ -24,9 +24,21 @@ public static class IslandActivitySelector
 
     /// <summary>Recording, then a translation in progress, then the focus countdown, then music or video, then the eyes (ADR-0024, ADR-0026, ADR-0028).</summary>
     public static IslandActivity Choose(bool recording, bool translating, bool focusSession, bool mediaPlaying) =>
-        recording ? IslandActivity.Recording
-        : translating ? IslandActivity.Translating
-        : focusSession ? IslandActivity.FocusCountdown
-        : mediaPlaying ? IslandActivity.MediaPlaying
-        : IslandActivity.Eyes;
+        InOrder(recording, translating, focusSession, mediaPlaying).FirstOrDefault(IslandActivity.Eyes);
+
+    /// <summary>The next activity in the same order, for the circle beside the pill (ADR-0037), or the eyes when at most one runs.</summary>
+    public static IslandActivity ChooseSecond(bool recording, bool translating, bool focusSession, bool mediaPlaying) =>
+        InOrder(recording, translating, focusSession, mediaPlaying).Skip(1).FirstOrDefault(IslandActivity.Eyes);
+
+    private static IEnumerable<IslandActivity> InOrder(bool recording, bool translating, bool focusSession, bool mediaPlaying)
+    {
+        if (recording)
+            yield return IslandActivity.Recording;
+        if (translating)
+            yield return IslandActivity.Translating;
+        if (focusSession)
+            yield return IslandActivity.FocusCountdown;
+        if (mediaPlaying)
+            yield return IslandActivity.MediaPlaying;
+    }
 }

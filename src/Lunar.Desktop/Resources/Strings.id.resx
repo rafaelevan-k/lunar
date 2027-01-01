@@ -591,6 +591,9 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Tray.HiddenInFullscreen" xml:space="preserve"><value>Lunar disembunyikan saat ada aplikasi layar penuh</value></data>
   <data name="Settings.ActivityCard" xml:space="preserve"><value>Tampilkan kartu kecil saat saya mengeklik aktivitas yang berjalan</value></data>
   <data name="Settings.ActivityCardHint" xml:space="preserve"><value>Untuk musik, Pomodoro, atau rekaman. Semua halaman di kartu membuka seluruh isi. Jika mati, klik langsung membuka island penuh.</value></data>
+  <data name="Second.MediaPlaying" xml:space="preserve"><value>Musik juga sedang diputar</value></data>
+  <data name="Second.FocusCountdown" xml:space="preserve"><value>Pomodoro juga sedang berjalan</value></data>
+  <data name="Second.Translating" xml:space="preserve"><value>Terjemahan juga sedang berjalan</value></data>
   <data name="Card.AllPages" xml:space="preserve"><value>Semua halaman</value></data>
   <data name="Card.FocusProgress" xml:space="preserve"><value>Bagian sesi yang sudah lewat</value></data>
   <data name="Settings.HideInFullscreen" xml:space="preserve"><value>Sembunyikan island di aplikasi layar penuh</value></data>
