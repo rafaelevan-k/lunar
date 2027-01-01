@@ -28,6 +28,22 @@ public partial class App : System.Windows.Application
                 return;
             }
 
+            // FE-70: "--dock A|B|C dark|light <transparency> [folder [light|dark|moving]]": the last word puts a made-up background behind it.
+            if (e.Args.Length > 3 && e.Args[0] == "--dock")
+            {
+                var stage = e.Args.Length > 5 ? e.Args[5] : "";
+                MainWindow = new Spike.DockLook.DockWindow(e.Args[1][0], e.Args[2] == "dark", double.Parse(e.Args[3], System.Globalization.CultureInfo.InvariantCulture), e.Args.Length > 4 ? e.Args[4] : null, stage);
+                if (stage.Length > 0)
+                {
+                    var behind = new Spike.DockLook.StageWindow(stage == "light", stage == "moving");
+                    behind.Show();
+                    MainWindow.Closed += (_, _) => behind.Close();
+                }
+
+                MainWindow.Show();
+                return;
+            }
+
             // Startup is the sole composition root. Constructor injection, no service locator.
             var smoke = e.Args.Length == 2 && e.Args[0] == "--smoke";
             if (e.Args.Length != 0 && !smoke) throw new ArgumentException("Use --smoke <new-jsonl-file>");

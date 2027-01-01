@@ -23,6 +23,9 @@
     <Compile Include="Spike\App.xaml.cs;Spike\Shell\SpikeWindow.xaml.cs;Spike\Shell\TrayController.cs" />
     <!-- FE-48, ADR-0034: the motion prototype, started with "motion" or "motion-measure". -->
     <Compile Include="Spike\Motion\*.cs" />
+    <!-- FE-70: the look of the dock, started with "dock". The shader is compiled by scripts/compile-shader.ps1. -->
+    <Compile Include="Spike\Dock\*.cs" />
+    <EmbeddedResource Include="Spike\Dock\glass.ps" LogicalName="glass.ps" />
     <ApplicationDefinition Include="Spike\App.xaml" />
     <Page Include="Spike\Shell\SpikeWindow.xaml" />
   </ItemGroup>
