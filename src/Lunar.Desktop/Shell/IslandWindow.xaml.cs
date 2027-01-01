@@ -157,6 +157,9 @@ public partial class IslandWindow : Window
             Math.Max(0, (int)Math.Ceiling(to.X) - left), Math.Max(0, (int)Math.Ceiling(to.Y) - top));
     }
 
+    /// <summary>The pill itself, for what can be dropped on it.</summary>
+    internal UIElement PillElement => Pill;
+
     /// <summary>Space between the closed pill and the circle of a second activity (ADR-0037).</summary>
     internal const double SecondGap = 6;
 

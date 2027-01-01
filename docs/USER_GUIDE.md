@@ -59,7 +59,7 @@ While closed, the eyes blink and look around. You can turn that off (see Setting
 **Closing on a click elsewhere.** The island closes 0.3 seconds after you click or tap in another app, on the desktop or on the taskbar.
 - It stays open while you drag a file to it, while files are being added or a folder window is open, and while a recording needs it.
 - A note you are writing is saved first.
-- To drop a file on the converter page, have the Explorer window visible *before* you open the island: clicking Explorer first closes it. **Add files** always works.
+- To convert a file from Explorer, drag it straight onto the **closed** island (see [File converter](#file-converter)). Clicking Explorer closes an open island.
 - Windows does not tell Lunar about clicks while a program running as administrator is in front, so the island then stays open.
 - **Settings → Display → Close the island when I click somewhere else** turns this off.
 
@@ -183,7 +183,7 @@ Before you convert, Lunar tells you what each route does. For example:
 
 ### How
 
-1. **Add files:** press **Add files** or drop files onto the page (up to 100 at a time).
+1. **Add files:** press **Add files**, drop files onto the page, or drop them onto the **closed island**: it says "Drop to convert" and opens this page with your files. Up to 100 at a time. Nothing converts until you press Convert.
 2. **Pick a format.** Formats that cannot be made from your files are shown but disabled.
 3. **Choose options** (only the ones that apply):
    - JPEG quality (1–100);

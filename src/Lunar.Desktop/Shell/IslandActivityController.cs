@@ -8,6 +8,16 @@ using Lunar.Desktop.Resources;
 
 namespace Lunar.Desktop.Shell;
 
+/// <summary>What can take the closed island's place for a moment, over its activity; a later one goes before an earlier one.</summary>
+public enum IslandBanner
+{
+    /// <summary>A short notice (ADR-0038).</summary>
+    Notice,
+
+    /// <summary>Files are held over the island (ADR-0042).</summary>
+    Drop
+}
+
 /// <summary>
 /// Keeps the collapsed island showing the right thing (ADR-0024): it follows the recorder and the focus timer, sets the pill's width and hands the shell
 /// the view to show. When the focus time runs out the eyes come back and celebrate. A screen reader hears the start, the pause and the end, never the
@@ -27,6 +37,7 @@ public sealed class IslandActivityController : IDisposable
     private Lunar.Desktop.Features.Translate.TranslateCoordinator? _translate;
     private FrameworkElement? _translateView;
     private SecondActivityView? _second;
+    private readonly FrameworkElement?[] _banners = new FrameworkElement?[2];
     private bool _wasShown;
     private bool _wasPaused;
     private bool _focusWasActive;
@@ -146,6 +157,17 @@ public sealed class IslandActivityController : IDisposable
         FollowLine();
     }
 
+    /// <summary>Shows <paramref name="view"/> in the closed island over what runs, or takes it away (null). What runs goes on. UI thread only.</summary>
+    public void SetBanner(IslandBanner banner, FrameworkElement? view)
+    {
+        if (_disposed || ReferenceEquals(_banners[(int)banner], view))
+            return;
+        _banners[(int)banner] = view;
+        Update();
+    }
+
+    private FrameworkElement? Banner => _banners[(int)IslandBanner.Drop] ?? _banners[(int)IslandBanner.Notice];
+
     /// <summary>Adds the circle for a second activity (ADR-0037). A click runs <paramref name="open"/>. Call once, after <see cref="AttachWindow"/>, on the UI thread.</summary>
     public void AttachSecond(SecondActivityView second, Action<IslandActivity> open)
     {
@@ -228,18 +250,18 @@ public sealed class IslandActivityController : IDisposable
 
     /// <summary>The sound bars run only while the media pill is really on screen (ADR-0026 §11).</summary>
     private void FollowMediaVisibility() =>
-        _media?.SetVisible(Current == IslandActivity.MediaPlaying && _island.State == IslandVisualState.Idle);
+        _media?.SetVisible(Current == IslandActivity.MediaPlaying && Banner is null && _island.State == IslandVisualState.Idle);
 
     private void Update()
     {
         var previous = Current;
         Current = IslandActivitySelector.Choose(_records.ShowsInIsland, _translate?.ShowsInIsland == true, _focus.IsActive, _media?.ShowsInIsland == true);
-        _island.IdleWidth = IslandLayout.IdleWidthFor(Current, _island.Style);
+        _island.IdleWidth = Banner is null ? IslandLayout.IdleWidthFor(Current, _island.Style) : IslandLayout.BannerWidthFor(Current, _island.Style);
         (_mediaView as MediaPillView)?.SetStyle(_island.Style);
         Second = IslandActivitySelector.ChooseSecond(_records.ShowsInIsland, _translate?.ShowsInIsland == true, _focus.IsActive, _media?.ShowsInIsland == true);
         FollowLine();
         FollowSecond();
-        _shell.SetIdleActivity(Current switch
+        _shell.SetIdleActivity(Banner ?? Current switch
         {
             IslandActivity.Recording => _recordingView,
             IslandActivity.FocusCountdown => _focusView,

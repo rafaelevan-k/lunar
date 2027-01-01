@@ -604,6 +604,7 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Settings.PageUp" xml:space="preserve"><value>Naikkan {0}</value></data>
   <data name="Settings.PageDown" xml:space="preserve"><value>Turunkan {0}</value></data>
   <data name="Settings.PageShow" xml:space="preserve"><value>Tampilkan {0}</value></data>
+  <data name="Island.DropToConvert" xml:space="preserve"><value>Lepas untuk mengonversi</value></data>
   <data name="Card.AllPages" xml:space="preserve"><value>Semua halaman</value></data>
   <data name="Card.FocusProgress" xml:space="preserve"><value>Bagian sesi yang sudah lewat</value></data>
   <data name="Settings.HideInFullscreen" xml:space="preserve"><value>Sembunyikan island di aplikasi layar penuh</value></data>

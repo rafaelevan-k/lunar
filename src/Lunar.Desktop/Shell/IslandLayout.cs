@@ -19,6 +19,10 @@ public static class IslandLayout
 
     /// <summary>The collapsed island while recording (ADR-0024): the lines, the time and two buttons do not fit the normal pill.</summary>
     public const double RecordingIdleWidth = 232;
+
+    /// <summary>The collapsed island while it says something for a moment (ADR-0038, ADR-0042): room for a few words.</summary>
+    public const double BannerWidth = 224;
+    public const double NotchBannerWidth = 290;
     public const double ExpandedMinWidth = 380;
     public const double ExpandedMinHeight = 320;
 
@@ -88,6 +92,10 @@ public static class IslandLayout
             _ => NotchIdleWidth
         }
         : activity == IslandActivity.Recording ? RecordingIdleWidth : IdleWidth;
+
+    /// <summary>How wide the collapsed pill is while a banner is in it; never narrower than without.</summary>
+    public static double BannerWidthFor(IslandActivity activity, IslandStyle style) =>
+        Math.Max(IdleWidthFor(activity, style), style == IslandStyle.Notch ? NotchBannerWidth : BannerWidth);
 
     /// <summary>
     /// The window's own limits (FE-33): always as wide as the expanded panel, and only its height follows the layout. Windows moves a layered

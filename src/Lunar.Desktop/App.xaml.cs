@@ -61,6 +61,7 @@ public partial class App : System.Windows.Application
     private MediaLifetime? _mediaLifetime;
     private ConverterPageViewModel? _converter;
     private ConverterGuardLink? _converterGuards;
+    private PillDrop? _pillDrop;
     private Lunar.Desktop.Features.Recorder.RecordsGuardLink? _recordsGuards;
     private OutsideClickController? _outsideClicks;
     private ConverterQueueViewModel? _converterQueue;
@@ -374,6 +375,7 @@ public partial class App : System.Windows.Application
         _shell.SetEyes(settings.Appearance.Eyes); // ADR-0043
         _activity.AttachWindow(_window); // the line around the Pill follows the activity (ADR-0033)
         _activity.AttachSecond(new SecondActivityView(_mediaPill, _pomodoroPage), activityPages.Open); // a second activity beside the pill (ADR-0037)
+        _pillDrop = new PillDrop(_window.PillElement, viewModel, _activity, navigation, _converter, new DispatcherOneShotTimer()); // ADR-0042
         _settingsService.Changed += (_, e) => toUi(() =>
         {
             ApplyIslandStyle(e.Current.Appearance.IslandStyle);
@@ -684,6 +686,8 @@ public partial class App : System.Windows.Application
         _pomodoroPage = null;
         SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
         _activityCards?.Dispose();
+        _pillDrop?.Dispose();
+        _pillDrop = null;
         _activity?.Dispose();
         _mediaPill?.Dispose();
         _translate?.Dispose();

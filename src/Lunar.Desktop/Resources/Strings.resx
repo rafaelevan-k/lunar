@@ -604,6 +604,7 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Settings.PageUp" xml:space="preserve"><value>Move {0} up</value></data>
   <data name="Settings.PageDown" xml:space="preserve"><value>Move {0} down</value></data>
   <data name="Settings.PageShow" xml:space="preserve"><value>Show {0}</value></data>
+  <data name="Island.DropToConvert" xml:space="preserve"><value>Drop to convert</value></data>
   <data name="Card.AllPages" xml:space="preserve"><value>All pages</value></data>
   <data name="Card.FocusProgress" xml:space="preserve"><value>Part of the session that has passed</value></data>
   <data name="Settings.HideInFullscreen" xml:space="preserve"><value>Hide the island in full-screen apps</value></data>

@@ -153,6 +153,25 @@ public sealed class SecondActivityTests
         }
     });
 
+    /// <summary>The closed island on a light background, twice as large.</summary>
+    internal static void SavePicture(Rig from, string dir, string name)
+    {
+        var root = (FrameworkElement)from.Window.Content;
+        var visual = new DrawingVisual();
+        using (var draw = visual.RenderOpen())
+        {
+            draw.DrawRectangle(Brushes.LightSteelBlue, null, new Rect(root.RenderSize));
+            draw.DrawRectangle(new VisualBrush(root) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(root.RenderSize) }, null, new Rect(root.RenderSize));
+        }
+
+        var shot = new RenderTargetBitmap((int)root.ActualWidth * 2, (int)root.ActualHeight * 2, 192, 192, PixelFormats.Pbgra32);
+        shot.Render(visual);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(shot));
+        using var file = File.Create(System.IO.Path.Combine(dir, name.ToLowerInvariant() + ".png"));
+        encoder.Save(file);
+    }
+
     /// <summary>Opt-in: pictures of two activities in both styles, for a person to look at.</summary>
     [Fact]
     public void RendersTwoActivities()
@@ -177,23 +196,7 @@ public sealed class SecondActivityTests
                 rig.Settle();
                 Save(rig, "translate");
 
-                void Save(Rig from, string name)
-                {
-                    var root = (FrameworkElement)from.Window.Content;
-                    var visual = new DrawingVisual();
-                    using (var draw = visual.RenderOpen())
-                    {
-                        draw.DrawRectangle(Brushes.LightSteelBlue, null, new Rect(root.RenderSize));
-                        draw.DrawRectangle(new VisualBrush(root) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(root.RenderSize) }, null, new Rect(root.RenderSize));
-                    }
-
-                    var shot = new RenderTargetBitmap((int)root.ActualWidth * 2, (int)root.ActualHeight * 2, 192, 192, PixelFormats.Pbgra32);
-                    shot.Render(visual);
-                    var encoder = new PngBitmapEncoder();
-                    encoder.Frames.Add(BitmapFrame.Create(shot));
-                    using var file = File.Create(System.IO.Path.Combine(dir, $"second-{style}-{name}.png".ToLowerInvariant()));
-                    encoder.Save(file);
-                }
+                void Save(Rig from, string name) => SavePicture(from, dir, $"second-{style}-{name}");
             }
         });
     }

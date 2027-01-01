@@ -231,6 +231,8 @@ public sealed class IslandLookTests
 
         public MediaPageViewModel MediaPage { get; }
 
+        public ConverterPageViewModel Converter => (ConverterPageViewModel)Pages[(int)IslandPage.Converter].DataContext;
+
         public NotesHostViewModel NotesHost { get; }
 
         /// <summary>The setting island.activityCard.</summary>
