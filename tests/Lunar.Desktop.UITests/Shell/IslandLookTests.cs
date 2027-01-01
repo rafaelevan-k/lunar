@@ -261,6 +261,14 @@ public sealed class IslandLookTests
             Window.UpdateLayout();
         }
 
+        /// <summary>Lets the closed pill finish getting wider or narrower.</summary>
+        public void Rest()
+        {
+            while (Window.IsMoving)
+                Window.Advance(1.0 / 120);
+            Settle();
+        }
+
         public void UseStyle(IslandStyle style)
         {
             IslandStyleApplier.Apply(style, Island, Shell, Window, Position);
@@ -480,6 +488,163 @@ public sealed class IslandLookTests
         Assert.Equal(0, swiper.Opacity);
     });
 
+    // ---- elements that travel (ADR-0035 §9) -----------------------------------------------------------------------------
+
+    // Every pixel in the picture's colour, as one rectangle and how much of it is filled. Two copies would fill only a part of it.
+    private static (Int32Rect Box, double Filled) Find(Rig rig, Color color)
+    {
+        rig.Window.UpdateLayout();
+        var (w, h) = ((int)rig.Window.PanelSize.Width + 16, (int)rig.Window.PanelSize.Height + 8);
+        var shot = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+        shot.Render(rig.PillBorder);
+        var pixels = new byte[w * h * 4];
+        shot.CopyPixels(pixels, w * 4, 0);
+        var (left, top, right, bottom, count) = (w, h, -1, -1, 0);
+        for (var i = 0; i < w * h; i++)
+        {
+            if (Math.Abs(pixels[i * 4] - color.B) > 3 || Math.Abs(pixels[(i * 4) + 1] - color.G) > 3 || Math.Abs(pixels[(i * 4) + 2] - color.R) > 3)
+                continue;
+            count++;
+            (left, right, top, bottom) = (Math.Min(left, i % w), Math.Max(right, i % w), Math.Min(top, i / w), Math.Max(bottom, i / w));
+        }
+
+        return count == 0 ? (default, 0) : (new Int32Rect(left, top, right - left + 1, bottom - top + 1), (double)count / ((right - left + 1) * (bottom - top + 1)));
+    }
+
+    [Theory]
+    [InlineData(IslandStyle.Pill)]
+    [InlineData(IslandStyle.Notch)]
+    public void ThePictureTravelsAndIsSeenExactlyOnceInEveryFrame(IslandStyle style) => RunOnSta(() =>
+    {
+        var color = Color.FromRgb(60, 20, 110); // dark, so the lifted colour of the bars is another one
+        using var rig = new Rig(reduceMotion: false);
+        rig.UseStyle(style);
+        rig.Play(Song(color));
+        rig.Navigation.GoTo((int)IslandPage.Media);
+        rig.Rest();
+        var thumbnail = (FrameworkElement)rig.MediaView.FindName("Thumbnail");
+        var frame = (FrameworkElement)rig.Pages[(int)IslandPage.Media].FindName("ArtworkFrame");
+
+        void Check(bool growing, Func<bool> running)
+        {
+            var before = Find(rig, color).Box;
+            Assert.True(rig.Shell.Travel.IsTravelling);
+            while (running())
+            {
+                rig.Window.Advance(1.0 / 60);
+                var (box, filled) = Find(rig, color);
+                Assert.InRange(filled, 0.9, 1); // one rounded square, whole
+                Assert.InRange(Math.Abs(box.Width - box.Height), 0, 2);
+                Assert.True(growing ? box.Width >= before.Width - 1 && box.Y >= before.Y - 1 : box.Width <= before.Width + 1 && box.Y <= before.Y + 1, $"{before} then {box}");
+                before = box;
+            }
+        }
+
+        var closed = Find(rig, color).Box;
+        rig.Island.Toggle();
+        Check(true, () => rig.Island.State == IslandVisualState.Expanding);
+        Assert.False(rig.Shell.Travel.IsTravelling); // the page's own picture from the moment it can be used
+        Assert.Equal((1d, 1d), (thumbnail.Opacity, frame.Opacity));
+        var arrived = Find(rig, color).Box;
+        while (rig.Window.IsMoving)
+            rig.Window.Advance(1.0 / 60);
+        rig.Settle();
+        var open = Find(rig, color).Box;
+        Assert.InRange(Math.Abs(arrived.X - open.X) + Math.Abs(arrived.Y - open.Y), 0, 6);
+        Assert.InRange(open.Width, 71, 73);
+
+        rig.Island.Toggle();
+        Check(false, () => rig.Island.State == IslandVisualState.Collapsing);
+        rig.Settle();
+        Assert.Equal(closed, Find(rig, color).Box);
+        Assert.Equal((1d, 1d), (thumbnail.Opacity, frame.Opacity));
+    });
+
+    [Fact]
+    public void TurningAroundHalfWayKeepsTheTravellerWhereItIsAndLeavesNothingBehind() => RunOnSta(() =>
+    {
+        using var rig = new Rig(reduceMotion: false);
+        rig.Play(Song(Color.FromRgb(60, 20, 110)));
+        rig.Navigation.GoTo((int)IslandPage.Media);
+        rig.Rest();
+        for (var steps = 1; steps < 20; steps += 3)
+        {
+            rig.Island.Toggle();
+            for (var i = 0; i < steps && rig.Island.State == IslandVisualState.Expanding; i++)
+                rig.Window.Advance(1.0 / 120);
+            Assert.Equal(IslandVisualState.Expanding, rig.Island.State);
+            var before = rig.Shell.Travel.Place;
+            rig.Island.Toggle();
+            var after = rig.Shell.Travel.Place;
+            Assert.InRange((after.TopLeft - before.TopLeft).Length + Math.Abs(after.Width - before.Width), 0, 0.5);
+            while (rig.Window.IsMoving)
+                rig.Window.Advance(1.0 / 120);
+            Assert.False(rig.Shell.Travel.IsTravelling);
+            Assert.Equal(1, ((FrameworkElement)rig.MediaView.FindName("Thumbnail")).Opacity);
+            Assert.Equal(1, ((FrameworkElement)rig.Pages[(int)IslandPage.Media].FindName("ArtworkFrame")).Opacity);
+        }
+    });
+
+    [Fact]
+    public void TheFocusTimeTravelsToItsPage() => RunOnSta(() =>
+    {
+        using var rig = new Rig(reduceMotion: false);
+        rig.RunFocus(true);
+        rig.Navigation.GoTo((int)IslandPage.Pomodoro);
+        rig.Rest();
+        var time = (FrameworkElement)rig.Pages[(int)IslandPage.Pomodoro].FindName("TimeText");
+
+        rig.Island.Toggle();
+        Assert.True(rig.Shell.Travel.IsTravelling);
+        Assert.Equal(0, time.Opacity);
+        var eyes = rig.Shell.Children.OfType<EyesView>().Single();
+        Assert.Equal((Visibility.Visible, 0d), (eyes.Visibility, eyes.Opacity)); // not on top of the time that is still there
+        var before = rig.Shell.Travel.Place;
+        while (rig.Island.State == IslandVisualState.Expanding)
+        {
+            rig.Window.Advance(1.0 / 120);
+            if (!rig.Shell.Travel.IsTravelling)
+                break;
+            Assert.False(VisualTreeHelper.GetDrawing((Visual)VisualTreeHelper.GetChild(rig.Shell.Travel, 0)).Bounds.IsEmpty); // digits are drawn
+            Assert.True(rig.Shell.Travel.Place.Height >= before.Height && rig.Shell.Travel.Place.Y >= before.Y);
+            before = rig.Shell.Travel.Place;
+        }
+
+        Assert.Equal(1, time.Opacity);
+        rig.Rest();
+        Assert.Equal(1, eyes.Opacity);
+    });
+
+    [Fact]
+    public void NothingTravelsToAPageWithoutTheElementOrWithoutAPictureOrWithReducedMotion() => RunOnSta(() =>
+    {
+        using (var rig = new Rig(reduceMotion: false))
+        {
+            rig.Play(Song(Color.FromRgb(60, 20, 110)));
+            rig.Navigation.GoTo((int)IslandPage.System); // shows no picture
+            rig.Island.Toggle();
+            Assert.False(rig.Shell.Travel.IsTravelling);
+            Assert.Equal(1, ((FrameworkElement)rig.MediaView.FindName("Thumbnail")).Opacity);
+        }
+
+        using (var rig = new Rig(reduceMotion: false))
+        {
+            rig.Play(new MediaSessionSnapshot("a", "Player", "Midnight City", "M83", MediaPlaybackStatus.Playing, TimeSpan.FromSeconds(74), TimeSpan.FromSeconds(243),
+                new MediaCapabilities(true, true, true, true), true, null));
+            rig.Navigation.GoTo((int)IslandPage.Media);
+            rig.Island.Toggle();
+            Assert.False(rig.Shell.Travel.IsTravelling);
+        }
+
+        using (var rig = new Rig())
+        {
+            rig.Play(Song(Color.FromRgb(60, 20, 110)));
+            rig.Navigation.GoTo((int)IslandPage.Media);
+            rig.Island.Toggle();
+            Assert.False(rig.Shell.Travel.IsTravelling);
+        }
+    });
+
     /// <summary>Opt-in: how the real pages move on this PC, against the pass mark of ADR-0034, and a strip of pictures of it.</summary>
     [Fact]
     public void MeasuresTheMovementOfTheRealPages()
@@ -521,6 +686,10 @@ public sealed class IslandLookTests
 
                 rig.Navigation.GoTo(1);
                 Strip(rig, System.IO.Path.Combine(dir, $"strip-{style.ToString().ToLowerInvariant()}.png"));
+                rig.RunFocus(true);
+                rig.Navigation.GoTo((int)IslandPage.Pomodoro);
+                rig.Rest();
+                Strip(rig, System.IO.Path.Combine(dir, $"strip-{style.ToString().ToLowerInvariant()}-focus.png"));
             }
         });
     }

@@ -12,7 +12,7 @@ namespace Lunar.Desktop.Features.MediaControls;
 /// The collapsed island while music or video plays (FE-39). Presentation only: the bars take their colour from the artwork, lifted to 3:1 against the
 /// pill (ADR-0026 §9); without artwork, and in High Contrast, they use the primary text colour. A click runs <see cref="ExpandCommand"/>.
 /// </summary>
-public partial class MediaPillView : UserControl
+public partial class MediaPillView : UserControl, Lunar.Desktop.Shell.ITravelEndSource
 {
     private INotifyPropertyChanged? _source;
     private IslandStyle _style;
@@ -60,6 +60,12 @@ public partial class MediaPillView : UserControl
         if (ExpandCommand?.CanExecute(null) == true)
             ExpandCommand.Execute(null);
     }
+
+    /// <summary>The picture travels to the Media page (ADR-0035 §9); the music note that stands in for one does not.</summary>
+    Lunar.Desktop.Shell.TravelEnd? Lunar.Desktop.Shell.ITravelEndSource.TravelEnd =>
+        DataContext is MediaPillViewModel { HasArtwork: true } && ThumbnailImage.Source is { } picture
+            ? new(Lunar.Desktop.Shell.TravelKind.TrackPicture, Thumbnail, picture, Thumbnail.CornerRadius.TopLeft)
+            : null;
 
     /// <summary>The brush the bars use now; for tests.</summary>
     internal Brush? BarBrush => Bars.BarBrush;

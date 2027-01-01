@@ -66,6 +66,21 @@ public partial class SwiperView : UserControl
 
     internal bool IsDragging => _controller?.IsDragging == true;
 
+    /// <summary>The selected page, or null before <see cref="Initialize"/>.</summary>
+    internal FrameworkElement? CurrentPage => _navigation is null ? null : (FrameworkElement)Strip.Children[_navigation.SelectedIndex];
+
+    /// <summary>Where an element of the selected page is in this view once the strip rests, or null when it is not fully inside the page area.</summary>
+    internal Rect? RestingPlaceOf(FrameworkElement element)
+    {
+        if (CurrentPage is not { } page || !page.IsAncestorOf(element))
+            return null;
+        var place = element.TransformToAncestor(page).TransformBounds(new Rect(element.RenderSize));
+        if (place.IsEmpty || !new Rect(Viewport.RenderSize).Contains(place))
+            return null;
+        place.Offset((Vector)Viewport.TranslatePoint(new Point(), this));
+        return place;
+    }
+
     /// <summary>The strip's resting horizontal position, for tests.</summary>
     internal double StripX => StripOffset.X;
 
@@ -407,8 +422,8 @@ public partial class SwiperView : UserControl
         var version = ++_settle;
         StripOffset.BeginAnimation(TranslateTransform.XProperty, null);
         StripOffset.X = target; // the resting value
-        if (_reduceMotion || Math.Abs(from - target) < 0.5)
-            return;
+        if (_reduceMotion || !IsVisible || Math.Abs(from - target) < 0.5)
+            return; // a page chosen while the island is closed is simply there when it opens
 
         var animation = new DoubleAnimation(from, target, TimeSpan.FromMilliseconds(SwipeRules.SettleMilliseconds))
         {

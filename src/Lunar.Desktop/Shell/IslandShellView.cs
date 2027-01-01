@@ -21,11 +21,14 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
     private readonly IslandViewModel _viewModel;
     private readonly EyesView _eyes;
     private readonly ConfettiBurst _confetti = new();
+    private readonly TravelLayer _travel = new();
+    private Rect _travelFrom; // in the idle activity
+    private Rect _travelTo; // in the swiper at rest
     private readonly ContentControl _idleActivity = new()
     {
         Focusable = false,
         IsTabStop = false,
-        Visibility = Visibility.Collapsed,
+        Visibility = Visibility.Hidden,
         HorizontalAlignment = HorizontalAlignment.Center
     };
     private readonly ScaleTransform _pageScale = new(1, 1);
@@ -64,6 +67,10 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
         Error.SetBinding(InlineError.DismissCommandProperty, new System.Windows.Data.Binding(nameof(IslandViewModel.DismissErrorCommand)) { Source = viewModel });
         SetRow(Error, 2);
         Children.Add(Error);
+
+        // What travels between the closed island and its page is drawn over both.
+        SetRowSpan(_travel, 3);
+        Children.Add(_travel);
 
         // The celebration layer covers everything and takes no input.
         SetRowSpan(_confetti, 3);
@@ -121,6 +128,7 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
     {
         if (ReferenceEquals(_idleActivity.Content, view))
             return;
+        _travel.End(); // a journey from what was shown before is over
         _idleActivity.Content = view;
         ApplyIdleActivity();
     }
@@ -128,9 +136,9 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
     private void ApplyIdleActivity()
     {
         var show = _idleActivity.Content is not null && _viewModel.State is IslandVisualState.Idle or IslandVisualState.Collapsing;
-        _idleActivity.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
 
-        // Hidden rather than collapsed keeps the row's layout; either way the timers of the eyes stop while they are not seen.
+        // Hidden rather than collapsed keeps the layout, so what travels to a page knows where it starts; timers and bars stop either way.
+        _idleActivity.Visibility = show ? Visibility.Visible : Visibility.Hidden;
         _eyes.Visibility = show ? Visibility.Hidden : Visibility.Visible;
     }
 
@@ -169,6 +177,7 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
     void IIslandMotionContent.BeginMotion()
     {
         _moving = true;
+        BeginTravel(); // before the page becomes a picture, so the picture is drawn once, without the element
         if (Swiper.Visibility == Visibility.Visible && Swiper.CacheMode is null)
             Swiper.CacheMode = new BitmapCache { RenderAtScale = VisualTreeHelper.GetDpi(this).DpiScaleX, SnapsToDevicePixels = true };
     }
@@ -179,11 +188,50 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
             return; // only the closed pill changes its width; the pages are not shown
         Swiper.Opacity = Math.Clamp((grown - IslandMotion.ContentFrom) / (1 - IslandMotion.ContentFrom), 0, 1);
         _pageScale.ScaleX = _pageScale.ScaleY = scale;
+
+        // The eyes take the place of a picture or a time that is just leaving, so they come in with the page instead of on top of it.
+        _eyes.Opacity = _idleActivity.Content is null ? 1 : Swiper.Opacity;
+        if (_travel.IsTravelling)
+            DrawTravel(grown, scale);
     }
+
+    // ADR-0035 §9: only when the closed island and the page both show the same thing. A movement that turns around starts again from the same two places,
+    // so the copy stays where it is.
+    private void BeginTravel()
+    {
+        _travel.End();
+        if (!_viewModel.IsExpandedLayout || _idleActivity.Content is not ITravelEndSource { TravelEnd: { } pill } || Swiper.CurrentPage is not ITravelEndSource { TravelEnd: { } page } ||
+            pill.Kind != page.Kind)
+            return;
+        UpdateLayout(); // the panel has just got its size
+        if (!page.Element.IsVisible || pill.Element.RenderSize.IsEmpty || Swiper.RestingPlaceOf(page.Element) is not { } to)
+            return;
+        _travelFrom = pill.Element.TransformToAncestor(_idleActivity).TransformBounds(new Rect(pill.Element.RenderSize));
+        _travelTo = to;
+        _travel.Begin(pill, page);
+    }
+
+    private void DrawTravel(double grown, double scale)
+    {
+        var from = _travelFrom;
+        from.Offset((ActualWidth - _idleActivity.ActualWidth) / 2, 0);
+        // The page grows from the middle of its top edge. The copy heads for the page's final place and joins the page as it is drawn on the way there;
+        // heading for the small page from the start would make the time shrink before it grows.
+        scale = 1 + ((scale - 1) * Math.Clamp(grown, 0, 1));
+        var middle = Swiper.ActualWidth / 2;
+        var top = VisualTreeHelper.GetOffset(Swiper);
+        var to = new Rect(top.X + middle + ((_travelTo.X - middle) * scale), top.Y + (_travelTo.Y * scale), _travelTo.Width * scale, _travelTo.Height * scale);
+        _travel.Draw(from, to, grown, scale);
+    }
+
+    /// <summary>For tests.</summary>
+    internal TravelLayer Travel => _travel;
 
     void IIslandMotionContent.EndMotion()
     {
         _moving = false;
+        _travel.End();
+        _eyes.ClearValue(OpacityProperty);
         Swiper.CacheMode = null; // sharp text again
         _pageScale.ScaleX = _pageScale.ScaleY = 1;
         Apply();
@@ -201,6 +249,8 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
         {
             ApplyIdleActivity();
             Apply();
+            if (_viewModel.State is IslandVisualState.Expanded or IslandVisualState.Idle)
+                _travel.End(); // arrived: the page can be used, and swiped, from now on
         }
         else if (e.PropertyName == nameof(IslandViewModel.IdleWidth))
         {
