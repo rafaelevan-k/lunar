@@ -688,4 +688,13 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Lyrics.Allow" xml:space="preserve"><value>Izinkan</value></data>
   <data name="Lyrics.NotNow" xml:space="preserve"><value>Nanti saja</value></data>
   <data name="Lyrics.NotSaved" xml:space="preserve"><value>Izin tidak bisa disimpan.</value></data>
+  <data name="Lyrics.Timing" xml:space="preserve"><value>Waktu lirik</value></data>
+  <data name="Lyrics.Earlier" xml:space="preserve"><value>Lebih awal</value></data>
+  <data name="Lyrics.Later" xml:space="preserve"><value>Lebih lambat</value></data>
+  <data name="Lyrics.EarlierName" xml:space="preserve"><value>Tampilkan lirik setengah detik lebih awal</value></data>
+  <data name="Lyrics.LaterName" xml:space="preserve"><value>Tampilkan lirik setengah detik lebih lambat</value></data>
+  <data name="Lyrics.ResetShift" xml:space="preserve"><value>Kembali ke waktu asli</value></data>
+  <data name="Lyrics.ShiftNone" xml:space="preserve"><value>Waktu asli</value></data>
+  <data name="Lyrics.ShiftEarlier" xml:space="preserve"><value>{0} dtk lebih awal</value></data>
+  <data name="Lyrics.ShiftLater" xml:space="preserve"><value>{0} dtk lebih lambat</value></data>
 </root>

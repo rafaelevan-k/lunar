@@ -688,4 +688,13 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Lyrics.Allow" xml:space="preserve"><value>Allow</value></data>
   <data name="Lyrics.NotNow" xml:space="preserve"><value>Not now</value></data>
   <data name="Lyrics.NotSaved" xml:space="preserve"><value>The permission couldn't be saved.</value></data>
+  <data name="Lyrics.Timing" xml:space="preserve"><value>Lyrics timing</value></data>
+  <data name="Lyrics.Earlier" xml:space="preserve"><value>Earlier</value></data>
+  <data name="Lyrics.Later" xml:space="preserve"><value>Later</value></data>
+  <data name="Lyrics.EarlierName" xml:space="preserve"><value>Show the lyrics half a second earlier</value></data>
+  <data name="Lyrics.LaterName" xml:space="preserve"><value>Show the lyrics half a second later</value></data>
+  <data name="Lyrics.ResetShift" xml:space="preserve"><value>Back to the original timing</value></data>
+  <data name="Lyrics.ShiftNone" xml:space="preserve"><value>Original timing</value></data>
+  <data name="Lyrics.ShiftEarlier" xml:space="preserve"><value>{0} s earlier</value></data>
+  <data name="Lyrics.ShiftLater" xml:space="preserve"><value>{0} s later</value></data>
 </root>

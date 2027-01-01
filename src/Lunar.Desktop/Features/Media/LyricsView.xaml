@@ -18,6 +18,7 @@
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
@@ -26,6 +27,7 @@
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
       <c:IconButton x:Name="PlayPauseButton" Grid.Column="0" Style="{DynamicResource Lunar.Style.SoftIconButton}" Margin="2,0,0,0" VerticalAlignment="Center"
                     Glyph="{Binding Media.PlayPauseGlyph}" Label="{Binding Media.PlayPauseLabel}" Command="{Binding Media.PlayPauseCommand}" />
@@ -33,13 +35,35 @@
         <TextBlock x:Name="TitleText" Text="{Binding Media.Title}" ToolTip="{Binding Media.Title}" TextWrapping="NoWrap" Style="{DynamicResource Lunar.Text.Body}" />
         <TextBlock x:Name="ArtistText" Text="{Binding Media.Artist}" ToolTip="{Binding Media.Artist}" TextWrapping="NoWrap" Style="{DynamicResource Lunar.Text.Caption}" />
       </StackPanel>
-      <c:IconButton x:Name="CloseButton" Grid.Column="2" Style="{DynamicResource Lunar.Style.SoftIconButton}" Margin="0,0,2,0" VerticalAlignment="Center"
+      <c:IconButton x:Name="TimingButton" Grid.Column="2" Style="{DynamicResource Lunar.Style.SoftIconButton}" Margin="0,0,8,0" VerticalAlignment="Center"
+                    Glyph="&#xE916;" Label="{res:Text Lyrics.Timing}" Command="{Binding ToggleTimingCommand}"
+                    Visibility="{Binding IsTimed, Converter={StaticResource BoolToVisible}}" />
+      <c:IconButton x:Name="CloseButton" Grid.Column="3" Style="{DynamicResource Lunar.Style.SoftIconButton}" Margin="0,0,2,0" VerticalAlignment="Center"
                     Glyph="&#xE8BD;" Label="{res:Text Lyrics.Name}" Command="{Binding ToggleCommand}"
                     Click="OnCloseClick" automation:AutomationProperties.ItemStatus="{res:Text Lyrics.Shown}" />
     </Grid>
 
+    <!-- FE-64. For a song whose lyric data is early or late: the change is heard and seen at once, and kept for that song. -->
+    <Grid x:Name="TimingRow" Grid.Row="1" Margin="2,0,2,6" Visibility="{Binding IsTimingShown, Converter={StaticResource BoolToVisible}}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Button x:Name="EarlierButton" Content="{res:Text Lyrics.Earlier}" Command="{Binding EarlierCommand}" Click="OnShiftClick"
+              Style="{DynamicResource Lunar.Style.SoftButton}" ToolTip="{res:Text Lyrics.EarlierName}" automation:AutomationProperties.Name="{res:Text Lyrics.EarlierName}" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <TextBlock x:Name="ShiftText" Text="{Binding ShiftText}" Style="{DynamicResource Lunar.Text.Caption}" TextWrapping="NoWrap" VerticalAlignment="Center" />
+        <c:IconButton x:Name="ResetShiftButton" Style="{DynamicResource Lunar.Style.SoftIconButton}" Width="28" Height="28" Margin="6,0,0,0" VerticalAlignment="Center"
+                      Glyph="&#xE7A7;" Label="{res:Text Lyrics.ResetShift}" Command="{Binding ResetShiftCommand}" Click="OnResetShiftClick"
+                      Visibility="{Binding IsShifted, Converter={StaticResource BoolToVisible}}" />
+      </StackPanel>
+      <Button x:Name="LaterButton" Grid.Column="2" Content="{res:Text Lyrics.Later}" Command="{Binding LaterCommand}" Click="OnShiftClick"
+              Style="{DynamicResource Lunar.Style.SoftButton}" ToolTip="{res:Text Lyrics.LaterName}" automation:AutomationProperties.Name="{res:Text Lyrics.LaterName}" />
+    </Grid>
+
     <!-- Loading. -->
-    <StackPanel x:Name="LoadingFace" Grid.Row="1" VerticalAlignment="Center" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisible}}"
+    <StackPanel x:Name="LoadingFace" Grid.Row="2" VerticalAlignment="Center" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisible}}"
                 automation:AutomationProperties.Name="{res:Text Lyrics.Loading}">
       <c:SkeletonBlock Height="16" Margin="0,0,60,10" />
       <c:SkeletonBlock Height="16" Margin="0,0,20,10" />
@@ -47,7 +71,7 @@
     </StackPanel>
 
     <!-- Before the internet is asked for the first time. -->
-    <ScrollViewer x:Name="QuestionFace" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+    <ScrollViewer x:Name="QuestionFace" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
                   Visibility="{Binding IsNotAllowed, Converter={StaticResource BoolToVisible}}">
       <StackPanel VerticalAlignment="Center">
         <TextBlock Text="{res:Text Lyrics.Question}" Style="{DynamicResource Lunar.Text.Subtitle}" TextWrapping="Wrap" />
@@ -64,11 +88,11 @@
     </ScrollViewer>
 
     <!-- None. -->
-    <TextBlock x:Name="NoneFoundText" Grid.Row="1" Text="{res:Text Lyrics.NoneFound}" Style="{DynamicResource Lunar.Text.Secondary}" TextWrapping="Wrap"
+    <TextBlock x:Name="NoneFoundText" Grid.Row="2" Text="{res:Text Lyrics.NoneFound}" Style="{DynamicResource Lunar.Text.Secondary}" TextWrapping="Wrap"
                TextAlignment="Center" VerticalAlignment="Center" Visibility="{Binding IsNoneFound, Converter={StaticResource BoolToVisible}}" />
 
     <!-- The internet could not be asked. -->
-    <StackPanel x:Name="FailedFace" Grid.Row="1" VerticalAlignment="Center" Visibility="{Binding IsFailed, Converter={StaticResource BoolToVisible}}">
+    <StackPanel x:Name="FailedFace" Grid.Row="2" VerticalAlignment="Center" Visibility="{Binding IsFailed, Converter={StaticResource BoolToVisible}}">
       <TextBlock x:Name="FailedText" Text="{res:Text Lyrics.Failed}" Style="{DynamicResource Lunar.Text.Secondary}" TextWrapping="Wrap" TextAlignment="Center" />
       <Button x:Name="RetryButton" Content="{res:Text Lyrics.TryAgain}" Command="{Binding RetryCommand}" Click="OnAnswerClick" HorizontalAlignment="Center"
               Margin="0,8,0,0" Style="{DynamicResource Lunar.Style.SoftButton}" />
@@ -78,7 +102,7 @@
       The lines. One tab stop, arrow keys inside, Enter seeks. The items carry no live setting, so a screen reader reads them when asked and stays quiet
       while the song goes on.
     -->
-    <ListBox x:Name="LineList" Grid.Row="1" ItemsSource="{Binding Lines}" Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}"
+    <ListBox x:Name="LineList" Grid.Row="2" ItemsSource="{Binding Lines}" Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}"
              KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained"
              automation:AutomationProperties.Name="{res:Text Lyrics.Name}"
              Visibility="{Binding HasLines, Converter={StaticResource BoolToVisible}}"

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
@@ -50,6 +51,7 @@ public partial class LyricsView : UserControl
         _model = e.NewValue as LyricsViewModel;
         if (_model is not null)
             _model.PropertyChanged += OnModelPropertyChanged;
+        SayTiming();
         PlaceSoon();
     }
 
@@ -69,7 +71,12 @@ public partial class LyricsView : UserControl
                 _sayAnswer = _model?.IsOpen == true;
                 Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(SayAnswer)); // the state may be an old song's until then
                 break;
+            case nameof(LyricsViewModel.IsTimingOpen):
+                SayTiming();
+                break;
             case nameof(LyricsViewModel.State):
+                if (TimingRow.IsKeyboardFocusWithin || TimingButton.IsKeyboardFocused)
+                    FocusCloseButton(); // those are gone with the song
                 SayAnswer();
                 break;
         }
@@ -198,6 +205,29 @@ public partial class LyricsView : UserControl
         if (sender is UIElement { IsKeyboardFocused: true })
             Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(FocusCloseButton));
     }
+
+    // ---- shifting the lines --------------------------------------------------------------------------------------------
+
+    // The words are read once the press has done its work.
+    private void OnShiftClick(object sender, RoutedEventArgs e)
+    {
+        _handsOffUntil = 0; // the user wants to see what it does
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (_model is { } model)
+                LiveAnnouncer.Announce(this, model.ShiftText, "Lunar.LyricsShift");
+        }));
+    }
+
+    private void OnResetShiftClick(object sender, RoutedEventArgs e)
+    {
+        if (ResetShiftButton.IsKeyboardFocused)
+            EarlierButton.Focus(); // the button is gone once pressed
+        OnShiftClick(sender, e);
+    }
+
+    private void SayTiming() =>
+        AutomationProperties.SetItemStatus(TimingButton, Strings.Get(_model?.IsTimingOpen == true ? "Lyrics.Shown" : "Lyrics.Hidden"));
 
     // ---- screen reader -------------------------------------------------------------------------------------------------
 

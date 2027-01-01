@@ -87,6 +87,24 @@ public sealed class LyricsTests
         public void Fails() => Reply = _ => Task.FromResult(Result.Failure<SongLyrics?>(new OperationError(ErrorCode.DeviceUnavailable, "No.")));
     }
 
+    private sealed class Shifts : ILyricsShifts
+    {
+        public Dictionary<string, TimeSpan> Kept { get; } = [];
+
+        public bool Fails { get; set; }
+
+        public Task<Result<TimeSpan>> ReadShiftAsync(LyricsQuery query, CancellationToken ct) =>
+            Task.FromResult(Result.Success(Kept.GetValueOrDefault(query.Title)));
+
+        public Task<Result> SaveShiftAsync(LyricsQuery query, TimeSpan shift, CancellationToken ct)
+        {
+            if (Fails)
+                return Task.FromResult(Result.Failure(new OperationError(ErrorCode.IoFailure, "No.")));
+            Kept[query.Title] = shift;
+            return Task.FromResult(Result.Success());
+        }
+    }
+
     private sealed class Clock : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = new(2027, 1, 1, 12, 0, 0, TimeSpan.Zero);
@@ -104,7 +122,7 @@ public sealed class LyricsTests
             Settings = new SettingsService(Repository);
             _tracker = new MediaSessionTracker(Player);
             Media = new MediaPageViewModel(_tracker, new MediaTransport(Player), new SeekMedia(Player), post, null, Clock, new ManualTimer());
-            Service = new LyricsService(Local, Online, Settings);
+            Service = new LyricsService(Local, Online, Settings, null, Shifts);
             Model = new LyricsViewModel(Media, Service, "Example service", post, null, Timer);
             Media.UseLyrics(Model);
         }
@@ -114,6 +132,8 @@ public sealed class LyricsTests
         public Source Local { get; } = new();
 
         public Source Online { get; } = new();
+
+        public Shifts Shifts { get; } = new();
 
         public Clock Clock { get; } = new();
 
@@ -406,6 +426,74 @@ public sealed class LyricsTests
         Assert.Equal(2, rig.Model.SungIndex);
         rig.Player.Set(S(position: 35));
         Assert.Equal(1, rig.Model.SungIndex);
+    }
+
+    // ---- lyrics whose times are off (FE-64) ----------------------------------------------------------------------------
+
+    [Fact]
+    public void AShiftWorksAtOnceIsKeptForItsSongAndComesBackWithIt()
+    {
+        using var rig = new Rig().Playing(S(position: 39.4));
+        rig.Local.Has(Timed());
+        rig.Open();
+        Assert.Equal(1, rig.Model.SungIndex);
+
+        rig.Model.EarlierCommand.Execute(null);
+        Assert.Equal(2, rig.Model.SungIndex); // the line at 40 comes at 39.5, with its lead
+        Assert.Equal(60 - 39.4 - 0.5 - LyricsViewModel.Lead.TotalSeconds, rig.Timer.Delay!.Value.TotalSeconds, 3);
+        rig.Model.LaterCommand.Execute(null);
+        Assert.Equal(1, rig.Model.SungIndex); // and goes back at once, although that is a small step
+        rig.Model.LaterCommand.Execute(null);
+        Assert.Equal(TimeSpan.FromSeconds(-0.5), rig.Model.Shift);
+        Assert.Equal(TimeSpan.FromSeconds(-0.5), rig.Shifts.Kept["Paper Boats"]);
+
+        rig.Player.Set(S("Another"));
+        Assert.Equal(TimeSpan.Zero, rig.Model.Shift);
+        rig.Player.Set(S());
+        Assert.Equal(TimeSpan.FromSeconds(-0.5), rig.Model.Shift);
+
+        rig.Model.ResetShiftCommand.Execute(null);
+        Assert.Equal(TimeSpan.Zero, rig.Shifts.Kept["Paper Boats"]);
+        Assert.Equal(Strings.Get("Lyrics.ShiftNone"), rig.Model.ShiftText);
+    }
+
+    [Fact]
+    public void AShiftHasALimitAndStillWorksWhenItCannotBeKept()
+    {
+        using var rig = new Rig().Playing(S());
+        rig.Local.Has(Timed());
+        rig.Shifts.Fails = true;
+        rig.Open();
+        for (var i = 0; i < 20; i++)
+            rig.Model.EarlierCommand.Execute(null);
+        Assert.Equal(LyricsShift.Limit, rig.Model.Shift);
+        Assert.Contains("5", rig.Model.ShiftText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AShiftedLineSeeksToWhereItsWordsAre()
+    {
+        using var rig = new Rig().Playing(S());
+        rig.Local.Has(Timed());
+        rig.Open();
+        for (var i = 0; i < 4; i++)
+            rig.Model.LaterCommand.Execute(null);
+        Assert.True(rig.Model.SeekTo(rig.Model.Lines[2]));
+        Assert.Equal(42, Assert.Single(rig.Player.Seeks).TotalSeconds, 3);
+        Assert.Equal(2, rig.Model.SungIndex);
+    }
+
+    [Fact]
+    public void LyricsWithoutTimesCannotBeShifted()
+    {
+        using var rig = new Rig().Playing(S());
+        rig.Local.Has(Plain());
+        rig.Open();
+        rig.Model.ToggleTimingCommand.Execute(null);
+        rig.Model.EarlierCommand.Execute(null);
+        Assert.False(rig.Model.IsTimingShown);
+        Assert.Equal(TimeSpan.Zero, rig.Model.Shift);
+        Assert.Empty(rig.Shifts.Kept);
     }
 
     [Fact]
@@ -727,6 +815,44 @@ public sealed class LyricsTests
     });
 
     [Fact]
+    public void TheTimingButtonsAreNamedFitAndFollowTheLyrics() => Look.RunOnSta(() =>
+    {
+        using var panel = new Panel();
+        panel.Rig.Local.Has(Timed(10));
+        panel.Rig.Playing(S(position: 101)).Open();
+        panel.Settle();
+        var toggle = panel.Part<IconButton>("TimingButton");
+        var row = panel.Part<Grid>("TimingRow");
+        Assert.True(toggle.IsVisible);
+        Assert.False(row.IsVisible);
+        Assert.Equal(Strings.Get("Lyrics.Hidden"), AutomationProperties.GetItemStatus(toggle));
+
+        toggle.Command.Execute(null);
+        panel.Settle();
+        Assert.True(row.IsVisible);
+        Assert.Equal(Strings.Get("Lyrics.Shown"), AutomationProperties.GetItemStatus(toggle));
+        Assert.Equal(Strings.Get("Lyrics.EarlierName"), AutomationProperties.GetName(panel.Part<Button>("EarlierButton")));
+        Assert.False(panel.Part<IconButton>("ResetShiftButton").IsVisible);
+
+        panel.Part<Button>("LaterButton").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        panel.Rig.Model.LaterCommand.Execute(null);
+        panel.Settle();
+        Assert.True(panel.Part<IconButton>("ResetShiftButton").IsVisible);
+        Assert.InRange(panel.MiddleOf(5), (panel.List.ActualHeight / 2) - 2, (panel.List.ActualHeight / 2) + 2); // still in the middle
+        AutomationAudit.AssertAccessible(panel.View);
+        var words = panel.Part<TextBlock>("ShiftText");
+        Assert.True(words.ActualWidth >= words.DesiredSize.Width - 0.5, "the words are cut");
+        foreach (var part in new FrameworkElement[] { panel.Part<Button>("EarlierButton"), panel.Part<IconButton>("ResetShiftButton"), panel.Part<Button>("LaterButton") })
+            Assert.True(part.TransformToAncestor(panel.Page).TransformBounds(new Rect(part.RenderSize)).Right <= panel.Page.ActualWidth - 39.5, part.Name);
+
+        panel.Rig.Local.Has(Plain());
+        panel.Rig.Player.Set(S("Another"));
+        panel.Settle();
+        Assert.False(toggle.IsVisible);
+        Assert.False(row.IsVisible);
+    });
+
+    [Fact]
     public void LinesWithoutTimesAreAllBrightAndStartAtTheTop() => Look.RunOnSta(() =>
     {
         using var panel = new Panel();
@@ -776,6 +902,9 @@ public sealed class LyricsTests
         local.Has(Timed(12));
         model.RetryCommand.Execute(null);
         Shot("timed");
+        model.ToggleTimingCommand.Execute(null);
+        model.EarlierCommand.Execute(null);
+        Shot("timing");
         service.Forget();
         local.Has(Plain(20));
         model.RetryCommand.Execute(null);

@@ -71,6 +71,9 @@ public sealed class LyricsViewModel : INotifyPropertyChanged, IDisposable
     private IReadOnlyList<LyricsLine> _lines = [];
     private int _sungIndex = -1;
     private string? _consentError;
+    private TimeSpan _shift;
+    private bool _isTimingOpen;
+    private Task _kept = Task.CompletedTask;
 
     /// <param name="media">The page whose song this is.</param>
     /// <param name="service">Finds the lyrics.</param>
@@ -103,6 +106,10 @@ public sealed class LyricsViewModel : INotifyPropertyChanged, IDisposable
         ToggleCommand = new RelayCommand(() => IsOpen = !IsOpen);
         NotNowCommand = new RelayCommand(() => IsOpen = false);
         RetryCommand = new RelayCommand(Reload);
+        ToggleTimingCommand = new RelayCommand(() => IsTimingOpen = !IsTimingOpen);
+        EarlierCommand = new RelayCommand(() => ShiftTo(_shift + LyricsShift.Step));
+        LaterCommand = new RelayCommand(() => ShiftTo(_shift - LyricsShift.Step));
+        ResetShiftCommand = new RelayCommand(() => ShiftTo(TimeSpan.Zero));
         AllowCommand = new AsyncRelayCommand(AllowAsync, null, OnFault, _lifetime.Token);
         _media.PropertyChanged += OnMediaChanged;
         _service.AllowedChanged += OnAllowedChanged;
@@ -140,6 +147,7 @@ public sealed class LyricsViewModel : INotifyPropertyChanged, IDisposable
             OnChanged(nameof(IsFailed));
             OnChanged(nameof(HasLines));
             OnChanged(nameof(IsTimed));
+            OnChanged(nameof(IsTimingShown));
         }
     }
 
@@ -192,6 +200,38 @@ public sealed class LyricsViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    /// <summary>How much earlier the lines of this song come than their times say, as the user chose it; negative is later (FE-64).</summary>
+    public TimeSpan Shift
+    {
+        get => _shift;
+        private set
+        {
+            if (!Set(ref _shift, value))
+                return;
+            OnChanged(nameof(ShiftText));
+            OnChanged(nameof(IsShifted));
+        }
+    }
+
+    public bool IsShifted => _shift != TimeSpan.Zero;
+
+    public string ShiftText => !IsShifted
+        ? Strings.Get("Lyrics.ShiftNone")
+        : Strings.Format(_shift > TimeSpan.Zero ? "Lyrics.ShiftEarlier" : "Lyrics.ShiftLater", Math.Abs(_shift.TotalSeconds));
+
+    /// <summary>The buttons that shift the lines are wanted. They are only there while the lyrics have times: <see cref="IsTimingShown"/>.</summary>
+    public bool IsTimingOpen
+    {
+        get => _isTimingOpen;
+        private set
+        {
+            if (Set(ref _isTimingOpen, value))
+                OnChanged(nameof(IsTimingShown));
+        }
+    }
+
+    public bool IsTimingShown => _isTimingOpen && IsTimed;
+
     /// <summary>What is looked up where, what is sent and what is kept.</summary>
     public string Explanation => Strings.Format("Lyrics.Explanation", _onlineName);
 
@@ -213,6 +253,16 @@ public sealed class LyricsViewModel : INotifyPropertyChanged, IDisposable
 
     public ICommand RetryCommand { get; }
 
+    /// <summary>Shows and hides the buttons that shift the lines.</summary>
+    public ICommand ToggleTimingCommand { get; }
+
+    /// <summary>The lines come half a second earlier, for this song and from now on.</summary>
+    public ICommand EarlierCommand { get; }
+
+    public ICommand LaterCommand { get; }
+
+    public ICommand ResetShiftCommand { get; }
+
     /// <summary>
     /// Says whether the Media page is what the open island shows. Off screen nothing is looked up and nothing moves; back on screen the panel
     /// catches up. Idempotent.
@@ -229,7 +279,7 @@ public sealed class LyricsViewModel : INotifyPropertyChanged, IDisposable
     public bool SeekTo(LyricsLine line)
     {
         ArgumentNullException.ThrowIfNull(line);
-        return !_disposed && IsTimed && line.IsTimed && _media.SeekTo(line.At);
+        return !_disposed && IsTimed && line.IsTimed && _media.SeekTo(line.At > _shift ? line.At - _shift : TimeSpan.Zero);
     }
 
     public void Dispose()
@@ -331,11 +381,13 @@ public sealed class LyricsViewModel : INotifyPropertyChanged, IDisposable
     private async Task FindAsync(LyricsQuery query, int generation, CancellationToken ct)
     {
         var result = await _service.FindAsync(query, ct).ConfigureAwait(false);
-        if (!result.IsCancelled)
-            _post(() => Show(generation, result));
+        if (result.IsCancelled)
+            return;
+        var shift = result is { IsSuccess: true, Value.Lyrics.IsTimed: true } ? await _service.ShiftOfAsync(query, ct).ConfigureAwait(false) : TimeSpan.Zero;
+        _post(() => Show(generation, result, shift));
     }
 
-    private void Show(int generation, Result<LyricsAnswer> result)
+    private void Show(int generation, Result<LyricsAnswer> result, TimeSpan shift)
     {
         // The song changed, or the panel was closed: this answer is about the past.
         if (_disposed || generation != _generation)
@@ -351,6 +403,7 @@ public sealed class LyricsViewModel : INotifyPropertyChanged, IDisposable
         {
             case { Outcome: LyricsOutcome.Found, Lyrics: { } song }:
                 _song = song;
+                Shift = shift;
                 Lines = [.. song.Lines.Select(line => new LyricsLine(line, song.IsTimed))];
                 State = song.IsTimed ? LyricsState.Timed : LyricsState.Untimed;
                 Follow();
@@ -369,6 +422,7 @@ public sealed class LyricsViewModel : INotifyPropertyChanged, IDisposable
         _timer?.Cancel();
         SungIndex = -1;
         _song = null;
+        Shift = TimeSpan.Zero;
         Lines = [];
     }
 
@@ -381,9 +435,34 @@ public sealed class LyricsViewModel : INotifyPropertyChanged, IDisposable
             _post(() => ConsentError = Strings.Get("Lyrics.NotSaved"));
     }
 
+    // ---- lyrics whose times are off ------------------------------------------------------------------------------------
+
+    private void ShiftTo(TimeSpan shift)
+    {
+        shift = LyricsShift.Clamp(shift);
+        if (_disposed || !IsTimed || _asked is not { } query || shift == _shift)
+            return;
+        Shift = shift;
+        Follow(exact: true);
+
+        // Kept one after the other, so the last press is the one that stays.
+        var kept = _kept = KeepAsync(_kept, query, shift);
+        new AsyncRelayCommand(_ => kept, null, OnFault, _lifetime.Token).Execute(null);
+    }
+
+    private async Task KeepAsync(Task before, LyricsQuery query, TimeSpan shift)
+    {
+        await before.ConfigureAwait(false);
+        var result = await _service.KeepShiftAsync(query, shift, CancellationToken.None).ConfigureAwait(false);
+        if (result.IsFailure) // it works for now, and is forgotten with the song
+            _log?.Write(new DiagnosticEvent(DiagnosticLevel.Warning, "lyrics.shiftnotkept", Component, "KeepShift", result.Error?.Code ?? ErrorCode.Unexpected));
+    }
+
     // ---- following the song --------------------------------------------------------------------------------------------
 
-    private void Follow()
+    private void Follow() => Follow(exact: false);
+
+    private void Follow(bool exact)
     {
         if (_disposed || !IsShown || !IsTimed || _song is null)
         {
@@ -398,9 +477,9 @@ public sealed class LyricsViewModel : INotifyPropertyChanged, IDisposable
             return;
         }
 
-        var at = position + Lead;
+        var at = position + _shift + Lead;
         var index = LyricsTimeline.LineAt(_song.Lines, at);
-        if (_media.IsPlaying && !_media.IsPositionHeld && index == _sungIndex - 1 && _song.Lines[_sungIndex].At - at < Correction)
+        if (!exact && _media.IsPlaying && !_media.IsPositionHeld && index == _sungIndex - 1 && _song.Lines[_sungIndex].At - at < Correction)
             index = _sungIndex; // a small correction: the line stays
 
         SungIndex = index;

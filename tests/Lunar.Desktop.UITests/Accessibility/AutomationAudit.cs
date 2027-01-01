@@ -44,7 +44,7 @@ internal static class AutomationAudit
             if (control is ListBox list)
             {
                 // Tab goes to the selected item of a list and the arrow keys go on from there; the list itself is no stop.
-                if (KeyboardNavigation.GetTabNavigation(list) != KeyboardNavigationMode.Once || list.SelectedItem is not ListBoxItem { Focusable: true, IsTabStop: true })
+                if (KeyboardNavigation.GetTabNavigation(list) != KeyboardNavigationMode.Once || SelectedContainer(list) is not { Focusable: true, IsTabStop: true })
                     problems.Add(label + " has no selected item that the Tab key can reach.");
                 problems.AddRange(list.Items.OfType<ListBoxItem>().Where(i => IsShown(i) && string.IsNullOrWhiteSpace(NameOf(i))).Select(_ => label + " has an item without a name."));
                 continue;
@@ -69,6 +69,10 @@ internal static class AutomationAudit
         var problems = Problems(root);
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
     }
+
+    // The item itself when it is written in the XAML, its container when the list is bound to data.
+    private static ListBoxItem? SelectedContainer(ListBox list) =>
+        list.SelectedItem as ListBoxItem ?? (list.SelectedIndex < 0 ? null : list.ItemContainerGenerator.ContainerFromIndex(list.SelectedIndex) as ListBoxItem);
 
     private static bool IsUsable(Control control) =>
         control is ButtonBase and not RepeatButton || control is Slider or TextBoxBase or PasswordBox or Selector;
