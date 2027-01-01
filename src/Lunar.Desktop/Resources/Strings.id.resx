@@ -605,6 +605,22 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Settings.PageDown" xml:space="preserve"><value>Turunkan {0}</value></data>
   <data name="Settings.PageShow" xml:space="preserve"><value>Tampilkan {0}</value></data>
   <data name="Island.DropToConvert" xml:space="preserve"><value>Lepas untuk mengonversi</value></data>
+  <data name="Notice.Percent" xml:space="preserve"><value>{0}%</value></data>
+  <data name="Notice.Charger" xml:space="preserve"><value>Daya tersambung</value></data>
+  <data name="Notice.BatteryLow" xml:space="preserve"><value>Baterai lemah</value></data>
+  <data name="Notice.BluetoothDevice" xml:space="preserve"><value>Bluetooth</value></data>
+  <data name="Notice.Connected" xml:space="preserve"><value>Tersambung</value></data>
+  <data name="Notice.Converted" xml:space="preserve"><value>Dikonversi</value></data>
+  <data name="Notice.NotConverted" xml:space="preserve"><value>Konversi gagal</value></data>
+  <data name="Notice.OneFile" xml:space="preserve"><value>1 berkas</value></data>
+  <data name="Notice.Files" xml:space="preserve"><value>{0} berkas</value></data>
+  <data name="Notice.Volume" xml:space="preserve"><value>Volume</value></data>
+  <data name="Notice.Muted" xml:space="preserve"><value>Bisu</value></data>
+  <data name="Notice.Brightness" xml:space="preserve"><value>Kecerahan</value></data>
+  <data name="Settings.Notices" xml:space="preserve"><value>Pemberitahuan singkat di island</value></data>
+  <data name="Settings.NoticesHint" xml:space="preserve"><value>Sekitar 2,5 detik: pengisi daya tersambung, baterai lemah, perangkat Bluetooth tersambung, atau berkas selesai dikonversi. Tidak pernah saat Anda merekam.</value></data>
+  <data name="Settings.LevelNotices" xml:space="preserve"><value>Juga untuk volume dan kecerahan</value></data>
+  <data name="Settings.LevelNoticesHint" xml:space="preserve"><value>Windows sudah menampilkan bilahnya sendiri untuk ini, jadi Anda akan melihat keduanya.</value></data>
   <data name="Card.AllPages" xml:space="preserve"><value>Semua halaman</value></data>
   <data name="Card.FocusProgress" xml:space="preserve"><value>Bagian sesi yang sudah lewat</value></data>
   <data name="Settings.HideInFullscreen" xml:space="preserve"><value>Sembunyikan island di aplikasi layar penuh</value></data>

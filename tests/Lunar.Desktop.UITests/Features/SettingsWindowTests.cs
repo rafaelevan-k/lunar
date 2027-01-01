@@ -317,6 +317,25 @@ public sealed class SettingsWindowTests
         Assert.False(rig.Repository.Stored.Island.ActivityCard);
     });
 
+    // FE-56, ADR-0038.
+    [Fact]
+    public void TheTwoNoticeSwitchesAndTheSecondNeedsTheFirst() => RunOnSta(() =>
+    {
+        using var rig = new Rig();
+        var notices = rig.Named<Button>("NoticesSwitch");
+        var levels = rig.Named<Button>("LevelNoticesSwitch");
+        Assert.True(SwitchState.GetIsOn(notices));
+        Assert.False(SwitchState.GetIsOn(levels));
+        levels.Command.Execute(null);
+        Pump();
+        Assert.True(rig.Repository.Stored.Notices.Levels);
+        notices.Command.Execute(null);
+        Pump();
+        Assert.False(rig.Repository.Stored.Notices.Enabled);
+        Assert.False(levels.IsEnabled);
+        Assert.True(rig.Repository.Stored.Notices.Levels); // the choice is kept
+    });
+
     // FE-54, ADR-0041.
     [Fact]
     public void ThePagesMoveAndHideFromTheKeyboardAndTheLastOneStays() => RunOnSta(() =>
@@ -596,7 +615,7 @@ public sealed class SettingsWindowTests
         });
 
         Assert.Equal(SettingsText.ReadOnly, rig.Named<TextBlock>("NoticeText").Text);
-        foreach (var name in new[] { "ReduceMotionSwitch", "AutoCollapseSwitch", "ActivityCardSwitch", "HideInFullscreenSwitch", "EyesSwitch", "DiagnosticsSwitch", "HideWhenDuplicatedSwitch", "OffsetUpButton", "OffsetDownButton", "ChooseFolderButton", "AskResetButton" })
+        foreach (var name in new[] { "ReduceMotionSwitch", "AutoCollapseSwitch", "ActivityCardSwitch", "HideInFullscreenSwitch", "NoticesSwitch", "EyesSwitch", "DiagnosticsSwitch", "HideWhenDuplicatedSwitch", "OffsetUpButton", "OffsetDownButton", "ChooseFolderButton", "AskResetButton" })
             Assert.False(rig.Named<Button>(name).IsEnabled, name);
         Assert.All(Descendants<RadioButton>(rig.Window), r => Assert.False(r.IsEnabled));
     });

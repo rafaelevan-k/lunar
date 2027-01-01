@@ -38,7 +38,7 @@ internal sealed class PillDrop : IDisposable
         _navigation = navigation;
         _converter = converter;
         _leave = leave;
-        _view.Show("\uE8AB", Strings.Get("Island.DropToConvert"));
+        _view.Show(new PillMessage("\uE8AB", Strings.Get("Island.DropToConvert")));
         target.AllowDrop = true;
         target.DragEnter += OnDrag;
         target.DragOver += OnDrag;

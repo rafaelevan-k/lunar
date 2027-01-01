@@ -16,7 +16,8 @@ public enum NoticeKind
 /// <param name="Percent">A charge or a level, 0 to 100.</param>
 /// <param name="Name">The Bluetooth device's name, for the screen only.</param>
 /// <param name="Muted">The volume is muted.</param>
-public sealed record Notice(NoticeKind Kind, int? Percent = null, string? Name = null, bool Muted = false)
+/// <param name="Count">How many files.</param>
+public sealed record Notice(NoticeKind Kind, int? Percent = null, string? Name = null, bool Muted = false, int? Count = null)
 {
     // A record prints its values; a name must not reach a log that way.
     public override string ToString() => Kind.ToString();

@@ -62,6 +62,7 @@ public partial class App : System.Windows.Application
     private ConverterPageViewModel? _converter;
     private ConverterGuardLink? _converterGuards;
     private PillDrop? _pillDrop;
+    private IslandNotices? _notices;
     private Lunar.Desktop.Features.Recorder.RecordsGuardLink? _recordsGuards;
     private OutsideClickController? _outsideClicks;
     private ConverterQueueViewModel? _converterQueue;
@@ -387,6 +388,9 @@ public partial class App : System.Windows.Application
         // ADR-0029: decided before the first show, so a duplicated projector never sees the island, not even for a moment.
         _visibility = new IslandVisibility(new IslandWindowVisibility(_window, viewModel)); // the one owner of the reasons to hide (ADR-0031)
         _visibility.Follow(viewModel);
+        // ADR-0038: short notices in the closed island, never while it is off the screen.
+        _notices = new IslandNotices(viewModel, _activity, _shell, navigation, _services.GetRequiredService<Lunar.Application.Notices.NoticeMonitor>(), _converterQueue,
+            _services.GetRequiredService<IVolumeService>(), _services.GetRequiredService<IBrightnessService>(), _settingsService, () => _visibility.IsHidden, new DispatcherOneShotTimer(), toUi);
         _opener = new IslandOpener(viewModel, _visibility, new IslandWindowKeyboard(_window, _shell), _services.GetRequiredService<IForegroundReturn>());
         _duplicates = new DuplicateDisplayHider(
             _services.GetRequiredService<IDisplayDuplication>(),
@@ -687,6 +691,8 @@ public partial class App : System.Windows.Application
         SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
         _activityCards?.Dispose();
         _pillDrop?.Dispose();
+        _notices?.Dispose();
+        _notices = null;
         _pillDrop = null;
         _activity?.Dispose();
         _mediaPill?.Dispose();

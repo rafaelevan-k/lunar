@@ -166,6 +166,12 @@ public sealed class ConverterQueueTests : IDisposable
     {
         var done = 0;
         Queue.JobSucceeded += (_, _) => Interlocked.Increment(ref done);
+        var batches = new List<ConversionBatch>();
+        Queue.BatchFinished += (_, batch) =>
+        {
+            lock (batches)
+                batches.Add(batch);
+        };
         await Choose(FileFormat.Jpg, Png("a.png"), Png("b.png"));
         await Start();
         await Idle();
@@ -181,6 +187,8 @@ public sealed class ConverterQueueTests : IDisposable
         await Idle();
 
         Assert.Equal(2, done); // a cancelled conversion is not a celebration
+        Assert.Equal((2, 0), (batches.Sum(b => b.Succeeded), batches.Sum(b => b.Failed))); // nor news (ADR-0038)
+        Assert.InRange(batches.Count, 1, 2);
     }
 
     [Fact]

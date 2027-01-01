@@ -71,6 +71,18 @@ While an app fills the display the island is on (a film, a game, a slide show, a
 - **Ctrl+Alt+L** or the tray's **Open** still opens the island on top. It hides again when you close it.
 - **Settings → Display → Hide the island in full-screen apps** turns this off.
 
+### Short notices
+
+The closed island tells you about small events for about 2.5 seconds, then goes back to what it showed:
+- the charger is connected, with the charge;
+- the battery falls to 20% and to 10%, once each until you charge again;
+- a Bluetooth device connects (headphones, speakers, controllers; not low-energy mice and keyboards);
+- a conversion finished or failed while the island was closed.
+
+A click on a notice opens the page it belongs to. Nothing is shown over an open island, a recording or a screen translation, in full-screen apps or while the screen is duplicated.
+- **Settings → Display → Short notices in the island** turns them off.
+- **Also for volume and brightness** adds those two. It is off at first, because Windows shows its own bar for them.
+
 ### While recording, translating, focusing or playing music
 
 While the island is closed it shows what is running instead of the eyes:

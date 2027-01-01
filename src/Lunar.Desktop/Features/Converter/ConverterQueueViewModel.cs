@@ -57,6 +57,9 @@ public sealed record JobRow(
     public string AutomationName => string.Join(", ", new[] { Title, StatusText, ProgressText, ResultText }.Where(s => !string.IsNullOrEmpty(s)));
 }
 
+/// <summary>How the conversions that just ended went; cancelled ones do not count.</summary>
+public sealed record ConversionBatch(int Succeeded, int Failed);
+
 /// <summary>
 /// The list of conversions on the Converter page (FE-22): starts them from the page's request, shows each one's state and honest
 /// progress, and offers cancel, retry, show in folder, cancel all and clear finished. It reads the Application ports only
@@ -83,6 +86,7 @@ public sealed class ConverterQueueViewModel : INotifyPropertyChanged, IDisposabl
     private readonly Dictionary<int, ConversionJobSnapshot> _latest = [];
     private IDisposable? _subscription;
     private bool _disposed;
+    private ConversionBatch _batch = new(0, 0);
     private string? _errorMessage;
 
     public ConverterQueueViewModel(StartConversion start, IConversionQueue queue, IOutputRevealer revealer, Action<Action> post, IDiagnosticLog? log = null)
@@ -112,6 +116,9 @@ public sealed class ConverterQueueViewModel : INotifyPropertyChanged, IDisposabl
 
     /// <summary>Raised on the UI thread each time a conversion newly reaches Done (the island celebrates).</summary>
     public event EventHandler? JobSucceeded;
+
+    /// <summary>Raised on the UI thread when the last running conversion ended, with how those since the last time went.</summary>
+    public event EventHandler<ConversionBatch>? BatchFinished;
 
     public ReadOnlyObservableCollection<JobRow> Rows { get; }
 
@@ -165,13 +172,30 @@ public sealed class ConverterQueueViewModel : INotifyPropertyChanged, IDisposabl
         {
             if (_disposed)
                 return;
-            var wasDone = _latest.TryGetValue(snapshot.JobId, out var before) && before.State == ConversionJobState.Succeeded;
+            var before = _latest.GetValueOrDefault(snapshot.JobId)?.State;
+            var wasDone = before == ConversionJobState.Succeeded;
             _latest[snapshot.JobId] = snapshot;
             Upsert(snapshot);
             Refresh();
             if (snapshot.State == ConversionJobState.Succeeded && !wasDone)
                 JobSucceeded?.Invoke(this, EventArgs.Empty);
+            if (snapshot.State != before)
+                Count(snapshot.State);
         });
+    }
+
+    private void Count(ConversionJobState ended)
+    {
+        if (ended == ConversionJobState.Succeeded)
+            _batch = _batch with { Succeeded = _batch.Succeeded + 1 };
+        else if (ended == ConversionJobState.Failed)
+            _batch = _batch with { Failed = _batch.Failed + 1 };
+        if (IsBusy)
+            return;
+        var batch = _batch;
+        _batch = new ConversionBatch(0, 0);
+        if (batch.Succeeded + batch.Failed > 0)
+            BatchFinished?.Invoke(this, batch);
     }
 
     private void Upsert(ConversionJobSnapshot snapshot)

@@ -86,6 +86,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         var lifetime = _lifetime.Token;
         ToggleReduceMotionCommand = Save(s => s with { Appearance = s.Appearance with { ReduceMotion = !s.Appearance.ReduceMotion } }, lifetime);
         ToggleAutoCollapseCommand = Save(s => s with { Appearance = s.Appearance with { AutoCollapse = !s.Appearance.AutoCollapse } }, lifetime);
+        ToggleNoticesCommand = Save(s => s with { Notices = s.Notices with { Enabled = !s.Notices.Enabled } }, lifetime);
+        ToggleLevelNoticesCommand = Save(s => s with { Notices = s.Notices with { Levels = !s.Notices.Levels } }, lifetime, () => NoticesOn);
         ToggleHideInFullscreenCommand = Save(s => s with { Island = s.Island with { HideInFullscreen = !s.Island.HideInFullscreen } }, lifetime);
         ToggleActivityCardCommand = Save(s => s with { Island = s.Island with { ActivityCard = !s.Island.ActivityCard } }, lifetime);
         ToggleEyesCommand = Save(s => s with { Appearance = s.Appearance with { EyeAnimationEnabled = !s.Appearance.EyeAnimationEnabled } }, lifetime);
@@ -152,6 +154,12 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>The open island closes on a click somewhere else (ADR-0030). On by default.</summary>
     public bool AutoCollapse => _settings.Current.Appearance.AutoCollapse;
+
+    /// <summary>Short notices in the closed island (ADR-0038).</summary>
+    public bool NoticesOn => _settings.Current.Notices.Enabled;
+
+    /// <summary>Volume and brightness too; only with <see cref="NoticesOn"/>.</summary>
+    public bool LevelNotices => _settings.Current.Notices.Levels;
 
     /// <summary>The island hides while an app fills its display (ADR-0031).</summary>
     public bool HideInFullscreen => _settings.Current.Island.HideInFullscreen;
@@ -252,6 +260,10 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ToggleAutoCollapseCommand { get; }
 
     public ICommand ToggleHideInFullscreenCommand { get; }
+
+    public ICommand ToggleNoticesCommand { get; }
+
+    public ICommand ToggleLevelNoticesCommand { get; }
 
     public ICommand ToggleActivityCardCommand { get; }
 
@@ -501,7 +513,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private void Changed()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty)); // every property: the window is small
-        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
+        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleNoticesCommand, ToggleLevelNoticesCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
             ((AsyncRelayCommand)command).NotifyCanExecuteChanged();
 
         ((RelayCommand)AskResetCommand).NotifyCanExecuteChanged();

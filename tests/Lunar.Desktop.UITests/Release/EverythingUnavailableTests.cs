@@ -188,6 +188,56 @@ public sealed class EverythingUnavailableTests
         }
     }
 
+    private sealed class NoBattery : IPowerSource
+    {
+        public int Starts { get; private set; }
+
+        public event Action<PowerReading>? Changed
+        {
+            add { }
+            remove { }
+        }
+
+        public Result Start()
+        {
+            Starts++;
+            return Result.Failure(new OperationError(ErrorCode.DeviceUnavailable, "No battery."));
+        }
+
+        public void Stop()
+        {
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private sealed class NoBluetoothEvents : IBluetoothConnections
+    {
+        public int Starts { get; private set; }
+
+        public event Action<string?>? Connected
+        {
+            add { }
+            remove { }
+        }
+
+        public Result Start()
+        {
+            Starts++;
+            return Result.Failure(new OperationError(ErrorCode.AccessDenied, "No Bluetooth events."));
+        }
+
+        public void Stop()
+        {
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
     private sealed class NoFocusMode : IFocusModeControl
     {
         private static readonly OperationError Error = new(ErrorCode.Unsupported, "No quiet-hours service.");
@@ -350,6 +400,8 @@ public sealed class EverythingUnavailableTests
             s.AddSingleton<IDisplayDuplication>(new NoLayout());
             s.AddSingleton<IPointerClickWatcher>(new NoClicks());
             s.AddSingleton<IFullscreenMonitor>(new NoForeground());
+            s.AddSingleton<IPowerSource>(new NoBattery());
+            s.AddSingleton<IBluetoothConnections>(new NoBluetoothEvents());
         });
 
         var settingsService = services.GetRequiredService<SettingsService>();
@@ -426,6 +478,12 @@ public sealed class EverythingUnavailableTests
         var guardSet = new Lunar.Application.Shell.IslandGuardSet(viewModel.SetGuards);
         using var outsideClicks = new OutsideClickController(window, viewModel, noClicks, settingsService, guardSet, new DispatcherOneShotTimer(), toUi);
         using var openShortcut = new Lunar.Application.Shell.UseCases.OpenIslandShortcut(new ScreenTranslationUiTests.FakeShortcut { Taken = true }, settingsService, log: log);
+        // Sprint 14 (ADR-0038): no battery, no Bluetooth events, and levels that cannot be read, with both notice switches on.
+        Wait(settingsService.UpdateAsync(s => s with { Notices = s.Notices with { Levels = true } }, CancellationToken.None));
+        using var notices = new IslandNotices(viewModel, activity, shell, navigation, services.GetRequiredService<Lunar.Application.Notices.NoticeMonitor>(), queue,
+            services.GetRequiredService<IVolumeService>(), brightnessService, settingsService, () => visibility.IsHidden, new DispatcherOneShotTimer(), toUi);
+        Assert.Equal(1, ((NoBattery)services.GetRequiredService<IPowerSource>()).Starts);
+        Assert.Equal(1, ((NoBluetoothEvents)services.GetRequiredService<IBluetoothConnections>()).Starts);
         try
         {
             position.Start();

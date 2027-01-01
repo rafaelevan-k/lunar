@@ -154,10 +154,12 @@ public sealed class IslandLookTests
 
             Island = new IslandViewModel();
             Navigation = new PageNavigationViewModel(["System", "Media", "Pomodoro", "Converter", "Notes", "Usage"]);
-            var brightnessService = new FakeBrightnessService();
+            var brightnessService = Brightness = new FakeBrightnessService();
+            Settings = settings;
+            Post = post;
             var brightness = Own(new BrightnessCardViewModel(brightnessService, Own(new Lunar.Application.System.UseCases.BrightnessWriter(brightnessService)),
                 () => null, launcher, post, new ManualTimer()));
-            var system = Own(new SystemPageViewModel(new FakeVolumeService(), new FakeWifiService(), new FakeBluetoothService(), services.GetRequiredService<ILocaleClock>(), launcher, post)
+            var system = Own(new SystemPageViewModel(Volume, new FakeWifiService(), new FakeBluetoothService(), services.GetRequiredService<ILocaleClock>(), launcher, post)
             {
                 Brightness = brightness
             });
@@ -165,7 +167,7 @@ public sealed class IslandLookTests
                 services.GetRequiredService<SeekMedia>(), post));
             FocusService = services.GetRequiredService<PomodoroService>();
             Focus = Own(new PomodoroPageViewModel(FocusService, launcher, post));
-            var queue = Own(new ConverterQueueViewModel(services.GetRequiredService<StartConversion>(), services.GetRequiredService<IConversionQueue>(), new RecordingRevealer(), post, null));
+            var queue = Conversions = Own(new ConverterQueueViewModel(services.GetRequiredService<StartConversion>(), services.GetRequiredService<IConversionQueue>(), new RecordingRevealer(), post, null));
             var converter = Own(new ConverterPageViewModel(services.GetRequiredService<IConversionPlanner>(), services.GetRequiredService<IRendererAvailability>(),
                 services.GetRequiredService<IFilePicker>(), services.GetRequiredService<IFolderPicker>(), queue, post, null));
             var notes = Own(new NotesPageViewModel(services.GetRequiredService<NotesService>(), post, new DispatcherOneShotTimer(), new DispatcherOneShotTimer()));
@@ -228,6 +230,16 @@ public sealed class IslandLookTests
         }
 
         public FakeMediaService Media { get; } = new();
+
+        public FakeVolumeService Volume { get; } = new();
+
+        public FakeBrightnessService Brightness { get; }
+
+        public ConverterQueueViewModel Conversions { get; }
+
+        public SettingsService Settings { get; }
+
+        public Action<Action> Post { get; }
 
         public MediaPageViewModel MediaPage { get; }
 

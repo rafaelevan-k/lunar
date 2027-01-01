@@ -605,6 +605,22 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Settings.PageDown" xml:space="preserve"><value>Move {0} down</value></data>
   <data name="Settings.PageShow" xml:space="preserve"><value>Show {0}</value></data>
   <data name="Island.DropToConvert" xml:space="preserve"><value>Drop to convert</value></data>
+  <data name="Notice.Percent" xml:space="preserve"><value>{0}%</value></data>
+  <data name="Notice.Charger" xml:space="preserve"><value>Plugged in</value></data>
+  <data name="Notice.BatteryLow" xml:space="preserve"><value>Battery low</value></data>
+  <data name="Notice.BluetoothDevice" xml:space="preserve"><value>Bluetooth</value></data>
+  <data name="Notice.Connected" xml:space="preserve"><value>Connected</value></data>
+  <data name="Notice.Converted" xml:space="preserve"><value>Converted</value></data>
+  <data name="Notice.NotConverted" xml:space="preserve"><value>Not converted</value></data>
+  <data name="Notice.OneFile" xml:space="preserve"><value>1 file</value></data>
+  <data name="Notice.Files" xml:space="preserve"><value>{0} files</value></data>
+  <data name="Notice.Volume" xml:space="preserve"><value>Volume</value></data>
+  <data name="Notice.Muted" xml:space="preserve"><value>Muted</value></data>
+  <data name="Notice.Brightness" xml:space="preserve"><value>Brightness</value></data>
+  <data name="Settings.Notices" xml:space="preserve"><value>Short notices in the island</value></data>
+  <data name="Settings.NoticesHint" xml:space="preserve"><value>For about 2.5 seconds: the charger is connected, the battery is low, a Bluetooth device connects, or files are converted. Never while you record.</value></data>
+  <data name="Settings.LevelNotices" xml:space="preserve"><value>Also for volume and brightness</value></data>
+  <data name="Settings.LevelNoticesHint" xml:space="preserve"><value>Windows already shows its own bar for these, so you would see both.</value></data>
   <data name="Card.AllPages" xml:space="preserve"><value>All pages</value></data>
   <data name="Card.FocusProgress" xml:space="preserve"><value>Part of the session that has passed</value></data>
   <data name="Settings.HideInFullscreen" xml:space="preserve"><value>Hide the island in full-screen apps</value></data>

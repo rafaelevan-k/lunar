@@ -180,6 +180,34 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
+              <TextBlock Text="{res:Text Settings.Notices}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
+              <TextBlock Text="{res:Text Settings.NoticesHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button x:Name="NoticesSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center"
+                    c:SwitchState.IsOn="{Binding NoticesOn}" Command="{Binding ToggleNoticesCommand}"
+                    automation:AutomationProperties.Name="{res:Text Settings.Notices}"
+                    automation:AutomationProperties.HelpText="{res:Text Settings.NoticesHint}" />
+          </Grid>
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="{res:Text Settings.LevelNotices}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
+              <TextBlock Text="{res:Text Settings.LevelNoticesHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button x:Name="LevelNoticesSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center"
+                    c:SwitchState.IsOn="{Binding LevelNotices}" Command="{Binding ToggleLevelNoticesCommand}"
+                    automation:AutomationProperties.Name="{res:Text Settings.LevelNotices}"
+                    automation:AutomationProperties.HelpText="{res:Text Settings.LevelNoticesHint}" />
+          </Grid>
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
               <TextBlock Text="{res:Text Settings.HideInFullscreen}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
               <TextBlock Text="{res:Text Settings.HideInFullscreenHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
             </StackPanel>

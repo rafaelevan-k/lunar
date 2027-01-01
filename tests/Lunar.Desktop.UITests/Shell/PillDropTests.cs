@@ -33,7 +33,7 @@ public sealed class PillDropTests
     private static string? Said(Rig rig)
     {
         rig.Settle(); // content is in the tree after the next layout
-        return rig.Shell.Children.OfType<ContentControl>().Select(c => c.Content).OfType<NoticePillView>().FirstOrDefault(v => v.IsVisible)?.Words;
+        return rig.Shell.Children.OfType<ContentControl>().Select(c => c.Content).OfType<NoticePillView>().FirstOrDefault(v => v.IsVisible)?.Message?.Words;
     }
 
     [Theory]
@@ -140,7 +140,7 @@ public sealed class PillDropTests
                     using var rig = new Rig();
                     rig.UseStyle(style);
                     var view = new NoticePillView();
-                    view.Show("\uE8AB", Lunar.Desktop.Resources.Strings.All(language)["Island.DropToConvert"]);
+                    view.Show(new PillMessage("\uE8AB", Lunar.Desktop.Resources.Strings.All(language)["Island.DropToConvert"]));
                     rig.Activity.SetBanner(IslandBanner.Drop, view);
                     rig.Rest();
                     SecondActivityTests.SavePicture(rig, dir, $"drop-{style}-{language}");
