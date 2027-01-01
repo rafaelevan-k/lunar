@@ -1065,7 +1065,7 @@ public sealed partial class SettingsWindowTests
         Pump();
         Assert.Equal("Dark", rig.Window.SoftPalette);
         var background = ((SolidColorBrush)rig.Window.Background).Color;
-        Assert.Equal((Color)ColorConverter.ConvertFromString("#1B1C20"), background);
+        Assert.Equal((Color)ColorConverter.ConvertFromString("#17181C"), background);
         var dir = System.Environment.GetEnvironmentVariable("LUNAR_RENDER_DIR");
         if (!string.IsNullOrEmpty(dir))
         {
@@ -1081,6 +1081,41 @@ public sealed partial class SettingsWindowTests
             using var file = File.Create(System.IO.Path.Combine(dir, "6-settings-soft.png"));
             encoder.Save(file);
         }
+    });
+
+    // FE-66, ADR-0048: one rule for the outline of every control.
+    [Fact]
+    public void EveryControlHasTheOneFaceAndNoLineOfItsOwn() => RunOnSta(() =>
+    {
+        using var rig = new Rig(openShortcut: true, translation: true);
+        Pump();
+        var seen = 0;
+        rig.InEachCategory(category =>
+        {
+            foreach (var control in Descendants<Control>(rig.Window).Where(c => Shown(c) && c.ActualWidth > 0
+                && (c is System.Windows.Controls.Primitives.ButtonBase and not System.Windows.Controls.Primitives.RepeatButton or PasswordBox or ListBoxItem || (c is TextBox { Style: not null } box && box.Name != "TranslationSignUp"))))
+            {
+                seen++;
+                var face = Descendants<SoftFace>(control).FirstOrDefault();
+                Assert.True(face is not null, $"{category}: {control.GetType().Name} {control.Name} has another face.");
+                Assert.False(face.AlwaysLined);
+                Assert.Null(control.FocusVisualStyle);
+                Assert.All(Descendants<Border>(control), border => Assert.Equal(new Thickness(0), border.BorderThickness));
+            }
+
+            foreach (var card in Descendants<Border>(rig.Window.ContentScroll).Where(b => b.TemplatedParent is null))
+                Assert.Equal(new Thickness(0), card.BorderThickness);
+        });
+        Assert.True(seen > 60, seen.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    });
+
+    [Fact]
+    public void InHighContrastEveryControlKeepsALine() => RunOnSta(() =>
+    {
+        using var rig = new Rig(openShortcut: true, translation: true);
+        Pump();
+        rig.Window.Resources[SystemParameters.HighContrastKey] = true;
+        rig.InEachCategory(_ => Assert.All(Descendants<SoftFace>(rig.Window).Where(Shown), face => Assert.True(face.AlwaysLined)));
     });
 
     // FE-45, ADR-0032 §3.

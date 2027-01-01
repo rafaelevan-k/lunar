@@ -27,7 +27,7 @@
     <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
       <StackPanel>
         <!-- The picture: the top of a screen with the closed island in it, in the style and with the eyes that are chosen. It carries no words. -->
-        <Border Height="100" CornerRadius="12" Background="{DynamicResource Lunar.Brush.Surface}" BorderBrush="{DynamicResource Lunar.Brush.Border}" BorderThickness="1">
+        <Border Height="100" CornerRadius="12" Background="{DynamicResource Lunar.Brush.Surface}">
           <Grid x:Name="Picture" IsHitTestVisible="False">
             <Border x:Name="Island" Width="168" Height="36" VerticalAlignment="Top" HorizontalAlignment="Center" Background="{DynamicResource Lunar.Brush.Background}"
                     BorderBrush="{DynamicResource Lunar.Brush.Border}">

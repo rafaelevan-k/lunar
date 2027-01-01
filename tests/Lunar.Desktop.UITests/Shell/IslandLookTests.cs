@@ -80,7 +80,12 @@ public sealed class IslandLookTests
         thread.Start();
         thread.Join();
         if (failure is not null)
+        {
+            // A test that skips itself is skipped, not failed: xunit only sees that when its own exception arrives unwrapped.
+            if (failure.Message.StartsWith("$XunitDynamicSkip$", StringComparison.Ordinal))
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failure);
             throw new InvalidOperationException("WPF island look check failed.", failure);
+        }
     }
 
     internal static void Pump(Func<bool> done)

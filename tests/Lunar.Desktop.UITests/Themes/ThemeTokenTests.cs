@@ -189,10 +189,17 @@ public sealed class ThemeTokenTests
         var soft = Load(Path.Combine("Themes", $"Colors.Settings.{name}.xaml")).Root!.Elements()
             .Where(e => e.Name.LocalName == "Color")
             .ToDictionary(e => (string)e.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml"))!, e => e.Value.Trim());
-        foreach (var surface in new[] { "Lunar.Color.Background", "Lunar.Color.Surface" })
+        foreach (var surface in new[] { "Background", "Sidebar", "Surface", "Control", "ControlHover", "ControlPressed" }.Select(name => "Lunar.Color." + name))
         {
             Assert.True(Contrast(soft["Lunar.Color.TextPrimary"], soft[surface]) >= 4.5, surface);
             Assert.True(Contrast(soft["Lunar.Color.TextSecondary"], soft[surface]) >= 4.5, surface);
+        }
+
+        Assert.True(Contrast(soft["Lunar.Color.OnAccent"], soft["Lunar.Color.Accent"]) >= 4.5);
+        foreach (var surface in new[] { "Background", "Sidebar", "Surface" })
+        {
+            Assert.True(Contrast(soft["Lunar.Color.Focus"], soft["Lunar.Color." + surface]) >= 3, "the keyboard ring on " + surface);
+            Assert.True(Contrast(soft["Lunar.Color.Accent"], soft["Lunar.Color." + surface]) >= 3, "what is on, on " + surface);
         }
 
         var lunar = Load(Path.Combine("Themes", $"Colors.{name}.xaml")).Root!.Elements()

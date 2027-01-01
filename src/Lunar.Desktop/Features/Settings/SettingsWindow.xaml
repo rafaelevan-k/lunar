@@ -13,15 +13,6 @@
   <Window.Resources>
     <BooleanToVisibilityConverter x:Key="BoolToVisible" />
 
-    <Style x:Key="Card" TargetType="Border">
-      <Setter Property="Background" Value="{DynamicResource Lunar.Brush.Surface}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource Lunar.Brush.Border}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="12" />
-      <Setter Property="Padding" Value="14" />
-      <Setter Property="Margin" Value="0,0,0,12" />
-    </Style>
-
     <Style x:Key="SectionTitle" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.TextPrimary}" />
       <Setter Property="FontSize" Value="{DynamicResource Lunar.Font.Size.Subtitle}" />
@@ -46,30 +37,17 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
-            <Grid Margin="0,1" Background="Transparent">
-              <Rectangle x:Name="FocusRing" RadiusX="9" RadiusY="9" StrokeThickness="2" Stroke="{DynamicResource Lunar.Brush.Focus}" Visibility="Collapsed" />
-              <Border x:Name="Face" Margin="3" CornerRadius="7" Padding="9,6">
-                <StackPanel Orientation="Horizontal">
-                  <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Width="26" VerticalAlignment="Center" />
-                  <ContentPresenter VerticalAlignment="Center" />
-                </StackPanel>
-              </Border>
-              <!-- Not colour alone: the selected one also has a bar and heavier words. -->
-              <Rectangle x:Name="Bar" Width="3" Height="16" RadiusX="1.5" RadiusY="1.5" Margin="3,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
-                         Fill="{DynamicResource Lunar.Brush.Accent}" Visibility="Collapsed" />
-            </Grid>
+            <c:SoftFace x:Name="Face" Style="{DynamicResource Lunar.Style.SoftFace}" Margin="4,2" Fill="Transparent" OnFill="{DynamicResource Lunar.Brush.Control}" IsOn="{TemplateBinding IsSelected}">
+              <StackPanel Orientation="Horizontal" Margin="9,7">
+                <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Width="26" VerticalAlignment="Center" />
+                <ContentPresenter VerticalAlignment="Center" />
+              </StackPanel>
+            </c:SoftFace>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.TextPrimary}" />
-              </Trigger>
+              <!-- Not colour alone: the selected one also has heavier words. -->
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Face" Property="Background" Value="{DynamicResource Lunar.Brush.Surface}" />
-                <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
                 <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.TextPrimary}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
-              </Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -115,7 +93,7 @@
       <TextBlock x:Name="CategoryTitle" Text="{Binding SelectedItem.Content, ElementName=Categories}" Style="{DynamicResource Lunar.Text.Title}" FontWeight="SemiBold" Margin="0,0,0,12"
                  automation:AutomationProperties.HeadingLevel="Level1" />
       <!-- A repair made when Lunar started, or a newer file that cannot be changed; and why the last change did not happen. -->
-      <Border x:Name="NoticeCard" Style="{StaticResource Card}" Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisible}}"
+      <Border x:Name="NoticeCard" Style="{DynamicResource Lunar.Style.SoftCard}" Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisible}}"
               automation:AutomationProperties.LiveSetting="Polite">
         <StackPanel>
           <TextBlock x:Name="NoticeText" Text="{Binding Notice}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
@@ -123,7 +101,7 @@
                   Style="{DynamicResource Lunar.Style.ActionButton}" automation:AutomationProperties.Name="{res:Text X.DismissThisNotice}" />
         </StackPanel>
       </Border>
-      <Border x:Name="ProblemCard" Style="{StaticResource Card}" Visibility="{Binding HasProblem, Converter={StaticResource BoolToVisible}}"
+      <Border x:Name="ProblemCard" Style="{DynamicResource Lunar.Style.SoftCard}" Visibility="{Binding HasProblem, Converter={StaticResource BoolToVisible}}"
               automation:AutomationProperties.LiveSetting="Assertive">
         <TextBlock x:Name="ProblemText" Text="{Binding Problem}" Style="{DynamicResource Lunar.Text.Error}" TextWrapping="Wrap" />
       </Border>
@@ -133,7 +111,7 @@
       <Grid Margin="14,0,20,12">
       <StackPanel x:Name="GeneralPage" Visibility="Collapsed">
       <!-- Start with Windows (BE-29 registration, wired in FE-26): what Windows has, read again whenever the window is brought forward. -->
-      <Border Style="{StaticResource Card}">
+      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
@@ -150,7 +128,7 @@
         </Grid>
       </Border>
 
-      <Border Style="{StaticResource Card}">
+      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
         <StackPanel>
           <TextBlock Text="{res:Text Settings.LanguageHeading}" Style="{StaticResource SectionTitle}" />
           <ItemsControl x:Name="LanguageList" ItemsSource="{Binding Languages}" Focusable="False" IsTabStop="False" automation:AutomationProperties.Name="{res:Text Settings.LanguageHeading}">
@@ -172,7 +150,7 @@
         </StackPanel>
       </Border>
 
-      <Border Style="{StaticResource Card}" Visibility="{Binding HasIntroduction, Converter={StaticResource BoolToVisible}}">
+      <Border Style="{DynamicResource Lunar.Style.SoftCard}" Visibility="{Binding HasIntroduction, Converter={StaticResource BoolToVisible}}">
         <StackPanel>
           <TextBlock Text="{res:Text Settings.IntroductionHeading}" Style="{StaticResource SectionTitle}" />
           <Button x:Name="IntroductionButton" Content="{res:Text Settings.ShowIntroduction}" Command="{Binding ShowIntroductionCommand}" HorizontalAlignment="Left"
@@ -180,7 +158,7 @@
         </StackPanel>
       </Border>
 
-      <Border Style="{StaticResource Card}">
+      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
         <StackPanel>
           <TextBlock Text="{res:Text X.Reset}" Style="{StaticResource SectionTitle}" />
           <StackPanel Visibility="{Binding IsNotConfirmingReset, Converter={StaticResource BoolToVisible}}">
@@ -202,7 +180,7 @@
       </StackPanel>
 
       <StackPanel x:Name="IslandPage" Visibility="Collapsed">
-      <Border Style="{StaticResource Card}">
+      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
         <StackPanel>
           <TextBlock Text="{res:Text X.Display}" Style="{StaticResource SectionTitle}" />
           <TextBlock Text="{res:Text X.ShowLunarOn}" Style="{DynamicResource Lunar.Text.Secondary}" Margin="0,0,0,6" />
@@ -231,7 +209,7 @@
         </StackPanel>
       </Border>
 
-      <Border Style="{StaticResource Card}">
+      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
         <StackPanel>
           <Grid Margin="0">
             <Grid.ColumnDefinitions>
@@ -281,7 +259,7 @@
       </Border>
 
       <!-- ADR-0032: the shortcut that opens the island. -->
-      <Border Visibility="{Binding HasOpenShortcut, Converter={StaticResource BoolToVisible}}" Style="{StaticResource Card}">
+      <Border Visibility="{Binding HasOpenShortcut, Converter={StaticResource BoolToVisible}}" Style="{DynamicResource Lunar.Style.SoftCard}">
         <StackPanel>
           <StackPanel x:Name="OpenShortcutRow" Margin="0" Visibility="{Binding HasOpenShortcut, Converter={StaticResource BoolToVisible}}">
             <Grid>
@@ -312,7 +290,7 @@
       </Border>
 
       <!-- ADR-0041: the pages in the user's order. The buttons are the keyboard's way too. -->
-      <Border Style="{StaticResource Card}">
+      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
         <StackPanel>
           <TextBlock Text="{res:Text Settings.PagesHeading}" Style="{StaticResource SectionTitle}" />
           <ItemsControl x:Name="PageList" ItemsSource="{Binding Pages}" Focusable="False" IsTabStop="False" automation:AutomationProperties.Name="{res:Text Settings.PagesHeading}">
@@ -342,7 +320,7 @@
       </StackPanel>
 
       <StackPanel x:Name="AppearancePage" Visibility="Collapsed">
-      <Border Style="{StaticResource Card}">
+      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
         <StackPanel>
           <TextBlock Text="{res:Text X.Theme}" Style="{DynamicResource Lunar.Text.Secondary}" Margin="0,0,0,6" />
           <ItemsControl x:Name="ThemeList" ItemsSource="{Binding Themes}" Focusable="False" IsTabStop="False" automation:AutomationProperties.Name="{res:Text X.Theme}">
@@ -411,7 +389,7 @@
         </StackPanel>
       </Border>
 
-      <Border Style="{StaticResource Card}">
+      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
         <StackPanel>
           <Grid Margin="0">
             <Grid.ColumnDefinitions>
@@ -475,7 +453,7 @@
 
       <StackPanel x:Name="NoticesPage" Visibility="Collapsed">
       <!-- ADR-0045: what Windows would show in the corner comes down from the island instead. -->
-      <Border Style="{StaticResource Card}">
+      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
         <StackPanel>
           <Grid Margin="0">
             <Grid.ColumnDefinitions>
@@ -524,7 +502,7 @@
         </StackPanel>
       </Border>
 
-      <Border Style="{StaticResource Card}">
+      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
         <StackPanel>
           <Grid Margin="0">
             <Grid.ColumnDefinitions>
@@ -560,7 +538,7 @@
       </StackPanel>
 
       <StackPanel x:Name="ConverterPage" Visibility="Collapsed">
-      <Border Style="{StaticResource Card}">
+      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
         <StackPanel>
           <TextBlock Text="{res:Text X.WhereConvertedFilesGo}" Style="{DynamicResource Lunar.Text.Secondary}" />
           <TextBlock x:Name="FolderText" Text="{Binding OutputFolderText}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" Margin="0,2,0,8"
@@ -577,7 +555,7 @@
 
       <StackPanel x:Name="TranslationPage" Visibility="Collapsed">
       <!-- ADR-0028, FE-41: screen translation with the user's own free Azure Translator key. -->
-      <Border x:Name="TranslationCard" Style="{StaticResource Card}" Visibility="{Binding HasTranslation, Converter={StaticResource BoolToVisible}}">
+      <Border x:Name="TranslationCard" Style="{DynamicResource Lunar.Style.SoftCard}" Visibility="{Binding HasTranslation, Converter={StaticResource BoolToVisible}}">
         <StackPanel DataContext="{Binding Translation}">
           <Grid>
             <Grid.ColumnDefinitions>
@@ -650,7 +628,7 @@
 
       <StackPanel x:Name="PrivacyPage" Visibility="Collapsed">
       <!-- ADR-0046: this PC first; the service only after the user allowed it. What was found stays here until the user removes it. -->
-      <Border Style="{StaticResource Card}">
+      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
         <StackPanel>
           <Grid Margin="0">
             <Grid.ColumnDefinitions>
@@ -679,7 +657,7 @@
         </StackPanel>
       </Border>
 
-      <Border Style="{StaticResource Card}">
+      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
         <StackPanel>
           <Grid>
             <Grid.ColumnDefinitions>
@@ -732,7 +710,7 @@
 
       <StackPanel x:Name="UpdatesPage" Visibility="Collapsed">
       <!-- FE-38, ADR-0025: the update switch, and the same Install now as the pop-up, reachable by keyboard. -->
-      <Border x:Name="UpdatesCard" Style="{StaticResource Card}">
+      <Border x:Name="UpdatesCard" Style="{DynamicResource Lunar.Style.SoftCard}">
         <StackPanel>
           <Grid>
             <Grid.ColumnDefinitions>
