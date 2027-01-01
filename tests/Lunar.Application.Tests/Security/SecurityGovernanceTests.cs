@@ -46,6 +46,7 @@ public sealed partial class SecurityGovernanceTests
 
         Assert.Equal(
             [
+                "src/Lunar.Infrastructure/Lyrics/LrclibLyricsSource.cs",     // ADR-0046: title and artist, only after the user allowed it
                 "src/Lunar.Infrastructure/Translate/AzureTextTranslator.cs", // ADR-0028: recognised text, only after a key and consent
                 "src/Lunar.Infrastructure/Updates/GitHubReleaseFeed.cs", // ADR-0025: the latest release, once a day, switch in Settings
                 "src/Lunar.Infrastructure/Usage/AnthropicUsageSource.cs",
@@ -92,6 +93,16 @@ public sealed partial class SecurityGovernanceTests
     }
 
     [Fact]
+    public void TheLyricsAdapterOnlyKnowsOneAddressOverHttps()
+    {
+        var text = File.ReadAllText(Path.Combine(Root, "src", "Lunar.Infrastructure", "Lyrics", "LrclibLyricsSource.cs"));
+        var addresses = AbsoluteUrl().Matches(text).Select(m => m.Value.TrimEnd('"', ')', ';', ',')).Distinct().ToList();
+
+        Assert.Equal(["https://lrclib.net/api/search"], addresses);
+        Assert.DoesNotContain("http://", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void OnlyTheUpdateFeedChecksForUpdatesAndNothingElseDownloads()
     {
         var offenders = FilesContaining(
@@ -115,6 +126,7 @@ public sealed partial class SecurityGovernanceTests
                 "src/Lunar.Conversion/Providers/LibreOfficeRendererProvider.cs", // the optional layout engine, argument list, no shell
                 "src/Lunar.Windows/Environment/WindowsOutputRevealer.cs",        // Explorer, to show a result
                 "src/Lunar.Windows/Environment/WindowsSettingsLauncher.cs",      // a fixed ms-settings address
+                "src/Lunar.Windows/Notifications/WindowsAppLauncher.cs",         // ADR-0045: an entry of the shell's Applications folder, checked id, no arguments
                 "src/Lunar.Windows/Updates/MsiUpdateInstaller.cs"                // ADR-0025: System32 msiexec on a checked MSI, argument list, no shell
             ],
             offenders);

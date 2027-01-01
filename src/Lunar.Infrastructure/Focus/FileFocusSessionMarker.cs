@@ -4,17 +4,22 @@ using Lunar.Domain.Shared;
 
 namespace Lunar.Infrastructure.Focus;
 
-/// <summary>A small file beside the settings that exists only during a focus session in which Lunar turned Do Not Disturb on (ADR-0023).</summary>
+/// <summary>
+/// A small file beside the settings that exists only while Lunar has turned Do Not Disturb on: for a focus session (ADR-0023), or, under
+/// <see cref="BannersFileName"/>, to hold Windows' banners back (ADR-0045). Each has a file of its own, so neither can undo the other's repair.
+/// </summary>
 public sealed class FileFocusSessionMarker : IFocusSessionMarker
 {
+    public const string BannersFileName = "banners.marker";
     internal const string FileName = "focus.marker";
     private const int MaxBytes = 1024;
     private readonly string _path;
 
-    public FileFocusSessionMarker(string? appDataFolder = null)
+    public FileFocusSessionMarker(string? appDataFolder = null, string fileName = FileName)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         var root = appDataFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lunar");
-        _path = Path.Combine(root, FileName);
+        _path = Path.Combine(root, fileName);
     }
 
     public async Task<Result<string?>> ReadAsync(CancellationToken ct)
