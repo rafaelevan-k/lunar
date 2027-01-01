@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Lunar.Application.Abstractions.Shell;
 
 namespace Lunar.Desktop.Features.Settings;
 
@@ -19,6 +20,9 @@ public partial class SettingsWindow : Window
     public SettingsWindow()
     {
         InitializeComponent();
+        // On a small or strongly scaled screen the window still fits.
+        Width = Math.Max(MinWidth, Math.Min(Width, SystemParameters.WorkArea.Width - 24));
+        Height = Math.Max(MinHeight, Math.Min(Height, SystemParameters.WorkArea.Height - 24));
         _palette = new SoftPalette(this);
         _focus = new ChoiceFocus(this);
         _pages = [GeneralPage, IslandPage, AppearancePage, NoticesPage, ConverterPage, TranslationPage, PrivacyPage, UpdatesPage];
@@ -35,6 +39,12 @@ public partial class SettingsWindow : Window
     private readonly SoftPalette _palette;
     private readonly ChoiceFocus _focus;
     private INotifyPropertyChanged? _source;
+
+    /// <summary>Set before the window is shown: the title bar then has the colour of the window.</summary>
+    internal IWindowFrame? Frame
+    {
+        set => _palette.Frame = value;
+    }
 
     /// <summary>Shows one category.</summary>
     internal void Select(SettingsCategory category) => Categories.SelectedIndex = (int)category;

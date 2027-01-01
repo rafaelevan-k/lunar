@@ -29,5 +29,40 @@
   <SolidColorBrush x:Key="Lunar.Brush.Focus" Color="#3F5BD6" />
   <SolidColorBrush x:Key="Lunar.Brush.Border" Color="#D6D8DD" />
   <SolidColorBrush x:Key="Lunar.Brush.Line" Color="#26000000" />
+  <SolidColorBrush x:Key="Lunar.Brush.Separator" Color="#12000000" />
+  <!-- Behind the icon of each category, with a white glyph. Decoration only. -->
+  <SolidColorBrush x:Key="Lunar.Brush.OnCategory" Color="#FFFFFF" />
+  <LinearGradientBrush x:Key="Lunar.Brush.Category.General" StartPoint="0.3,0" EndPoint="0.7,1">
+    <GradientStop Offset="0" Color="#8E95A3" />
+    <GradientStop Offset="1" Color="#6C7280" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Lunar.Brush.Category.Island" StartPoint="0.3,0" EndPoint="0.7,1">
+    <GradientStop Offset="0" Color="#5B8CFF" />
+    <GradientStop Offset="1" Color="#3A5BE0" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Lunar.Brush.Category.Appearance" StartPoint="0.3,0" EndPoint="0.7,1">
+    <GradientStop Offset="0" Color="#C77DFF" />
+    <GradientStop Offset="1" Color="#8A4BE0" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Lunar.Brush.Category.Notices" StartPoint="0.3,0" EndPoint="0.7,1">
+    <GradientStop Offset="0" Color="#FF7E6B" />
+    <GradientStop Offset="1" Color="#E5484D" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Lunar.Brush.Category.Converter" StartPoint="0.3,0" EndPoint="0.7,1">
+    <GradientStop Offset="0" Color="#F7A93B" />
+    <GradientStop Offset="1" Color="#DB7A12" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Lunar.Brush.Category.Translation" StartPoint="0.3,0" EndPoint="0.7,1">
+    <GradientStop Offset="0" Color="#33BFA6" />
+    <GradientStop Offset="1" Color="#138A78" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Lunar.Brush.Category.Privacy" StartPoint="0.3,0" EndPoint="0.7,1">
+    <GradientStop Offset="0" Color="#54BA64" />
+    <GradientStop Offset="1" Color="#2A8F42" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Lunar.Brush.Category.Updates" StartPoint="0.3,0" EndPoint="0.7,1">
+    <GradientStop Offset="0" Color="#42B5E4" />
+    <GradientStop Offset="1" Color="#1A84BD" />
+  </LinearGradientBrush>
   <Thickness x:Key="Lunar.Thickness.Outline">1</Thickness>
 </ResourceDictionary>

@@ -221,6 +221,8 @@ public static class ServiceRegistration
         services.AddSingleton<ISystemSettingsLauncher>(sp => new WindowsSettingsLauncher(sp.GetRequiredService<IDiagnosticLog>()));
         // Every Lunar window is hidden from screen sharing, screenshots and recordings, always (ADR-0019, BE-35, FE-30).
         services.AddSingleton<ICaptureExclusion>(sp => new WindowsCaptureExclusion(sp.GetRequiredService<IDiagnosticLog>()));
+        // ADR-0048: the title bar of Settings and the introduction in the colour of the window.
+        services.AddSingleton<IWindowFrame, Lunar.Windows.Shell.WindowsWindowFrame>();
         // ADR-0029: is Windows duplicating the screen (a projector in Duplicate mode); the island hides itself while it is.
         services.AddSingleton<IDisplayDuplication>(sp => new Lunar.Windows.Display.WindowsDisplayDuplication(sp.GetRequiredService<IDiagnosticLog>()));
         // ADR-0030: clicks elsewhere close the open island. Nothing listens until the island is open.

@@ -487,13 +487,15 @@ public partial class App : System.Windows.Application
             translation: _translationSettings,
             openShortcut: _openShortcutSettings,
             showIntroduction: () => _introduction?.Show(),
-            forgetLyrics: ForgetLyricsAsync);
+            forgetLyrics: ForgetLyricsAsync,
+            frame: _services.GetRequiredService<IWindowFrame>());
         _introduction = new IntroductionLauncher(
             _settingsService,
             _settingsWindow.NewModel,
             () => openShortcut.State == Lunar.Application.Shell.UseCases.OpenShortcutState.Working ? _settingsService.Current.Island.OpenShortcut : null,
             _capture,
-            _log);
+            _log,
+            frame: _services.GetRequiredService<IWindowFrame>());
         _settingsApplier = new SettingsApplier(
             _settingsService,
             toUi,

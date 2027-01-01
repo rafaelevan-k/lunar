@@ -10,6 +10,8 @@
   <SolidColorBrush x:Key="Lunar.Brush.Line" Color="{DynamicResource Lunar.Color.Border}" />
   <SolidColorBrush x:Key="Lunar.Brush.ControlPressed" Color="{DynamicResource Lunar.Color.Surface}" />
   <SolidColorBrush x:Key="Lunar.Brush.Sidebar" Color="{DynamicResource Lunar.Color.Surface}" />
+  <SolidColorBrush x:Key="Lunar.Brush.Separator" Color="{DynamicResource Lunar.Color.Border}" />
+  <SolidColorBrush x:Key="Lunar.Brush.OnCategory" Color="{DynamicResource Lunar.Color.TextPrimary}" />
 
   <!-- By its key: an element inside a template does not find a style of the window by its type. -->
   <Style x:Key="Lunar.Style.SoftFace" TargetType="c:SoftFace">
@@ -115,6 +117,57 @@
     </Setter>
   </Style>
 
+  <!-- A few choices in one track. They go on in a second line where they do not fit in one. -->
+  <Style x:Key="Lunar.Style.Segments" TargetType="ItemsControl">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="ItemsPanel">
+      <Setter.Value>
+        <ItemsPanelTemplate>
+          <WrapPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+      </Setter.Value>
+    </Setter>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ItemsControl">
+          <Border Background="{DynamicResource Lunar.Brush.Control}" CornerRadius="10" Padding="2">
+            <ItemsPresenter />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="Lunar.Style.Segment" TargetType="RadioButton" BasedOn="{StaticResource Lunar.Style.ChoiceRadio}">
+    <Setter Property="Margin" Value="1" />
+    <Setter Property="Padding" Value="13,4" />
+    <Setter Property="MinHeight" Value="30" />
+  </Style>
+
+  <!-- One setting: words on the left, its control on the right, or below where there is no room. -->
+  <Style TargetType="c:SettingRow">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="c:SettingRow">
+          <c:SettingRowPanel Margin="0,11" MinHeight="30">
+            <StackPanel>
+              <TextBlock Text="{TemplateBinding Title}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
+              <TextBlock x:Name="HintLine" Text="{TemplateBinding Hint}" Style="{DynamicResource Lunar.Text.Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
+            </StackPanel>
+            <ContentPresenter />
+          </c:SettingRowPanel>
+          <ControlTemplate.Triggers>
+            <Trigger Property="Hint" Value="">
+              <Setter TargetName="HintLine" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style TargetType="c:IconButton">
     <Setter Property="c:Squish.Enabled" Value="True" />
     <Setter Property="Focusable" Value="True" />
@@ -181,5 +234,10 @@
         <Setter Property="BorderThickness" Value="1" />
       </DataTrigger>
     </Style.Triggers>
+  </Style>
+
+  <!-- A card that holds rows, which bring their own room above and below. -->
+  <Style x:Key="Lunar.Style.SoftGroup" TargetType="Border" BasedOn="{StaticResource Lunar.Style.SoftCard}">
+    <Setter Property="Padding" Value="16,2" />
   </Style>
 </ResourceDictionary>

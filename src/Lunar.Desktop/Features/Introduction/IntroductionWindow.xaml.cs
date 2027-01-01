@@ -33,6 +33,12 @@ public partial class IntroductionWindow : Window
         model.PropertyChanged += OnModelChanged;
     }
 
+    /// <summary>Set before the window is shown: the title bar then has the colour of the window.</summary>
+    internal Lunar.Application.Abstractions.Shell.IWindowFrame? Frame
+    {
+        set => _palette.Frame = value;
+    }
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         ApplyPalettes();

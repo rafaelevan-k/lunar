@@ -4,7 +4,7 @@
         xmlns:res="clr-namespace:Lunar.Desktop.Resources"
         xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
         xmlns:c="clr-namespace:Lunar.Desktop.Controls"
-        Title="{res:Text X.LunarSettings}" Width="720" Height="620" MinWidth="560" MinHeight="420"
+        Title="{res:Text X.LunarSettings}" Width="800" Height="700" MinWidth="560" MinHeight="420"
         WindowStartupLocation="CenterScreen" ShowInTaskbar="True" UseLayoutRounding="True" SnapsToDevicePixels="True"
         Background="{DynamicResource Lunar.Brush.Background}"
         FontFamily="{DynamicResource Lunar.Font.Family}" FontSize="{DynamicResource Lunar.Font.Size.Body}"
@@ -13,11 +13,13 @@
   <Window.Resources>
     <BooleanToVisibilityConverter x:Key="BoolToVisible" />
 
+    <!-- Above a group. -->
     <Style x:Key="SectionTitle" TargetType="TextBlock">
-      <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.TextPrimary}" />
-      <Setter Property="FontSize" Value="{DynamicResource Lunar.Font.Size.Subtitle}" />
+      <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.TextSecondary}" />
+      <Setter Property="FontSize" Value="{DynamicResource Lunar.Font.Size.Caption}" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Margin" Value="0,0,0,8" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="4,4,4,7" />
       <Setter Property="automation:AutomationProperties.HeadingLevel" Value="Level2" />
     </Style>
 
@@ -28,25 +30,49 @@
       <Setter Property="Margin" Value="0,2,0,0" />
     </Style>
 
+    <!-- A message that belongs to the setting above it; no room at all while there is none. -->
+    <Style x:Key="RowNote" TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+      <Setter Property="Margin" Value="0,-4,0,12" />
+      <Style.Triggers>
+        <Trigger Property="Text" Value="">
+          <Setter Property="Margin" Value="0" />
+          <Setter Property="Height" Value="0" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- Below a group, about all of it. -->
+    <Style x:Key="GroupNote" TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+      <Setter Property="Margin" Value="4,-6,4,14" />
+    </Style>
+
     <!-- ADR-0040: one category at a time. A list, so the arrow keys move between them and assistive technology says which one is selected. -->
     <Style x:Key="CategoryItem" TargetType="ListBoxItem">
       <Setter Property="FocusVisualStyle" Value="{x:Null}" />
       <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.TextSecondary}" />
+      <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.TextPrimary}" />
       <Setter Property="automation:AutomationProperties.Name" Value="{Binding Content, RelativeSource={RelativeSource Self}}" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
-            <c:SoftFace x:Name="Face" Style="{DynamicResource Lunar.Style.SoftFace}" Margin="4,2" Fill="Transparent" OnFill="{DynamicResource Lunar.Brush.Control}" IsOn="{TemplateBinding IsSelected}">
-              <StackPanel Orientation="Horizontal" Margin="9,7">
-                <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Width="26" VerticalAlignment="Center" />
-                <ContentPresenter VerticalAlignment="Center" />
-              </StackPanel>
+            <c:SoftFace x:Name="Face" Style="{DynamicResource Lunar.Style.SoftFace}" Margin="0,0,0,2" Fill="Transparent" OnFill="{DynamicResource Lunar.Brush.Control}" IsOn="{TemplateBinding IsSelected}">
+              <DockPanel Margin="8,6">
+                <Border Width="25" Height="25" CornerRadius="7" Margin="0,0,11,0" VerticalAlignment="Center" Background="{TemplateBinding Background}">
+                  <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" FontWeight="Normal"
+                             Foreground="{DynamicResource Lunar.Brush.OnCategory}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <ContentPresenter VerticalAlignment="Center">
+                  <ContentPresenter.Resources>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="TextWrapping" Value="Wrap" />
+                    </Style>
+                  </ContentPresenter.Resources>
+                </ContentPresenter>
+              </DockPanel>
             </c:SoftFace>
             <ControlTemplate.Triggers>
               <!-- Not colour alone: the selected one also has heavier words. -->
               <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.TextPrimary}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
               </Trigger>
             </ControlTemplate.Triggers>
@@ -59,28 +85,32 @@
 
   <Grid>
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="192" />
+      <ColumnDefinition Width="222" />
       <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
 
-    <!-- In the order of SettingsCategory. -->
-    <ListBox x:Name="Categories" Margin="12,16,4,12" Background="Transparent" BorderThickness="0" KeyboardNavigation.TabNavigation="Once"
+    <!-- In the order of SettingsCategory. The colours are decoration: every category has its name beside its icon. -->
+    <Border Margin="10" CornerRadius="14" Background="{DynamicResource Lunar.Brush.Sidebar}">
+    <ListBox x:Name="Categories" Margin="8" Background="Transparent" BorderThickness="0" KeyboardNavigation.TabNavigation="Once"
              KeyboardNavigation.DirectionalNavigation="Contained" ItemContainerStyle="{StaticResource CategoryItem}"
              automation:AutomationProperties.Name="{res:Text X.Settings}">
       <ListBox.Template>
         <ControlTemplate TargetType="ListBox">
-          <ItemsPresenter />
+          <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden" Padding="2">
+            <ItemsPresenter />
+          </ScrollViewer>
         </ControlTemplate>
       </ListBox.Template>
-      <ListBoxItem Tag="&#xE713;" Content="{res:Text Settings.CategoryGeneral}" />
-      <ListBoxItem Tag="&#xE7F4;" Content="{res:Text Settings.CategoryIsland}" />
-      <ListBoxItem Tag="&#xE790;" Content="{res:Text X.Appearance}" />
-      <ListBoxItem Tag="&#xEA8F;" Content="{res:Text Settings.CategoryNotices}" />
-      <ListBoxItem Tag="&#xE8AB;" Content="{res:Text X.FileConverter}" />
-      <ListBoxItem Tag="&#xF2B7;" Content="{res:Text Translate.SettingsTitle}" Visibility="{Binding HasTranslation, Converter={StaticResource BoolToVisible}}" />
-      <ListBoxItem Tag="&#xE72E;" Content="{res:Text X.Privacy}" />
-      <ListBoxItem Tag="&#xE895;" Content="{res:Text Settings.UpdatesTitle}" />
+      <ListBoxItem Tag="&#xE713;" Background="{DynamicResource Lunar.Brush.Category.General}" Content="{res:Text Settings.CategoryGeneral}" />
+      <ListBoxItem Tag="&#xE7F4;" Background="{DynamicResource Lunar.Brush.Category.Island}" Content="{res:Text Settings.CategoryIsland}" />
+      <ListBoxItem Tag="&#xE790;" Background="{DynamicResource Lunar.Brush.Category.Appearance}" Content="{res:Text X.Appearance}" />
+      <ListBoxItem Tag="&#xEA8F;" Background="{DynamicResource Lunar.Brush.Category.Notices}" Content="{res:Text Settings.CategoryNotices}" />
+      <ListBoxItem Tag="&#xE8AB;" Background="{DynamicResource Lunar.Brush.Category.Converter}" Content="{res:Text X.FileConverter}" />
+      <ListBoxItem Tag="&#xF2B7;" Background="{DynamicResource Lunar.Brush.Category.Translation}" Content="{res:Text Translate.SettingsTitle}" Visibility="{Binding HasTranslation, Converter={StaticResource BoolToVisible}}" />
+      <ListBoxItem Tag="&#xE72E;" Background="{DynamicResource Lunar.Brush.Category.Privacy}" Content="{res:Text X.Privacy}" />
+      <ListBoxItem Tag="&#xE895;" Background="{DynamicResource Lunar.Brush.Category.Updates}" Content="{res:Text Settings.UpdatesTitle}" />
     </ListBox>
+    </Border>
 
     <Grid Grid.Column="1">
       <Grid.RowDefinitions>
@@ -89,8 +119,8 @@
       </Grid.RowDefinitions>
 
       <!-- Above the scrolling part, so a message is seen wherever the user is. -->
-      <StackPanel Margin="14,18,20,0">
-      <TextBlock x:Name="CategoryTitle" Text="{Binding SelectedItem.Content, ElementName=Categories}" Style="{DynamicResource Lunar.Text.Title}" FontWeight="SemiBold" Margin="0,0,0,12"
+      <StackPanel Margin="10,18,20,0">
+      <TextBlock x:Name="CategoryTitle" Text="{Binding SelectedItem.Content, ElementName=Categories}" Style="{DynamicResource Lunar.Text.Title}" FontWeight="SemiBold" Margin="4,0,0,12"
                  automation:AutomationProperties.HeadingLevel="Level1" />
       <!-- A repair made when Lunar started, or a newer file that cannot be changed; and why the last change did not happen. -->
       <Border x:Name="NoticeCard" Style="{DynamicResource Lunar.Style.SoftCard}" Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisible}}"
@@ -108,248 +138,160 @@
       </StackPanel>
 
       <ScrollViewer x:Name="ContentScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
-      <Grid Margin="14,0,20,12">
+      <Grid Margin="10,0,20,8">
       <StackPanel x:Name="GeneralPage" Visibility="Collapsed">
-      <!-- Start with Windows (BE-29 registration, wired in FE-26): what Windows has, read again whenever the window is brought forward. -->
-      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
-        <Grid>
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-          </Grid.ColumnDefinitions>
-          <StackPanel>
-            <TextBlock Text="{res:Text X.StartWithWindows}" Style="{StaticResource SectionTitle}" Margin="0" />
-            <TextBlock x:Name="StartupHint" Text="{Binding StartupHint}" Style="{StaticResource Hint}" />
-          </StackPanel>
-          <Button x:Name="StartupSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                  c:SwitchState.IsOn="{Binding StartupEnabled}" Command="{Binding ToggleStartupCommand}"
-                  automation:AutomationProperties.Name="{res:Text X.StartWithWindows}"
-                  automation:AutomationProperties.HelpText="{Binding StartupHint}" />
-        </Grid>
-      </Border>
-
-      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
+      <!-- Start with Windows: what Windows has, read again whenever the window is brought forward (BE-29, FE-26). -->
+      <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
+      <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
+        <c:SettingRow x:Name="StartupRow" Title="{res:Text X.StartWithWindows}" Hint="{Binding StartupHint}">
+          <Button x:Name="StartupSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding StartupEnabled}" Command="{Binding ToggleStartupCommand}"
+                  automation:AutomationProperties.Name="{res:Text X.StartWithWindows}" automation:AutomationProperties.HelpText="{Binding StartupHint}" />
+        </c:SettingRow>
         <StackPanel>
-          <TextBlock Text="{res:Text Settings.LanguageHeading}" Style="{StaticResource SectionTitle}" />
-          <ItemsControl x:Name="LanguageList" ItemsSource="{Binding Languages}" Focusable="False" IsTabStop="False" automation:AutomationProperties.Name="{res:Text Settings.LanguageHeading}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <WrapPanel Orientation="Horizontal" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <RadioButton Style="{DynamicResource Lunar.Style.ChoiceRadio}" GroupName="Lunar.Settings.Language" Content="{Binding Label}"
-                             IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding Command}"
-                             automation:AutomationProperties.Name="{Binding Label}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <TextBlock x:Name="LanguageRestart" Text="{res:Text Settings.LanguageRestart}" Style="{StaticResource Hint}"
-                     Visibility="{Binding LanguageNeedsRestart, Converter={StaticResource BoolToVisible}}" />
+          <c:SettingRow Title="{res:Text Settings.LanguageHeading}">
+            <ItemsControl x:Name="LanguageList" ItemsSource="{Binding Languages}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text Settings.LanguageHeading}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <c:ChoiceButton Style="{DynamicResource Lunar.Style.Segment}" GroupName="Lunar.Settings.Language" Content="{Binding Label}"
+                               IsChosen="{Binding IsSelected}" Command="{Binding Command}" automation:AutomationProperties.Name="{Binding Label}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </c:SettingRow>
+          <TextBlock x:Name="LanguageRestart" Text="{res:Text Settings.LanguageRestart}" Style="{StaticResource RowNote}" Visibility="{Binding LanguageNeedsRestart, Converter={StaticResource BoolToVisible}}" />
         </StackPanel>
+        <c:SettingRow Visibility="{Binding HasIntroduction, Converter={StaticResource BoolToVisible}}" Title="{res:Text Settings.IntroductionHeading}">
+          <Button x:Name="IntroductionButton" Content="{res:Text Settings.ShowIntroduction}" Command="{Binding ShowIntroductionCommand}" Style="{DynamicResource Lunar.Style.ActionButton}"
+                  automation:AutomationProperties.Name="{res:Text Settings.ShowIntroduction}" />
+        </c:SettingRow>
+      </c:SettingGroup>
       </Border>
-
-      <Border Style="{DynamicResource Lunar.Style.SoftCard}" Visibility="{Binding HasIntroduction, Converter={StaticResource BoolToVisible}}">
-        <StackPanel>
-          <TextBlock Text="{res:Text Settings.IntroductionHeading}" Style="{StaticResource SectionTitle}" />
-          <Button x:Name="IntroductionButton" Content="{res:Text Settings.ShowIntroduction}" Command="{Binding ShowIntroductionCommand}" HorizontalAlignment="Left"
-                  Style="{DynamicResource Lunar.Style.ActionButton}" automation:AutomationProperties.Name="{res:Text Settings.ShowIntroduction}" />
-        </StackPanel>
-      </Border>
-
-      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
-        <StackPanel>
-          <TextBlock Text="{res:Text X.Reset}" Style="{StaticResource SectionTitle}" />
-          <StackPanel Visibility="{Binding IsNotConfirmingReset, Converter={StaticResource BoolToVisible}}">
-            <Button x:Name="AskResetButton" Content="{res:Text X.ResetAllSettings}" Command="{Binding AskResetCommand}" HorizontalAlignment="Left"
-                    Style="{DynamicResource Lunar.Style.ActionButton}" automation:AutomationProperties.Name="{res:Text X.ResetAllSettings2}" />
-          </StackPanel>
-          <StackPanel x:Name="ResetConfirm" Visibility="{Binding IsConfirmingReset, Converter={StaticResource BoolToVisible}}"
-                      automation:AutomationProperties.LiveSetting="Polite">
-            <TextBlock Text="{res:Text X.ResetEverySettingToIts}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-              <Button x:Name="ConfirmResetButton" Content="{res:Text X.Reset}" Command="{Binding ConfirmResetCommand}" Margin="0,0,8,0"
-                      Style="{DynamicResource Lunar.Style.ActionButton}" automation:AutomationProperties.Name="{res:Text X.ConfirmResetAllSettings}" />
-              <Button x:Name="CancelResetButton" Content="{res:Text X.KeepMySettings}" Command="{Binding CancelResetCommand}"
-                      Style="{DynamicResource Lunar.Style.ActionButton}" automation:AutomationProperties.Name="{res:Text X.KeepMySettings}" />
-            </StackPanel>
+      <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
+      <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
+        <c:SettingRow Visibility="{Binding IsNotConfirmingReset, Converter={StaticResource BoolToVisible}}" Title="{res:Text X.Reset}">
+          <Button x:Name="AskResetButton" Content="{res:Text X.ResetAllSettings}" Command="{Binding AskResetCommand}" Style="{DynamicResource Lunar.Style.ActionButton}"
+                  automation:AutomationProperties.Name="{res:Text X.ResetAllSettings2}" />
+        </c:SettingRow>
+        <StackPanel x:Name="ResetConfirm" Margin="0,12" Visibility="{Binding IsConfirmingReset, Converter={StaticResource BoolToVisible}}" automation:AutomationProperties.LiveSetting="Polite">
+          <TextBlock Text="{res:Text X.ResetEverySettingToIts}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+            <Button x:Name="ConfirmResetButton" Content="{res:Text X.Reset}" Command="{Binding ConfirmResetCommand}" Style="{DynamicResource Lunar.Style.ActionButton}" Margin="0,0,8,0"
+                    automation:AutomationProperties.Name="{res:Text X.ConfirmResetAllSettings}" />
+            <Button x:Name="CancelResetButton" Content="{res:Text X.KeepMySettings}" Command="{Binding CancelResetCommand}" Style="{DynamicResource Lunar.Style.ActionButton}"
+                    automation:AutomationProperties.Name="{res:Text X.KeepMySettings}" />
           </StackPanel>
         </StackPanel>
+      </c:SettingGroup>
       </Border>
       </StackPanel>
 
       <StackPanel x:Name="IslandPage" Visibility="Collapsed">
-      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
-        <StackPanel>
-          <TextBlock Text="{res:Text X.Display}" Style="{StaticResource SectionTitle}" />
-          <TextBlock Text="{res:Text X.ShowLunarOn}" Style="{DynamicResource Lunar.Text.Secondary}" Margin="0,0,0,6" />
-          <ItemsControl x:Name="MonitorList" ItemsSource="{Binding Monitors}" Focusable="False" IsTabStop="False"
-                        automation:AutomationProperties.Name="{res:Text X.ShowLunarOn}">
+      <TextBlock Text="{res:Text X.Display}" Style="{StaticResource SectionTitle}" />
+      <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
+      <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
+        <c:SettingRow Title="{res:Text X.ShowLunarOn}">
+          <ItemsControl x:Name="MonitorList" ItemsSource="{Binding Monitors}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text X.ShowLunarOn}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <RadioButton Style="{DynamicResource Lunar.Style.ChoiceRadio}" GroupName="Lunar.Settings.Monitor" Content="{Binding Label}"
-                             IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding Command}"
-                             automation:AutomationProperties.Name="{Binding Label}" />
+                <c:ChoiceButton Style="{DynamicResource Lunar.Style.Segment}" GroupName="Lunar.Settings.Monitor" Content="{Binding Label}"
+                             IsChosen="{Binding IsSelected}" Command="{Binding Command}" automation:AutomationProperties.Name="{Binding Label}" />
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-
-          <TextBlock Text="{res:Text X.DistanceFromTheTopOf}" Style="{DynamicResource Lunar.Text.Secondary}" Margin="0,6,0,6" />
-          <StackPanel Orientation="Horizontal">
-            <Button x:Name="OffsetDownButton" Content="&#x2212;" Command="{Binding OffsetDownCommand}" MinWidth="36"
-                    Style="{DynamicResource Lunar.Style.ActionButton}" automation:AutomationProperties.Name="{res:Text X.MoveTheIslandCloserTo}" />
-            <TextBlock x:Name="OffsetValue" Text="{Binding TopOffsetText}" Style="{DynamicResource Lunar.Text.Body}" MinWidth="64" TextAlignment="Center"
-                       VerticalAlignment="Center" Margin="8,0" automation:AutomationProperties.Name="{res:Text X.DistanceFromTheTop}" />
-            <Button x:Name="OffsetUpButton" Content="+" Command="{Binding OffsetUpCommand}" MinWidth="36"
-                    Style="{DynamicResource Lunar.Style.ActionButton}" automation:AutomationProperties.Name="{res:Text X.MoveTheIslandFurtherFrom}" />
-          </StackPanel>
-          <TextBlock x:Name="OffsetIgnoredHint" Text="{res:Text Settings.OffsetIgnoredInNotch}" Style="{StaticResource Hint}"
-                     Visibility="{Binding OffsetIgnored, Converter={StaticResource BoolToVisible}}" />
-        </StackPanel>
-      </Border>
-
-      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
+        </c:SettingRow>
         <StackPanel>
-          <Grid Margin="0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{res:Text Settings.AutoCollapse}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
-              <TextBlock Text="{res:Text Settings.AutoCollapseHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+          <c:SettingRow Title="{res:Text X.DistanceFromTheTopOf}">
+            <StackPanel Orientation="Horizontal">
+              <c:IconButton x:Name="OffsetDownButton" Glyph="&#xE738;" Label="{res:Text X.MoveTheIslandCloserTo}" Command="{Binding OffsetDownCommand}" />
+              <TextBlock x:Name="OffsetValue" Text="{Binding TopOffsetText}" Style="{DynamicResource Lunar.Text.Body}" MinWidth="56" TextAlignment="Center"
+                         VerticalAlignment="Center" Margin="6,0" automation:AutomationProperties.Name="{res:Text X.DistanceFromTheTop}" />
+              <c:IconButton x:Name="OffsetUpButton" Glyph="&#xE710;" Label="{res:Text X.MoveTheIslandFurtherFrom}" Command="{Binding OffsetUpCommand}" />
             </StackPanel>
-            <Button x:Name="AutoCollapseSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                    c:SwitchState.IsOn="{Binding AutoCollapse}" Command="{Binding ToggleAutoCollapseCommand}"
-                    automation:AutomationProperties.Name="{res:Text Settings.AutoCollapse}"
-                    automation:AutomationProperties.HelpText="{res:Text Settings.AutoCollapseHint}" />
-          </Grid>
-
-          <Grid Margin="0,12,0,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{res:Text Settings.ActivityCard}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
-              <TextBlock Text="{res:Text Settings.ActivityCardHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
-            </StackPanel>
-            <Button x:Name="ActivityCardSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                    c:SwitchState.IsOn="{Binding ActivityCard}" Command="{Binding ToggleActivityCardCommand}"
-                    automation:AutomationProperties.Name="{res:Text Settings.ActivityCard}"
-                    automation:AutomationProperties.HelpText="{res:Text Settings.ActivityCardHint}" />
-          </Grid>
-
-          <Grid Margin="0,12,0,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{res:Text Settings.HideInFullscreen}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
-              <TextBlock Text="{res:Text Settings.HideInFullscreenHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
-            </StackPanel>
-            <Button x:Name="HideInFullscreenSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                    c:SwitchState.IsOn="{Binding HideInFullscreen}" Command="{Binding ToggleHideInFullscreenCommand}"
-                    automation:AutomationProperties.Name="{res:Text Settings.HideInFullscreen}"
-                    automation:AutomationProperties.HelpText="{res:Text Settings.HideInFullscreenHint}" />
-          </Grid>
+          </c:SettingRow>
+          <TextBlock x:Name="OffsetIgnoredHint" Text="{res:Text Settings.OffsetIgnoredInNotch}" Style="{StaticResource RowNote}" Visibility="{Binding OffsetIgnored, Converter={StaticResource BoolToVisible}}" />
         </StackPanel>
+      </c:SettingGroup>
       </Border>
-
-      <!-- ADR-0032: the shortcut that opens the island. -->
-      <Border Visibility="{Binding HasOpenShortcut, Converter={StaticResource BoolToVisible}}" Style="{DynamicResource Lunar.Style.SoftCard}">
-        <StackPanel>
-          <StackPanel x:Name="OpenShortcutRow" Margin="0" Visibility="{Binding HasOpenShortcut, Converter={StaticResource BoolToVisible}}">
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-              </Grid.ColumnDefinitions>
-              <StackPanel>
-                <TextBlock Text="{res:Text Settings.OpenShortcut}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
-                <TextBlock Text="{res:Text Settings.OpenShortcutHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
-              </StackPanel>
-              <Button x:Name="OpenShortcutSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                      c:SwitchState.IsOn="{Binding OpenShortcut.Enabled}" Command="{Binding OpenShortcut.ToggleCommand}"
-                      automation:AutomationProperties.Name="{res:Text Settings.OpenShortcut}"
-                      automation:AutomationProperties.HelpText="{res:Text Settings.OpenShortcutHint}" />
-            </Grid>
-            <StackPanel Orientation="Horizontal" Margin="0">
-              <TextBlock Text="{res:Text Translate.ShortcutLabel}" Style="{DynamicResource Lunar.Text.Body}" VerticalAlignment="Center" Margin="0,0,8,0" />
-              <c:ShortcutBox x:Name="OpenShortcutBox" Keys="{Binding OpenShortcut.Text}" Command="{Binding OpenShortcut.ApplyCommand}" IsEnabled="{Binding OpenShortcut.Enabled}"
-                             Style="{DynamicResource Lunar.Style.TextBox}" Width="160" VerticalAlignment="Center" automation:AutomationProperties.Name="{res:Text Settings.OpenShortcutKeys}"
-                             automation:AutomationProperties.HelpText="{res:Text Settings.ShortcutFieldHint}" />
-            </StackPanel>
-            <TextBlock Text="{res:Text Settings.ShortcutFieldHint}" Style="{StaticResource Hint}" />
-            <TextBlock x:Name="OpenShortcutMessage" Text="{Binding OpenShortcut.Message}" Style="{StaticResource Hint}" TextWrapping="Wrap"
-                       automation:AutomationProperties.LiveSetting="Polite" />
-          </StackPanel>
+      <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
+      <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
+        <c:SettingRow Title="{res:Text Settings.AutoCollapse}" Hint="{res:Text Settings.AutoCollapseHint}">
+          <Button x:Name="AutoCollapseSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding AutoCollapse}" Command="{Binding ToggleAutoCollapseCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.AutoCollapse}" automation:AutomationProperties.HelpText="{res:Text Settings.AutoCollapseHint}" />
+        </c:SettingRow>
+        <c:SettingRow Title="{res:Text Settings.ActivityCard}" Hint="{res:Text Settings.ActivityCardHint}">
+          <Button x:Name="ActivityCardSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding ActivityCard}" Command="{Binding ToggleActivityCardCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.ActivityCard}" automation:AutomationProperties.HelpText="{res:Text Settings.ActivityCardHint}" />
+        </c:SettingRow>
+        <c:SettingRow Title="{res:Text Settings.HideInFullscreen}" Hint="{res:Text Settings.HideInFullscreenHint}">
+          <Button x:Name="HideInFullscreenSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding HideInFullscreen}" Command="{Binding ToggleHideInFullscreenCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.HideInFullscreen}" automation:AutomationProperties.HelpText="{res:Text Settings.HideInFullscreenHint}" />
+        </c:SettingRow>
+        <!-- ADR-0032: the shortcut that opens the island. -->
+        <StackPanel x:Name="OpenShortcutRow" Visibility="{Binding HasOpenShortcut, Converter={StaticResource BoolToVisible}}">
+          <c:SettingRow Title="{res:Text Settings.OpenShortcut}" Hint="{res:Text Settings.OpenShortcutHint}">
+            <Button x:Name="OpenShortcutSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding OpenShortcut.Enabled}" Command="{Binding OpenShortcut.ToggleCommand}"
+                    automation:AutomationProperties.Name="{res:Text Settings.OpenShortcut}" automation:AutomationProperties.HelpText="{res:Text Settings.OpenShortcutHint}" />
+          </c:SettingRow>
+          <c:SettingRow Title="{res:Text Translate.ShortcutLabel}" Hint="{res:Text Settings.ShortcutFieldHint}">
+            <c:ShortcutBox x:Name="OpenShortcutBox" Keys="{Binding OpenShortcut.Text}" Command="{Binding OpenShortcut.ApplyCommand}" IsEnabled="{Binding OpenShortcut.Enabled}"
+                           Style="{DynamicResource Lunar.Style.TextBox}" Width="160" automation:AutomationProperties.Name="{res:Text Settings.OpenShortcutKeys}"
+                           automation:AutomationProperties.HelpText="{res:Text Settings.ShortcutFieldHint}" />
+          </c:SettingRow>
+          <TextBlock x:Name="OpenShortcutMessage" Text="{Binding OpenShortcut.Message}" Style="{StaticResource RowNote}" automation:AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
+      </c:SettingGroup>
       </Border>
-
       <!-- ADR-0041: the pages in the user's order. The buttons are the keyboard's way too. -->
-      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
-        <StackPanel>
-          <TextBlock Text="{res:Text Settings.PagesHeading}" Style="{StaticResource SectionTitle}" />
-          <ItemsControl x:Name="PageList" ItemsSource="{Binding Pages}" Focusable="False" IsTabStop="False" automation:AutomationProperties.Name="{res:Text Settings.PagesHeading}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <!-- In reading order, which is also the Tab order. -->
-                <Grid Margin="0,3">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <TextBlock Text="{Binding Label}" Style="{DynamicResource Lunar.Text.Body}" VerticalAlignment="Center" />
-                  <c:IconButton Grid.Column="1" Width="28" Height="28" Glyph="&#xE70E;" Label="{Binding UpName}" Command="{Binding UpCommand}" VerticalAlignment="Center" Margin="0,0,4,0" />
-                  <c:IconButton Grid.Column="2" Width="28" Height="28" Glyph="&#xE70D;" Label="{Binding DownName}" Command="{Binding DownCommand}" VerticalAlignment="Center" />
-                  <Button Grid.Column="3" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="12,0,0,0"
-                          c:SwitchState.IsOn="{Binding IsVisible}" Command="{Binding ToggleCommand}"
-                          automation:AutomationProperties.Name="{Binding ShowName}" />
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <TextBlock Text="{res:Text Settings.PagesHint}" Style="{StaticResource Hint}" />
-        </StackPanel>
+      <TextBlock Text="{res:Text Settings.PagesHeading}" Style="{StaticResource SectionTitle}" />
+      <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
+        <ItemsControl x:Name="PageList" ItemsSource="{Binding Pages}" Focusable="False" IsTabStop="False" automation:AutomationProperties.Name="{res:Text Settings.PagesHeading}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <!-- In reading order, which is also the Tab order. -->
+              <Grid Margin="0,8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Label}" Style="{DynamicResource Lunar.Text.Body}" VerticalAlignment="Center" />
+                <c:IconButton Grid.Column="1" Width="28" Height="28" Glyph="&#xE70E;" Label="{Binding UpName}" Command="{Binding UpCommand}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                <c:IconButton Grid.Column="2" Width="28" Height="28" Glyph="&#xE70D;" Label="{Binding DownName}" Command="{Binding DownCommand}" VerticalAlignment="Center" />
+                <Button Grid.Column="3" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
+                        c:SwitchState.IsOn="{Binding IsVisible}" Command="{Binding ToggleCommand}" automation:AutomationProperties.Name="{Binding ShowName}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
       </Border>
+      <TextBlock Text="{res:Text Settings.PagesHint}" Style="{StaticResource GroupNote}" />
       </StackPanel>
 
       <StackPanel x:Name="AppearancePage" Visibility="Collapsed">
-      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
-        <StackPanel>
-          <TextBlock Text="{res:Text X.Theme}" Style="{DynamicResource Lunar.Text.Secondary}" Margin="0,0,0,6" />
-          <ItemsControl x:Name="ThemeList" ItemsSource="{Binding Themes}" Focusable="False" IsTabStop="False" automation:AutomationProperties.Name="{res:Text X.Theme}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <WrapPanel Orientation="Horizontal" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
+      <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
+      <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
+        <c:SettingRow Title="{res:Text X.Theme}">
+          <ItemsControl x:Name="ThemeList" ItemsSource="{Binding Themes}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text X.Theme}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <RadioButton Style="{DynamicResource Lunar.Style.ChoiceRadio}" GroupName="Lunar.Settings.Theme" Content="{Binding Label}"
-                             IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding Command}"
-                             automation:AutomationProperties.Name="{Binding Label}" />
+                <c:ChoiceButton Style="{DynamicResource Lunar.Style.Segment}" GroupName="Lunar.Settings.Theme" Content="{Binding Label}"
+                             IsChosen="{Binding IsSelected}" Command="{Binding Command}" automation:AutomationProperties.Name="{Binding Label}" />
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-
-          <TextBlock Text="{res:Text Settings.StyleHeading}" Style="{DynamicResource Lunar.Text.Secondary}" Margin="0,12,0,6" />
-          <ItemsControl x:Name="IslandStyleList" ItemsSource="{Binding IslandStyles}" Focusable="False" IsTabStop="False" automation:AutomationProperties.Name="{res:Text Settings.StyleHeading}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <WrapPanel Orientation="Horizontal" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
+        </c:SettingRow>
+        <c:SettingRow Title="{res:Text Settings.StyleHeading}">
+          <ItemsControl x:Name="IslandStyleList" ItemsSource="{Binding IslandStyles}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text Settings.StyleHeading}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <RadioButton Style="{DynamicResource Lunar.Style.ChoiceRadio}" GroupName="Lunar.Settings.IslandStyle"
-                             IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding Command}"
-                             automation:AutomationProperties.Name="{Binding Label}">
+                <c:ChoiceButton Style="{DynamicResource Lunar.Style.Segment}" GroupName="Lunar.Settings.IslandStyle" 
+                             IsChosen="{Binding IsSelected}" Command="{Binding Command}" automation:AutomationProperties.Name="{Binding Label}">
                   <StackPanel Orientation="Horizontal">
                     <!-- ADR-0027: a small picture of each outline. The Notch's top is flat against a line that stands for the screen's top edge. -->
                     <Grid Width="34" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
@@ -358,7 +300,7 @@
                     </Grid>
                     <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
                   </StackPanel>
-                </RadioButton>
+                </c:ChoiceButton>
                 <DataTemplate.Triggers>
                   <DataTrigger Binding="{Binding IsNotch}" Value="True">
                     <Setter TargetName="Edge" Property="Visibility" Value="Visible" />
@@ -369,375 +311,211 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-
-          <TextBlock Text="{res:Text Settings.EyesHeading}" Style="{DynamicResource Lunar.Text.Secondary}" Margin="0,12,0,6" />
-          <ItemsControl x:Name="EyesList" ItemsSource="{Binding Eyes}" Focusable="False" IsTabStop="False" automation:AutomationProperties.Name="{res:Text Settings.EyesHeading}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <WrapPanel Orientation="Horizontal" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
+        </c:SettingRow>
+        <c:SettingRow Title="{res:Text Settings.EyesHeading}" Hint="{res:Text Settings.EyesHint}">
+          <ItemsControl x:Name="EyesList" ItemsSource="{Binding Eyes}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text Settings.EyesHeading}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <RadioButton Style="{DynamicResource Lunar.Style.ChoiceRadio}" GroupName="Lunar.Settings.Eyes" Content="{Binding Label}"
-                             IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding Command}"
-                             automation:AutomationProperties.Name="{Binding Label}" />
+                <c:ChoiceButton Style="{DynamicResource Lunar.Style.Segment}" GroupName="Lunar.Settings.Eyes" Content="{Binding Label}"
+                             IsChosen="{Binding IsSelected}" Command="{Binding Command}" automation:AutomationProperties.Name="{Binding Label}" />
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <TextBlock Text="{res:Text Settings.EyesHint}" Style="{StaticResource Hint}" Margin="0" />
-        </StackPanel>
+        </c:SettingRow>
+      </c:SettingGroup>
       </Border>
-
-      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
-        <StackPanel>
-          <Grid Margin="0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{res:Text X.ReduceMotion}" Style="{DynamicResource Lunar.Text.Body}" />
-              <TextBlock Text="{res:Text X.NoSlidesFadesOrConfetti}" Style="{StaticResource Hint}" />
-            </StackPanel>
-            <Button x:Name="ReduceMotionSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                    c:SwitchState.IsOn="{Binding ReduceMotion}" Command="{Binding ToggleReduceMotionCommand}"
-                    automation:AutomationProperties.Name="{res:Text X.ReduceMotion}" />
-          </Grid>
-
-          <Grid Margin="0,12,0,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{res:Text X.AnimatedEyes}" Style="{DynamicResource Lunar.Text.Body}" />
-              <TextBlock Text="{res:Text X.TheEyesBlinkAndLook}" Style="{StaticResource Hint}" />
-            </StackPanel>
-            <Button x:Name="EyesSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                    c:SwitchState.IsOn="{Binding EyeAnimationEnabled}" Command="{Binding ToggleEyesCommand}"
-                    automation:AutomationProperties.Name="{res:Text X.AnimatedEyes}" />
-          </Grid>
-
-          <Grid Margin="0,12,0,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{res:Text Settings.ShowMediaInPill}" Style="{DynamicResource Lunar.Text.Body}" />
-              <TextBlock Text="{res:Text Settings.ShowMediaInPillHint}" Style="{StaticResource Hint}" />
-            </StackPanel>
-            <Button x:Name="MediaPillSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                    c:SwitchState.IsOn="{Binding MediaPillEnabled}" Command="{Binding ToggleMediaPillCommand}"
-                    automation:AutomationProperties.Name="{res:Text Settings.ShowMediaInPill}" />
-          </Grid>
-
-          <Grid Margin="0,12,0,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{res:Text Settings.MusicColors}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
-              <TextBlock Text="{res:Text Settings.MusicColorsHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
-            </StackPanel>
-            <Button x:Name="MusicColorsSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                    c:SwitchState.IsOn="{Binding MusicColors}" Command="{Binding ToggleMusicColorsCommand}"
-                    automation:AutomationProperties.Name="{res:Text Settings.MusicColors}"
-                    automation:AutomationProperties.HelpText="{res:Text Settings.MusicColorsHint}" />
-          </Grid>
-        </StackPanel>
+      <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
+      <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
+        <c:SettingRow Title="{res:Text X.ReduceMotion}" Hint="{res:Text X.NoSlidesFadesOrConfetti}">
+          <Button x:Name="ReduceMotionSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding ReduceMotion}" Command="{Binding ToggleReduceMotionCommand}"
+                  automation:AutomationProperties.Name="{res:Text X.ReduceMotion}" automation:AutomationProperties.HelpText="{res:Text X.NoSlidesFadesOrConfetti}" />
+        </c:SettingRow>
+        <c:SettingRow Title="{res:Text X.AnimatedEyes}" Hint="{res:Text X.TheEyesBlinkAndLook}">
+          <Button x:Name="EyesSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding EyeAnimationEnabled}" Command="{Binding ToggleEyesCommand}"
+                  automation:AutomationProperties.Name="{res:Text X.AnimatedEyes}" automation:AutomationProperties.HelpText="{res:Text X.TheEyesBlinkAndLook}" />
+        </c:SettingRow>
+        <c:SettingRow Title="{res:Text Settings.ShowMediaInPill}" Hint="{res:Text Settings.ShowMediaInPillHint}">
+          <Button x:Name="MediaPillSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding MediaPillEnabled}" Command="{Binding ToggleMediaPillCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.ShowMediaInPill}" automation:AutomationProperties.HelpText="{res:Text Settings.ShowMediaInPillHint}" />
+        </c:SettingRow>
+        <c:SettingRow Title="{res:Text Settings.MusicColors}" Hint="{res:Text Settings.MusicColorsHint}">
+          <Button x:Name="MusicColorsSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding MusicColors}" Command="{Binding ToggleMusicColorsCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.MusicColors}" automation:AutomationProperties.HelpText="{res:Text Settings.MusicColorsHint}" />
+        </c:SettingRow>
+      </c:SettingGroup>
       </Border>
       </StackPanel>
 
       <StackPanel x:Name="NoticesPage" Visibility="Collapsed">
       <!-- ADR-0045: what Windows would show in the corner comes down from the island instead. -->
-      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
-        <StackPanel>
-          <Grid Margin="0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{res:Text Settings.Notifications}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
-              <TextBlock Text="{res:Text Settings.NotificationsHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
-            </StackPanel>
-            <Button x:Name="NotificationsSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                    c:SwitchState.IsOn="{Binding NotificationsOn}" Command="{Binding ToggleNotificationsCommand}"
-                    automation:AutomationProperties.Name="{res:Text Settings.Notifications}"
-                    automation:AutomationProperties.HelpText="{res:Text Settings.NotificationsHint}" />
-          </Grid>
-
-          <Grid Margin="0,12,0,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{res:Text Settings.HideBanners}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
-              <TextBlock Text="{res:Text Settings.HideBannersHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
-            </StackPanel>
-            <Button x:Name="HideBannersSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                    c:SwitchState.IsOn="{Binding HideBanners}" Command="{Binding ToggleHideBannersCommand}"
-                    automation:AutomationProperties.Name="{res:Text Settings.HideBanners}"
-                    automation:AutomationProperties.HelpText="{res:Text Settings.HideBannersHint}" />
-          </Grid>
-
-          <Grid Margin="0,12,0,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{res:Text Settings.NotificationContent}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
-              <TextBlock Text="{res:Text Settings.NotificationContentHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
-            </StackPanel>
-            <Button x:Name="NotificationContentSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                    c:SwitchState.IsOn="{Binding NotificationContent}" Command="{Binding ToggleNotificationContentCommand}"
-                    automation:AutomationProperties.Name="{res:Text Settings.NotificationContent}"
-                    automation:AutomationProperties.HelpText="{res:Text Settings.NotificationContentHint}" />
-          </Grid>
-        </StackPanel>
+      <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
+      <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
+        <c:SettingRow Title="{res:Text Settings.Notifications}" Hint="{res:Text Settings.NotificationsHint}">
+          <Button x:Name="NotificationsSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding NotificationsOn}" Command="{Binding ToggleNotificationsCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.Notifications}" automation:AutomationProperties.HelpText="{res:Text Settings.NotificationsHint}" />
+        </c:SettingRow>
+        <c:SettingRow Title="{res:Text Settings.HideBanners}" Hint="{res:Text Settings.HideBannersHint}">
+          <Button x:Name="HideBannersSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding HideBanners}" Command="{Binding ToggleHideBannersCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.HideBanners}" automation:AutomationProperties.HelpText="{res:Text Settings.HideBannersHint}" />
+        </c:SettingRow>
+        <c:SettingRow Title="{res:Text Settings.NotificationContent}" Hint="{res:Text Settings.NotificationContentHint}">
+          <Button x:Name="NotificationContentSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding NotificationContent}" Command="{Binding ToggleNotificationContentCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.NotificationContent}" automation:AutomationProperties.HelpText="{res:Text Settings.NotificationContentHint}" />
+        </c:SettingRow>
+      </c:SettingGroup>
       </Border>
-
-      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
-        <StackPanel>
-          <Grid Margin="0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{res:Text Settings.Notices}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
-              <TextBlock Text="{res:Text Settings.NoticesHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
-            </StackPanel>
-            <Button x:Name="NoticesSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                    c:SwitchState.IsOn="{Binding NoticesOn}" Command="{Binding ToggleNoticesCommand}"
-                    automation:AutomationProperties.Name="{res:Text Settings.Notices}"
-                    automation:AutomationProperties.HelpText="{res:Text Settings.NoticesHint}" />
-          </Grid>
-
-          <Grid Margin="0,12,0,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{res:Text Settings.LevelNotices}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
-              <TextBlock Text="{res:Text Settings.LevelNoticesHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
-            </StackPanel>
-            <Button x:Name="LevelNoticesSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                    c:SwitchState.IsOn="{Binding LevelNotices}" Command="{Binding ToggleLevelNoticesCommand}"
-                    automation:AutomationProperties.Name="{res:Text Settings.LevelNotices}"
-                    automation:AutomationProperties.HelpText="{res:Text Settings.LevelNoticesHint}" />
-          </Grid>
-        </StackPanel>
+      <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
+      <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
+        <c:SettingRow Title="{res:Text Settings.Notices}" Hint="{res:Text Settings.NoticesHint}">
+          <Button x:Name="NoticesSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding NoticesOn}" Command="{Binding ToggleNoticesCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.Notices}" automation:AutomationProperties.HelpText="{res:Text Settings.NoticesHint}" />
+        </c:SettingRow>
+        <c:SettingRow Title="{res:Text Settings.LevelNotices}" Hint="{res:Text Settings.LevelNoticesHint}">
+          <Button x:Name="LevelNoticesSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding LevelNotices}" Command="{Binding ToggleLevelNoticesCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.LevelNotices}" automation:AutomationProperties.HelpText="{res:Text Settings.LevelNoticesHint}" />
+        </c:SettingRow>
+      </c:SettingGroup>
       </Border>
       </StackPanel>
 
       <StackPanel x:Name="ConverterPage" Visibility="Collapsed">
-      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
-        <StackPanel>
-          <TextBlock Text="{res:Text X.WhereConvertedFilesGo}" Style="{DynamicResource Lunar.Text.Secondary}" />
-          <TextBlock x:Name="FolderText" Text="{Binding OutputFolderText}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" Margin="0,2,0,8"
+      <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
+      <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
+        <StackPanel Margin="0,12">
+          <TextBlock Text="{res:Text X.WhereConvertedFilesGo}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
+          <TextBlock x:Name="FolderText" Text="{Binding OutputFolderText}" Style="{DynamicResource Lunar.Text.Secondary}" TextWrapping="Wrap" Margin="0,2,0,10"
                      automation:AutomationProperties.Name="{res:Text X.FolderForConvertedFiles}" />
-          <StackPanel Orientation="Horizontal">
-            <Button x:Name="ChooseFolderButton" Content="{res:Text X.ChooseFolder}" Command="{Binding ChooseFolderCommand}" Margin="0,0,8,0"
-                    Style="{DynamicResource Lunar.Style.ActionButton}" automation:AutomationProperties.Name="{res:Text X.ChooseAFolderForConverted}" />
-            <Button x:Name="ClearFolderButton" Content="{res:Text X.UseTheDefault}" Command="{Binding ClearFolderCommand}"
-                    Style="{DynamicResource Lunar.Style.ActionButton}" automation:AutomationProperties.Name="{res:Text X.UseTheDefaultFolder}" />
-          </StackPanel>
+          <WrapPanel Margin="0,0,0,-8">
+            <Button x:Name="ChooseFolderButton" Content="{res:Text X.ChooseFolder}" Command="{Binding ChooseFolderCommand}" Style="{DynamicResource Lunar.Style.ActionButton}" Margin="0,0,8,8"
+                    automation:AutomationProperties.Name="{res:Text X.ChooseAFolderForConverted}" />
+            <Button x:Name="ClearFolderButton" Content="{res:Text X.UseTheDefault}" Command="{Binding ClearFolderCommand}" Style="{DynamicResource Lunar.Style.ActionButton}" Margin="0,0,0,8"
+                    automation:AutomationProperties.Name="{res:Text X.UseTheDefaultFolder}" />
+          </WrapPanel>
         </StackPanel>
+      </c:SettingGroup>
       </Border>
       </StackPanel>
 
       <StackPanel x:Name="TranslationPage" Visibility="Collapsed">
       <!-- ADR-0028, FE-41: screen translation with the user's own free Azure Translator key. -->
-      <Border x:Name="TranslationCard" Style="{DynamicResource Lunar.Style.SoftCard}" Visibility="{Binding HasTranslation, Converter={StaticResource BoolToVisible}}">
-        <StackPanel DataContext="{Binding Translation}">
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{res:Text Translate.SettingsSwitch}" Style="{DynamicResource Lunar.Text.Body}" />
-              <TextBlock Text="{res:Text Translate.SettingsHint}" Style="{StaticResource Hint}" />
-            </StackPanel>
-            <Button x:Name="TranslationSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                    c:SwitchState.IsOn="{Binding Enabled}" Command="{Binding ToggleCommand}"
-                    automation:AutomationProperties.Name="{res:Text Translate.SettingsSwitch}" />
-          </Grid>
-
-          <TextBlock Text="{res:Text Translate.TargetHeading}" Style="{DynamicResource Lunar.Text.Secondary}" Margin="0,12,0,6" />
-          <ItemsControl x:Name="TranslationTargets" ItemsSource="{Binding Targets}" Focusable="False" IsTabStop="False" automation:AutomationProperties.Name="{res:Text Translate.TargetHeading}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <WrapPanel Orientation="Horizontal" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
+      <Border x:Name="TranslationCard" Visibility="{Binding HasTranslation, Converter={StaticResource BoolToVisible}}" Style="{DynamicResource Lunar.Style.SoftGroup}">
+      <c:SettingGroup DataContext="{Binding Translation}" Separator="{DynamicResource Lunar.Brush.Separator}">
+        <c:SettingRow Title="{res:Text Translate.SettingsSwitch}" Hint="{res:Text Translate.SettingsHint}">
+          <Button x:Name="TranslationSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding Enabled}" Command="{Binding ToggleCommand}"
+                  automation:AutomationProperties.Name="{res:Text Translate.SettingsSwitch}" automation:AutomationProperties.HelpText="{res:Text Translate.SettingsHint}" />
+        </c:SettingRow>
+        <c:SettingRow Title="{res:Text Translate.TargetHeading}">
+          <ItemsControl x:Name="TranslationTargets" ItemsSource="{Binding Targets}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text Translate.TargetHeading}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <RadioButton Style="{DynamicResource Lunar.Style.ChoiceRadio}" GroupName="Lunar.Settings.TranslateTarget" Content="{Binding Label}"
-                             IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding Command}"
-                             automation:AutomationProperties.Name="{Binding Label}" />
+                <c:ChoiceButton Style="{DynamicResource Lunar.Style.Segment}" GroupName="Lunar.Settings.TranslateTarget" Content="{Binding Label}"
+                             IsChosen="{Binding IsSelected}" Command="{Binding Command}" automation:AutomationProperties.Name="{Binding Label}" />
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-
-          <TextBlock Text="{res:Text Translate.KeyHeading}" Style="{DynamicResource Lunar.Text.Secondary}" Margin="0,12,0,4" />
-          <TextBlock x:Name="TranslationKeyStatus" Text="{Binding KeyStatus}" Style="{DynamicResource Lunar.Text.Body}" />
+        </c:SettingRow>
+        <StackPanel Margin="0,12">
+          <TextBlock Text="{res:Text Translate.KeyHeading}" Style="{DynamicResource Lunar.Text.Body}" />
+          <TextBlock x:Name="TranslationKeyStatus" Text="{Binding KeyStatus}" Style="{DynamicResource Lunar.Text.Secondary}" TextWrapping="Wrap" Margin="0,2,0,0" />
           <TextBlock Text="{res:Text Translate.KeyHint}" Style="{StaticResource Hint}" />
-          <TextBox x:Name="TranslationSignUp" Text="{Binding SignUp, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent"
-                   Foreground="{DynamicResource Lunar.Brush.TextSecondary}" Margin="0,2,0,6" TextWrapping="Wrap"
-                   automation:AutomationProperties.Name="{res:Text Translate.SignUpLink}" />
-          <WrapPanel>
-            <PasswordBox x:Name="TranslationKeyBox" Style="{DynamicResource Lunar.Style.PasswordBox}" Width="200" Margin="0,4,8,4" VerticalAlignment="Center" automation:AutomationProperties.Name="{res:Text Translate.KeyBox}" />
-            <Button x:Name="TranslationSaveKey" Content="{res:Text Translate.SaveKey}" Command="{Binding SaveKeyCommand}" CommandParameter="{Binding ElementName=TranslationKeyBox}"
-                    Style="{DynamicResource Lunar.Style.ActionButton}" Margin="0,4,8,4" />
-            <Button x:Name="TranslationTestKey" Content="{res:Text Translate.TestKey}" Command="{Binding TestKeyCommand}"
-                    Style="{DynamicResource Lunar.Style.ActionButton}" Margin="0,4,8,4" />
-            <Button x:Name="TranslationRemoveKey" Content="{res:Text Translate.RemoveKey}" Command="{Binding RemoveKeyCommand}"
-                    Style="{DynamicResource Lunar.Style.ActionButton}" Margin="0,4,8,4" />
+          <TextBox x:Name="TranslationSignUp" Text="{Binding SignUp, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0"
+                   Foreground="{DynamicResource Lunar.Brush.TextSecondary}" Margin="-2,2,0,10" TextWrapping="Wrap" automation:AutomationProperties.Name="{res:Text Translate.SignUpLink}" />
+          <WrapPanel Margin="0,0,0,-8">
+            <PasswordBox x:Name="TranslationKeyBox" Style="{DynamicResource Lunar.Style.PasswordBox}" Width="200" Margin="0,0,8,8" automation:AutomationProperties.Name="{res:Text Translate.KeyBox}" />
+            <Button x:Name="TranslationSaveKey" Content="{res:Text Translate.SaveKey}" Command="{Binding SaveKeyCommand}" CommandParameter="{Binding ElementName=TranslationKeyBox}" Style="{DynamicResource Lunar.Style.ActionButton}" Margin="0,0,8,8" />
+            <Button x:Name="TranslationTestKey" Content="{res:Text Translate.TestKey}" Command="{Binding TestKeyCommand}" Style="{DynamicResource Lunar.Style.ActionButton}" Margin="0,0,8,8" />
+            <Button x:Name="TranslationRemoveKey" Content="{res:Text Translate.RemoveKey}" Command="{Binding RemoveKeyCommand}" Style="{DynamicResource Lunar.Style.ActionButton}" Margin="0,0,8,8" />
           </WrapPanel>
-          <WrapPanel Margin="0,4,0,0">
-            <TextBlock Text="{res:Text Translate.RegionLabel}" Style="{DynamicResource Lunar.Text.Body}" VerticalAlignment="Center" Margin="0,0,8,0" />
-            <TextBox x:Name="TranslationRegion" Style="{DynamicResource Lunar.Style.TextBox}" Text="{Binding RegionText, UpdateSourceTrigger=PropertyChanged}" Width="140" Margin="0,4,8,4" VerticalAlignment="Center"
-                     automation:AutomationProperties.Name="{res:Text Translate.RegionLabel}" />
-            <Button x:Name="TranslationApplyRegion" Content="{res:Text Translate.Apply}" Command="{Binding ApplyRegionCommand}"
-                    Style="{DynamicResource Lunar.Style.ActionButton}" Margin="0,4,0,4" />
-          </WrapPanel>
-          <TextBlock x:Name="TranslationKeyMessage" Text="{Binding KeyMessage}" Style="{StaticResource Hint}" TextWrapping="Wrap"
-                     automation:AutomationProperties.LiveSetting="Polite" />
-
-          <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-            <TextBlock Text="{res:Text Translate.ShortcutLabel}" Style="{DynamicResource Lunar.Text.Body}" VerticalAlignment="Center" Margin="0,0,8,0" />
-            <c:ShortcutBox x:Name="TranslationShortcut" Keys="{Binding ShortcutText}" Command="{Binding ApplyShortcutCommand}" Width="160" VerticalAlignment="Center"
+        </StackPanel>
+        <StackPanel>
+          <c:SettingRow Title="{res:Text Translate.RegionLabel}">
+            <StackPanel Orientation="Horizontal">
+              <TextBox x:Name="TranslationRegion" Style="{DynamicResource Lunar.Style.TextBox}" Text="{Binding RegionText, UpdateSourceTrigger=PropertyChanged}" Width="130" Margin="0,0,8,0"
+                       automation:AutomationProperties.Name="{res:Text Translate.RegionLabel}" />
+              <Button x:Name="TranslationApplyRegion" Content="{res:Text Translate.Apply}" Command="{Binding ApplyRegionCommand}" Style="{DynamicResource Lunar.Style.ActionButton}" />
+            </StackPanel>
+          </c:SettingRow>
+          <TextBlock x:Name="TranslationKeyMessage" Text="{Binding KeyMessage}" Style="{StaticResource RowNote}" automation:AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+        <StackPanel>
+          <c:SettingRow Title="{res:Text Translate.ShortcutLabel}" Hint="{res:Text Settings.ShortcutFieldHint}">
+            <c:ShortcutBox x:Name="TranslationShortcut" Keys="{Binding ShortcutText}" Command="{Binding ApplyShortcutCommand}" Width="160"
                            Style="{DynamicResource Lunar.Style.TextBox}" automation:AutomationProperties.Name="{res:Text Translate.ShortcutLabel}"
                            automation:AutomationProperties.HelpText="{res:Text Settings.ShortcutFieldHint}" />
-          </StackPanel>
-          <TextBlock Text="{res:Text Settings.ShortcutFieldHint}" Style="{StaticResource Hint}" />
-          <TextBlock x:Name="TranslationShortcutMessage" Text="{Binding ShortcutMessage}" Style="{StaticResource Hint}" TextWrapping="Wrap"
-                     automation:AutomationProperties.LiveSetting="Polite" />
-          <TextBlock Text="{res:Text Translate.PrivacyNote}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,8,0,0" />
+          </c:SettingRow>
+          <TextBlock x:Name="TranslationShortcutMessage" Text="{Binding ShortcutMessage}" Style="{StaticResource RowNote}" automation:AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
+      </c:SettingGroup>
       </Border>
+      <TextBlock Text="{res:Text Translate.PrivacyNote}" Style="{StaticResource GroupNote}" />
       </StackPanel>
 
       <StackPanel x:Name="PrivacyPage" Visibility="Collapsed">
       <!-- ADR-0046: this PC first; the service only after the user allowed it. What was found stays here until the user removes it. -->
-      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
-        <StackPanel>
-          <Grid Margin="0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{res:Text Settings.Lyrics}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
-              <TextBlock Text="{res:Text Settings.LyricsHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
-            </StackPanel>
-            <Button x:Name="LyricsSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                    c:SwitchState.IsOn="{Binding LyricsAllowed}" Command="{Binding ToggleLyricsCommand}"
-                    automation:AutomationProperties.Name="{res:Text Settings.Lyrics}"
-                    automation:AutomationProperties.HelpText="{res:Text Settings.LyricsHint}" />
-          </Grid>
-
-          <StackPanel Margin="0,12,0,0" Visibility="{Binding CanForgetLyrics, Converter={StaticResource BoolToVisible}}">
-            <Button x:Name="ForgetLyricsButton" Content="{res:Text Settings.ForgetLyrics}" Command="{Binding ForgetLyricsCommand}"
-                    Style="{DynamicResource Lunar.Style.ActionButton}" HorizontalAlignment="Left"
+      <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
+      <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
+        <c:SettingRow Title="{res:Text Settings.Lyrics}" Hint="{res:Text Settings.LyricsHint}">
+          <Button x:Name="LyricsSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding LyricsAllowed}" Command="{Binding ToggleLyricsCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.Lyrics}" automation:AutomationProperties.HelpText="{res:Text Settings.LyricsHint}" />
+        </c:SettingRow>
+        <StackPanel Visibility="{Binding CanForgetLyrics, Converter={StaticResource BoolToVisible}}">
+          <c:SettingRow Title="{res:Text Settings.ForgetLyricsTitle}" Hint="{res:Text Settings.ForgetLyricsHint}">
+            <Button x:Name="ForgetLyricsButton" Content="{res:Text Settings.ForgetLyrics}" Command="{Binding ForgetLyricsCommand}" Style="{DynamicResource Lunar.Style.ActionButton}"
                     automation:AutomationProperties.HelpText="{res:Text Settings.ForgetLyricsHint}" />
-            <TextBlock Text="{res:Text Settings.ForgetLyricsHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
-            <TextBlock x:Name="LyricsResult" Text="{Binding LyricsResult}" Style="{StaticResource Hint}" TextWrapping="Wrap"
-                       Visibility="{Binding HasLyricsResult, Converter={StaticResource BoolToVisible}}"
-                       automation:AutomationProperties.LiveSetting="Polite" />
-          </StackPanel>
+          </c:SettingRow>
+          <TextBlock x:Name="LyricsResult" Text="{Binding LyricsResult}" Style="{StaticResource RowNote}" Visibility="{Binding HasLyricsResult, Converter={StaticResource BoolToVisible}}" automation:AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
+      </c:SettingGroup>
       </Border>
-
-      <Border Style="{DynamicResource Lunar.Style.SoftCard}">
+      <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
+      <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
         <StackPanel>
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{res:Text X.DetailedDiagnostics}" Style="{DynamicResource Lunar.Text.Body}" />
-              <TextBlock x:Name="DiagnosticsHint" Style="{StaticResource Hint}"
-                         Text="{res:Text X.WritesMoreDetailToLunar}" />
-            </StackPanel>
-            <Button x:Name="DiagnosticsSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                    c:SwitchState.IsOn="{Binding DiagnosticsEnabled}" Command="{Binding ToggleDiagnosticsCommand}"
-                    automation:AutomationProperties.Name="{res:Text X.DetailedDiagnostics}" />
-          </Grid>
-          <TextBlock x:Name="DiagnosticsRestart" Text="{res:Text X.TakesEffectTheNextTime}" Style="{StaticResource Hint}"
-                     Visibility="{Binding DiagnosticsNeedsRestart, Converter={StaticResource BoolToVisible}}" />
-          <!-- ADR-0029: on by default. A projector in Duplicate mode is a display, not a capture, so the island leaves every screen. -->
-          <Grid Margin="0,12,0,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{res:Text Settings.HideWhenDuplicated}" Style="{DynamicResource Lunar.Text.Body}" />
-              <TextBlock x:Name="HideWhenDuplicatedHint" Text="{res:Text Settings.HideWhenDuplicatedHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
-            </StackPanel>
-            <Button x:Name="HideWhenDuplicatedSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                    c:SwitchState.IsOn="{Binding HideWhenDuplicated}" Command="{Binding ToggleHideWhenDuplicatedCommand}"
-                    automation:AutomationProperties.Name="{res:Text Settings.HideWhenDuplicated}"
-                    automation:AutomationProperties.HelpText="{res:Text Settings.HideWhenDuplicatedHint}" />
-          </Grid>
-          <TextBlock Text="{res:Text X.SettingsAreSavedOnlyOn}" Style="{StaticResource Hint}" Margin="0,10,0,0" />
-          <!-- ADR-0019: always on, so this is a statement, not a switch. A refusal is shown as a warning. -->
-          <TextBlock x:Name="ScreenSharingLine" Text="{Binding ScreenSharingText}" TextWrapping="Wrap" Margin="0,6,0,0"
-                     Visibility="{Binding HasScreenSharingLine, Converter={StaticResource BoolToVisible}}">
-            <TextBlock.Style>
-              <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding ScreenSharingRefused}" Value="True">
-                    <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.Error}" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </TextBlock.Style>
-          </TextBlock>
+          <c:SettingRow x:Name="DiagnosticsRow" Title="{res:Text X.DetailedDiagnostics}" Hint="{res:Text X.WritesMoreDetailToLunar}">
+            <Button x:Name="DiagnosticsSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding DiagnosticsEnabled}" Command="{Binding ToggleDiagnosticsCommand}"
+                    automation:AutomationProperties.Name="{res:Text X.DetailedDiagnostics}" automation:AutomationProperties.HelpText="{res:Text X.WritesMoreDetailToLunar}" />
+          </c:SettingRow>
+          <TextBlock x:Name="DiagnosticsRestart" Text="{res:Text X.TakesEffectTheNextTime}" Style="{StaticResource RowNote}" Visibility="{Binding DiagnosticsNeedsRestart, Converter={StaticResource BoolToVisible}}" />
         </StackPanel>
+        <!-- ADR-0029: on by default. A projector in Duplicate mode is a display, not a capture, so the island leaves every screen. -->
+        <c:SettingRow Title="{res:Text Settings.HideWhenDuplicated}" Hint="{res:Text Settings.HideWhenDuplicatedHint}">
+          <Button x:Name="HideWhenDuplicatedSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding HideWhenDuplicated}" Command="{Binding ToggleHideWhenDuplicatedCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.HideWhenDuplicated}" automation:AutomationProperties.HelpText="{res:Text Settings.HideWhenDuplicatedHint}" />
+        </c:SettingRow>
+      </c:SettingGroup>
       </Border>
+      <TextBlock Text="{res:Text X.SettingsAreSavedOnlyOn}" Style="{StaticResource GroupNote}" />
+      <!-- ADR-0019: always on, so this is a statement, not a switch. A refusal is shown as a warning. -->
+      <TextBlock x:Name="ScreenSharingLine" Text="{Binding ScreenSharingText}" Visibility="{Binding HasScreenSharingLine, Converter={StaticResource BoolToVisible}}">
+        <TextBlock.Style>
+          <Style TargetType="TextBlock" BasedOn="{StaticResource GroupNote}">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding ScreenSharingRefused}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.Error}" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </TextBlock.Style>
+      </TextBlock>
       </StackPanel>
 
       <StackPanel x:Name="UpdatesPage" Visibility="Collapsed">
       <!-- FE-38, ADR-0025: the update switch, and the same Install now as the pop-up, reachable by keyboard. -->
-      <Border x:Name="UpdatesCard" Style="{DynamicResource Lunar.Style.SoftCard}">
-        <StackPanel>
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="{res:Text Settings.UpdatesCheck}" Style="{DynamicResource Lunar.Text.Body}" />
-              <TextBlock Text="{res:Text Settings.UpdatesHint}" Style="{StaticResource Hint}" />
-            </StackPanel>
-            <Button x:Name="UpdatesSwitch" Grid.Column="1" Style="{DynamicResource Lunar.Style.SwitchButton}" VerticalAlignment="Center" Margin="16,0,0,0"
-                    c:SwitchState.IsOn="{Binding UpdatesEnabled}" Command="{Binding ToggleUpdatesCommand}"
-                    automation:AutomationProperties.Name="{res:Text Settings.UpdatesCheck}" />
-          </Grid>
-          <StackPanel Visibility="{Binding HasUpdates, Converter={StaticResource BoolToVisible}}" Margin="0,10,0,0"
-                      automation:AutomationProperties.LiveSetting="Polite">
-            <TextBlock x:Name="UpdateStatus" Text="{Binding Updates.StatusText}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-              <Button x:Name="UpdateInstallButton" Content="{Binding Updates.InstallText}" Command="{Binding Updates.InstallCommand}" Margin="0,0,8,0"
-                      Style="{DynamicResource Lunar.Style.ActionButton}" Visibility="{Binding Updates.ShowLater, Converter={StaticResource BoolToVisible}}"
-                      automation:AutomationProperties.Name="{Binding Updates.InstallText}" />
-              <Button x:Name="UpdateCancelButton" Content="{res:Text Update.Cancel}" Command="{Binding Updates.CancelCommand}"
-                      Style="{DynamicResource Lunar.Style.ActionButton}" Visibility="{Binding Updates.IsDownloading, Converter={StaticResource BoolToVisible}}"
-                      automation:AutomationProperties.Name="{res:Text Update.CancelName}" />
-            </StackPanel>
+      <Border x:Name="UpdatesCard" Style="{DynamicResource Lunar.Style.SoftGroup}">
+      <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
+        <c:SettingRow Title="{res:Text Settings.UpdatesCheck}" Hint="{res:Text Settings.UpdatesHint}">
+          <Button x:Name="UpdatesSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding UpdatesEnabled}" Command="{Binding ToggleUpdatesCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.UpdatesCheck}" automation:AutomationProperties.HelpText="{res:Text Settings.UpdatesHint}" />
+        </c:SettingRow>
+        <StackPanel Visibility="{Binding HasUpdates, Converter={StaticResource BoolToVisible}}" Margin="0,12" automation:AutomationProperties.LiveSetting="Polite">
+          <TextBlock x:Name="UpdateStatus" Text="{Binding Updates.StatusText}" Style="{DynamicResource Lunar.Text.Body}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="UpdateInstallButton" Content="{Binding Updates.InstallText}" Command="{Binding Updates.InstallCommand}" Margin="0,10,8,0"
+                    Style="{DynamicResource Lunar.Style.ActionButton}" Visibility="{Binding Updates.ShowLater, Converter={StaticResource BoolToVisible}}" automation:AutomationProperties.Name="{Binding Updates.InstallText}" />
+            <Button x:Name="UpdateCancelButton" Content="{res:Text Update.Cancel}" Command="{Binding Updates.CancelCommand}" Margin="0,10,0,0"
+                    Style="{DynamicResource Lunar.Style.ActionButton}" Visibility="{Binding Updates.IsDownloading, Converter={StaticResource BoolToVisible}}" automation:AutomationProperties.Name="{res:Text Update.CancelName}" />
           </StackPanel>
         </StackPanel>
+      </c:SettingGroup>
       </Border>
       </StackPanel>
       </Grid>

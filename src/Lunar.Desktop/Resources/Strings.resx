@@ -697,4 +697,5 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Lyrics.ShiftNone" xml:space="preserve"><value>Original timing</value></data>
   <data name="Lyrics.ShiftEarlier" xml:space="preserve"><value>{0} s earlier</value></data>
   <data name="Lyrics.ShiftLater" xml:space="preserve"><value>{0} s later</value></data>
+  <data name="Settings.ForgetLyricsTitle" xml:space="preserve"><value>Saved lyrics</value></data>
 </root>

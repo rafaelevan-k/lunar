@@ -4,6 +4,7 @@ using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
@@ -35,6 +36,8 @@ public sealed partial class SettingsWindowTests
 
         public ErrorCode? FailSaveWith { get; set; }
 
+        public int Saves { get; private set; }
+
         public Task<Result<SettingsLoadResult>> LoadAsync(CancellationToken cancellationToken) =>
             Task.FromResult(Result.Success(new SettingsLoadResult(Stored, Recovery)));
 
@@ -43,6 +46,7 @@ public sealed partial class SettingsWindowTests
             if (FailSaveWith is { } code)
                 return Task.FromResult(Result.Failure(new OperationError(code, "Cannot write.")));
             Stored = settings;
+            Saves++;
             return Task.FromResult(Result.Success());
         }
     }
@@ -239,16 +243,28 @@ public sealed partial class SettingsWindowTests
     public void ThereIsNoFreeTextFieldBecauseEverythingIsAChoiceASwitchOrAFolderDialog() => RunOnSta(() =>
     {
         using var rig = new Rig();
-
         // Two reviewed exceptions: the Translation card needs the user's key region and a shortcut (ADR-0028), and so does opening the island (ADR-0032 §3).
         // Everything else stays a choice.
         var translationCard = rig.Named<Border>("TranslationCard");
         Assert.Equal(["OpenShortcutBox", "TranslationRegion", "TranslationShortcut", "TranslationSignUp"],
-            Descendants<TextBox>(rig.Window).Select(t => t.Name).Order(StringComparer.Ordinal));
-        Assert.All(Descendants<TextBox>(rig.Window).Where(t => t.Name != "OpenShortcutBox"), t => Assert.Contains(t, Descendants<TextBox>(translationCard)));
-        Assert.Equal(["TranslationKeyBox"], Descendants<PasswordBox>(rig.Window).Select(p => p.Name)); // the key, masked, cleared after saving
-        Assert.Empty(Descendants<ComboBox>(rig.Window));
+            Written<TextBox>(rig.Window).Select(t => t.Name).Order(StringComparer.Ordinal));
+        Assert.All(Written<TextBox>(rig.Window).Where(t => t.Name != "OpenShortcutBox"), t => Assert.Contains(t, Written<TextBox>(translationCard)));
+        Assert.Equal(["TranslationKeyBox"], Written<PasswordBox>(rig.Window).Select(p => p.Name)); // the key, masked, cleared after saving
+        Assert.Empty(Written<ComboBox>(rig.Window));
     });
+
+    // Everything that stands in the page, also what is not shown now.
+    private static IEnumerable<T> Written<T>(DependencyObject root)
+        where T : DependencyObject
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
+        {
+            if (child is T match)
+                yield return match;
+            foreach (var inner in Written<T>(child))
+                yield return inner;
+        }
+    }
 
     [Fact]
     public void TheWindowIsAnOrdinaryActivatingWindowWithATaskbarEntryAndATitle() => RunOnSta(() =>
@@ -502,7 +518,7 @@ public sealed partial class SettingsWindowTests
         Assert.False(SwitchState.GetIsOn(startup));
         Assert.Equal(Lunar.Desktop.Resources.Strings.Get("X.StartWithWindows"), AutomationProperties.GetName(startup));
         Assert.Equal(SettingsText.StartupUnavailable, AutomationProperties.GetHelpText(startup));
-        Assert.Equal(SettingsText.StartupUnavailable, rig.Named<TextBlock>("StartupHint").Text);
+        Assert.Equal(SettingsText.StartupUnavailable, rig.Named<SettingRow>("StartupRow").Hint);
     });
 
     [Fact]
@@ -514,7 +530,7 @@ public sealed partial class SettingsWindowTests
 
         Assert.True(button.IsEnabled);
         Assert.False(SwitchState.GetIsOn(button));
-        Assert.Equal(SettingsText.Startup(true, false), rig.Named<TextBlock>("StartupHint").Text);
+        Assert.Equal(SettingsText.Startup(true, false), rig.Named<SettingRow>("StartupRow").Hint);
 
         button.Command.Execute(null);
         Pump();
@@ -522,7 +538,7 @@ public sealed partial class SettingsWindowTests
 
         Assert.True(fake.On);
         Assert.True(SwitchState.GetIsOn(button));
-        Assert.Equal(SettingsText.Startup(true, true), rig.Named<TextBlock>("StartupHint").Text);
+        Assert.Equal(SettingsText.Startup(true, true), rig.Named<SettingRow>("StartupRow").Hint);
         Assert.Equal(SettingsText.Startup(true, true), AutomationProperties.GetHelpText(button));
 
         button.Command.Execute(null);
@@ -699,7 +715,7 @@ public sealed partial class SettingsWindowTests
 
         Assert.Equal(Visibility.Visible, note.Visibility);
         Assert.Equal(SettingsText.DiagnosticsRestart, note.Text);
-        Assert.Contains("never contain file names", rig.Named<TextBlock>("DiagnosticsHint").Text, StringComparison.Ordinal);
+        Assert.Contains("never contain file names", rig.Named<SettingRow>("DiagnosticsRow").Hint, StringComparison.Ordinal);
     });
 
     [Fact]
@@ -1118,6 +1134,96 @@ public sealed partial class SettingsWindowTests
         rig.InEachCategory(_ => Assert.All(Descendants<SoftFace>(rig.Window).Where(Shown), face => Assert.True(face.AlwaysLined)));
     });
 
+    // FE-67: every setting of the earlier window is in the new one.
+    [Fact]
+    public void NoSettingWasLostInTheNewLayout() => RunOnSta(() =>
+    {
+        using var rig = new Rig(openShortcut: true, translation: true);
+        string[] names =
+        [
+            "ActivityCardSwitch", "AskResetButton", "AutoCollapseSwitch", "CancelResetButton", "ChooseFolderButton", "ClearFolderButton", "ConfirmResetButton", "DiagnosticsSwitch",
+            "DismissNoticeButton", "EyesSwitch", "ForgetLyricsButton", "HideBannersSwitch", "HideInFullscreenSwitch", "HideWhenDuplicatedSwitch", "IntroductionButton", "LevelNoticesSwitch",
+            "LyricsSwitch", "MediaPillSwitch", "MusicColorsSwitch", "NoticesSwitch", "NotificationContentSwitch", "NotificationsSwitch", "OffsetDownButton", "OffsetUpButton", "OpenShortcutSwitch",
+            "ReduceMotionSwitch", "StartupSwitch", "TranslationApplyRegion", "TranslationRemoveKey", "TranslationSaveKey", "TranslationSwitch", "TranslationTestKey", "UpdateCancelButton",
+            "UpdateInstallButton", "UpdatesSwitch"
+        ];
+        Assert.All(names, name => Assert.NotNull(BindingOperations.GetBindingExpression(rig.Named<Button>(name), ButtonBase.CommandProperty)));
+        Assert.All(new[] { "EyesList", "IslandStyleList", "LanguageList", "MonitorList", "PageList", "ThemeList", "TranslationTargets" }, name => Assert.NotEmpty(rig.Named<ItemsControl>(name).Items));
+    });
+
+    // The size of the window at 150 % on a small laptop, in the longer language, and a good deal larger text.
+    [Theory]
+    [InlineData("en", 800, 700)]
+    [InlineData("id", 800, 700)]
+    [InlineData("id", 560, 420)]
+    public void WordsAreNeverCutOffInsideARow(string language, double width, double height) => RunOnSta(() =>
+    {
+        try
+        {
+            Lunar.Desktop.Resources.Strings.Use(language);
+            using var rig = new Rig(openShortcut: true, translation: true, width: width, height: height);
+            Pump();
+            rig.InEachCategory(category =>
+            {
+                AssertFits(rig.Window, category);
+                foreach (var text in Descendants<TextBlock>(rig.Window).Where(t => Shown(t) && t.ActualWidth > 0 && !string.IsNullOrEmpty(t.Text)))
+                {
+                    var need = new TextBlock { Text = text.Text, FontFamily = text.FontFamily, FontSize = text.FontSize, FontWeight = text.FontWeight, TextWrapping = text.TextWrapping };
+                    need.Measure(new Size(text.TextWrapping == TextWrapping.NoWrap ? double.PositiveInfinity : text.ActualWidth + 0.5, double.PositiveInfinity));
+                    Assert.True(need.DesiredSize.Width <= text.ActualWidth + 1.5 && need.DesiredSize.Height <= text.ActualHeight + 1.5, $"{category}: \"{text.Text}\" needs {need.DesiredSize}, has {text.ActualWidth:0} x {text.ActualHeight:0}.");
+                }
+            });
+        }
+        finally
+        {
+            Lunar.Desktop.Resources.Strings.Use("en");
+        }
+    });
+
+    [Fact]
+    public void EveryCategoryHasItsOwnColourAndHighContrastHasNone() => RunOnSta(() =>
+    {
+        using var rig = new Rig(translation: true);
+        Pump();
+        var brushes = rig.Window.Categories.Items.Cast<ListBoxItem>().Select(i => i.Background).ToList();
+        Assert.Equal(8, brushes.Count);
+        Assert.Equal(8, brushes.OfType<LinearGradientBrush>().Select(b => b.GradientStops[0].Color).Distinct().Count());
+        Assert.DoesNotContain("Category.", File.ReadAllText(System.IO.Path.Combine(Themes.ThemeTokenTests.DesktopDirectory, "Themes", "Colors.HighContrast.xaml")), StringComparison.Ordinal);
+    });
+
+    [Fact]
+    public void TheTitleBarGetsTheColourOfTheWindow() => RunOnSta(() =>
+    {
+        var frame = new FakeFrame();
+        using var rig = new Rig();
+        rig.Window.Frame = frame;
+        rig.Window.ApplySoftPalette();
+        var painted = Assert.Single(frame.Painted);
+        Assert.Equal((new System.Windows.Interop.WindowInteropHelper(rig.Window).Handle, true, 0x17181C), painted);
+    });
+
+    // Found in the running app: a screen reader selects a choice without a click.
+    [Fact]
+    public void AChoiceSelectedByAScreenReaderIsSavedOnce() => RunOnSta(() =>
+    {
+        using var rig = new Rig();
+        var before = rig.Repository.Saves;
+        var dark = Descendants<RadioButton>(rig.Named<ItemsControl>("ThemeList")).Single(r => NameOf(r) == "Dark");
+        var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(dark);
+        ((System.Windows.Automation.Provider.ISelectionItemProvider)peer.GetPattern(System.Windows.Automation.Peers.PatternInterface.SelectionItem)).Select();
+        Pump();
+        Assert.Equal(ThemePreference.Dark, rig.Repository.Stored.Appearance.Theme);
+        Assert.Equal(before + 1, rig.Repository.Saves);
+        Assert.Equal("Dark", NameOf(Descendants<RadioButton>(rig.Named<ItemsControl>("ThemeList")).Single(r => r.IsChecked == true)));
+    });
+
+    private sealed class FakeFrame : Lunar.Application.Abstractions.Shell.IWindowFrame
+    {
+        public List<(nint Window, bool Dark, int? Color)> Painted { get; } = [];
+
+        public void Paint(nint windowHandle, bool dark, int? color) => Painted.Add((windowHandle, dark, color));
+    }
+
     // FE-45, ADR-0032 §3.
     [Fact]
     public void TheRowOfTheOpenShortcutShowsItsKeysAndThatTheyWork() => RunOnSta(() =>
@@ -1294,6 +1400,8 @@ public sealed partial class SettingsWindowTests
                     using var rig = new Rig(openShortcut: true, translation: true, width: width, height: height);
                     Pump();
                     rig.InEachCategory(category => Save(rig.Window, $"settings-{language}-{(int)category}-{category}"));
+                    rig.Window.Resources.MergedDictionaries.Add(Load("Themes", "Colors.Settings.Light.xaml"));
+                    rig.InEachCategory(category => Save(rig.Window, $"light-{language}-{(int)category}-{category}"));
                 }
             }
             finally

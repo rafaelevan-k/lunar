@@ -1,5 +1,6 @@
 using Lunar.Application.Abstractions.Diagnostics;
 using Lunar.Application.Abstractions.Settings;
+using Lunar.Application.Abstractions.Shell;
 using Lunar.Application.Settings;
 using Lunar.Desktop.Features.Settings;
 using Lunar.Desktop.Shell;
@@ -18,6 +19,7 @@ internal sealed class IntroductionLauncher : IDisposable
     private readonly CaptureExclusionGuard? _capture;
     private readonly IDiagnosticLog? _log;
     private readonly bool _interactive;
+    private readonly IWindowFrame? _frame;
     private IntroductionWindow? _window;
     private IntroductionViewModel? _model;
     private bool _disposed;
@@ -25,8 +27,10 @@ internal sealed class IntroductionLauncher : IDisposable
     /// <param name="choices">A new view model of the settings for each time the window opens.</param>
     /// <param name="shortcut">The keys that open the island, or null while they do not work.</param>
     internal IntroductionLauncher(
-        SettingsService settings, Func<SettingsViewModel> choices, Func<string?> shortcut, CaptureExclusionGuard? capture = null, IDiagnosticLog? log = null, bool interactive = true)
+        SettingsService settings, Func<SettingsViewModel> choices, Func<string?> shortcut, CaptureExclusionGuard? capture = null, IDiagnosticLog? log = null, bool interactive = true,
+        IWindowFrame? frame = null)
     {
+        _frame = frame;
         _settings = settings;
         _choices = choices;
         _shortcut = shortcut;
@@ -58,7 +62,7 @@ internal sealed class IntroductionLauncher : IDisposable
         }
 
         _model = new IntroductionViewModel(_choices(), _shortcut);
-        _window = new IntroductionWindow(_model);
+        _window = new IntroductionWindow(_model) { Frame = _frame };
         _capture?.Attach(_window); // hidden from screen sharing before it is shown (ADR-0019)
         _window.Closed += OnClosed;
         if (!_interactive)

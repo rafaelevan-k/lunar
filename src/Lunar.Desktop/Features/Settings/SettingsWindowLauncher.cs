@@ -26,6 +26,7 @@ internal sealed class SettingsWindowLauncher : IDisposable
     private readonly OpenShortcutViewModel? _openShortcut;
     private readonly Action? _showIntroduction;
     private readonly Func<CancellationToken, Task<bool>>? _forgetLyrics;
+    private readonly IWindowFrame? _frame;
     private SettingsWindow? _window;
     private SettingsViewModel? _model;
     private bool _disposed;
@@ -44,8 +45,10 @@ internal sealed class SettingsWindowLauncher : IDisposable
         Lunar.Desktop.Features.Translate.TranslationSettingsViewModel? translation = null,
         OpenShortcutViewModel? openShortcut = null,
         Action? showIntroduction = null,
-        Func<CancellationToken, Task<bool>>? forgetLyrics = null)
+        Func<CancellationToken, Task<bool>>? forgetLyrics = null,
+        IWindowFrame? frame = null)
     {
+        _frame = frame;
         _forgetLyrics = forgetLyrics;
         _showIntroduction = showIntroduction;
         _translation = translation;
@@ -96,7 +99,7 @@ internal sealed class SettingsWindowLauncher : IDisposable
         }
 
         _model = NewModel();
-        _window = new SettingsWindow { DataContext = _model };
+        _window = new SettingsWindow { DataContext = _model, Frame = _frame };
         if (category is { } first)
             _window.Select(first);
         _capture?.Attach(_window); // hidden from screen sharing before it is shown (ADR-0019)

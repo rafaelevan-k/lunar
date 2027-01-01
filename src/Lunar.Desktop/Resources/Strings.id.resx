@@ -697,4 +697,5 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Lyrics.ShiftNone" xml:space="preserve"><value>Waktu asli</value></data>
   <data name="Lyrics.ShiftEarlier" xml:space="preserve"><value>{0} dtk lebih awal</value></data>
   <data name="Lyrics.ShiftLater" xml:space="preserve"><value>{0} dtk lebih lambat</value></data>
+  <data name="Settings.ForgetLyricsTitle" xml:space="preserve"><value>Lirik tersimpan</value></data>
 </root>

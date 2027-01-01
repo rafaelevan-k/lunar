@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using Lunar.Application.Abstractions.Shell;
 
 namespace Lunar.Desktop.Features.Settings;
 
@@ -12,11 +13,23 @@ internal sealed class SoftPalette(Window window)
     private ResourceDictionary? _soft;
     private bool _hasControls;
 
+    /// <summary>Paints the title bar in the colour of the window; null leaves it to Windows.</summary>
+    internal IWindowFrame? Frame { get; set; }
+
     /// <summary>The palette in use ("Dark" or "Light"), or null in High Contrast or before the first <see cref="Apply"/>.</summary>
     internal string? Name { get; private set; }
 
     /// <summary>Chooses again; call it after every settings change, because the theme may just have changed.</summary>
     internal void Apply()
+    {
+        UpdatePalette();
+        if (Frame is null)
+            return;
+        var color = Name is not null && window.TryFindResource("Lunar.Color.Background") is Color c ? (c.R << 16) | (c.G << 8) | c.B : (int?)null;
+        Frame.Paint(new System.Windows.Interop.WindowInteropHelper(window).Handle, Name == "Dark", color);
+    }
+
+    private void UpdatePalette()
     {
         // The controls once, below the palette, which has the last word about colours. High Contrast uses them too, with a line around each.
         if (!_hasControls && Load("SoftControls") is { } controls)
