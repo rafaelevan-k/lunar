@@ -16,6 +16,9 @@ internal static class DockProbe
             case ["taskbar", "guard", var parent]:
                 TaskbarProbe.Guard(int.Parse(parent, System.Globalization.CultureInfo.InvariantCulture));
                 return true;
+            case ["usage", var seconds, var every]:
+                UsageProbe.Run(int.Parse(seconds, System.Globalization.CultureInfo.InvariantCulture), int.Parse(every, System.Globalization.CultureInfo.InvariantCulture));
+                return true;
             default:
                 return false;
         }
