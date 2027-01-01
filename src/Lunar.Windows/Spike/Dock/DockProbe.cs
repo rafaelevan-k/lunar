@@ -28,6 +28,9 @@ internal static class DockProbe
             case ["front"]:
                 AppsProbe.Front();
                 return true;
+            case ["downloads", var userData, var seconds]:
+                DownloadProbe.Watch(userData, int.Parse(seconds, System.Globalization.CultureInfo.InvariantCulture), 1000);
+                return true;
             default:
                 return false;
         }
