@@ -44,6 +44,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private IReadOnlyList<SettingsChoice> _themes = [];
     private IReadOnlyList<IslandStyleChoice> _islandStyles = [];
     private IReadOnlyList<SettingsChoice> _languages = [];
+    private IReadOnlyList<SettingsChoice> _eyes = [];
     private readonly string _languageInUse = Strings.Culture.TwoLetterISOLanguageName;
     private IReadOnlyList<SettingsChoice> _monitors = [];
     private string? _problem;
@@ -213,6 +214,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>Pill or Notch (ADR-0027).</summary>
     public IReadOnlyList<IslandStyleChoice> IslandStyles => _islandStyles;
+
+    /// <summary>When the eyes are shown (ADR-0043).</summary>
+    public IReadOnlyList<SettingsChoice> Eyes => _eyes;
 
     /// <summary>The Notch sits at the top edge, so the distance setting is kept but does not apply (ADR-0027 §2).</summary>
     public bool OffsetIgnored => _settings.Current.Appearance.IslandStyle == IslandStyle.Notch;
@@ -417,6 +421,12 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
             Style(Strings.Get("Settings.StylePill"), IslandStyle.Pill, current),
             Style(Strings.Get("Settings.StyleNotch"), IslandStyle.Notch, current)
         ];
+        _eyes =
+        [
+            EyesChoice(Strings.Get("Settings.EyesWhileClosed"), EyesVisibility.WhileClosed, current),
+            EyesChoice(Strings.Get("Settings.EyesAlways"), EyesVisibility.Always, current),
+            EyesChoice(Strings.Get("Settings.EyesNever"), EyesVisibility.Never, current)
+        ];
         _languages =
         [
             Language(Strings.Get("Settings.LanguageMatch"), null, current),
@@ -425,6 +435,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         ];
         _monitors = BuildMonitors(current.Island.PreferredMonitorId);
     }
+
+    private SettingsChoice EyesChoice(string label, EyesVisibility value, LunarSettings current) =>
+        new(label, current.Appearance.Eyes == value, Save(s => s with { Appearance = s.Appearance with { Eyes = value } }, _lifetime.Token));
 
     private SettingsChoice Language(string label, string? tag, LunarSettings current) =>
         new(label, tag is null ? current.Locale is null : current.Locale is not null && Strings.Resolve(current.Locale) == tag,

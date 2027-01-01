@@ -36,7 +36,7 @@ Version 1.2.x · Windows 11 x64.
 
 | What you do | What happens |
 |---|---|
-| Click the eyes | The island opens. Click again to close it |
+| Click the eyes | The island opens. Click the line at its top to close it |
 | Click anywhere else | Closes the open island after a moment (see below) |
 | **Ctrl+Alt+L** | Opens the island with the keyboard ready, from any app. Press it again to close the island and go back to that app |
 | **Esc** | Closes the open island |
@@ -46,6 +46,11 @@ Version 1.2.x · Windows 11 x64.
 | Tray icon → **Exit** | Closes Lunar completely |
 
 While closed, the eyes blink and look around. You can turn that off (see Settings).
+
+**When the eyes are shown** is your choice in **Settings → Appearance**:
+- **While closed** (the default): the open island shows a short soft line at the top instead. Click the line to close the island.
+- **Always:** the eyes stay above the open pages.
+- **Never:** the closed island is plain black until something runs. A click still opens it.
 
 **The shortcut.** You can choose other keys, or turn it off, in **Settings → Display**. If another app or Lunar's own screen translation already uses the keys, Settings says so. On keyboards where **AltGr** types a letter with L, choose other keys: Windows treats AltGr as Ctrl+Alt.
 
@@ -74,13 +79,13 @@ While the island is closed it shows what is running instead of the eyes:
 
 **The small card.** A click on music, a focus session or a recording opens a small card with only that activity and its buttons:
 - The grid button at the bottom right (**All pages**), or **←** / **→**, turns the card into the whole island, on the page of that activity.
-- The card closes like the island: click the eyes, click anywhere else, or press **Esc**. It also closes when the activity ends.
+- The card closes like the island: click the line or the eyes at its top, click anywhere else, or press **Esc**. It also closes when the activity ends.
 - **Ctrl+Alt+L** and the tray's **Open** always open the whole island.
 - **Settings → Display → Show a small card when I click a running activity** turns the card off. A click then opens the page at once.
 
 **Two at once.** When two activities run, the second one is a small circle to the right of the island: the track's picture, a ring that empties as the focus session passes, or the translation symbol. Click the circle to open that activity. A third activity is not shown.
 
-Order when several run: recording, then translation, then the focus session, then music. Opening the island shows the eyes again. When the focus time is over, the eyes come back and smile.
+Order when several run: recording, then translation, then the focus session, then music. When the focus time is over, the eyes come back and smile.
 
 ### Island style: Pill or Notch
 
@@ -188,7 +193,7 @@ Before you convert, Lunar tells you what each route does. For example:
 5. **Choose what happens if a result's name is taken:** add a number (the default), replace (Lunar asks you to confirm), or skip.
 6. **Convert.** Each file shows its progress. You can **Cancel** one or all of them, **Retry** a failed one, and **Show in folder** a finished one.
 
-You can close the island while files convert; the work continues. When a conversion finishes, the eyes smile.
+You can close the island while files convert; the work continues. When a conversion finishes, the eyes smile if they are shown.
 
 ### Limits
 
@@ -269,7 +274,7 @@ Open it from the tray icon → **Settings**. Changes apply at once, except where
 
 | Section | Choices |
 |---|---|
-| Appearance | Theme: Match Windows, Dark or Light. **Island style**: Pill or Notch. **Reduce motion**: no slides, fades or confetti; Windows' own animation setting is always respected. **Animated eyes**: on or off. **Show music in the collapsed island**: on or off |
+| Appearance | Theme: Match Windows, Dark or Light. **Island style**: Pill or Notch. **Reduce motion**: no slides, fades or confetti; Windows' own animation setting is always respected. **When to show the eyes**: while closed, always or never. **Animated eyes**: on or off. **Show music in the collapsed island**: on or off |
 | Display | Which display shows Lunar, and the distance from the top of the screen. **Close the island when I click somewhere else**, **Show a small card when I click a running activity** and **Hide the island in full-screen apps** (all on by default). The shortcut that opens the island (see 2) |
 | Start with Windows | On or off (the same switch as in the tray menu) |
 | Conversions | The default folder for converted files |

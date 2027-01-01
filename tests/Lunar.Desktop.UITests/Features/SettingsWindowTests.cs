@@ -317,6 +317,22 @@ public sealed class SettingsWindowTests
         Assert.False(rig.Repository.Stored.Island.ActivityCard);
     });
 
+    // FE-53, ADR-0043.
+    [Fact]
+    public void TheEyesChoiceIsWhileClosedByDefaultAndSaves() => RunOnSta(() =>
+    {
+        using var rig = new Rig();
+        var choices = Descendants<RadioButton>(rig.Named<ItemsControl>("EyesList")).ToList();
+        Assert.Equal(["While closed", "Always", "Never"], choices.Select(AutomationProperties.GetName));
+        Assert.Equal([true, false, false], choices.Select(c => c.IsChecked == true));
+
+        choices[2].Command.Execute(null);
+        Pump();
+
+        Assert.Equal(EyesVisibility.Never, rig.Repository.Stored.Appearance.Eyes);
+        Assert.True(Descendants<RadioButton>(rig.Named<ItemsControl>("EyesList")).Last().IsChecked);
+    });
+
     // FE-44, ADR-0031: the same for hiding in full-screen apps.
     [Fact]
     public void TheHideInFullscreenSwitchIsOnByDefaultSavesAndIsNamed() => RunOnSta(() =>

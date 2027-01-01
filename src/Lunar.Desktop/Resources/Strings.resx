@@ -594,6 +594,11 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Second.MediaPlaying" xml:space="preserve"><value>Music is also playing</value></data>
   <data name="Second.FocusCountdown" xml:space="preserve"><value>A Pomodoro is also running</value></data>
   <data name="Second.Translating" xml:space="preserve"><value>A translation is also running</value></data>
+  <data name="Settings.EyesHeading" xml:space="preserve"><value>When to show the eyes</value></data>
+  <data name="Settings.EyesWhileClosed" xml:space="preserve"><value>While closed</value></data>
+  <data name="Settings.EyesAlways" xml:space="preserve"><value>Always</value></data>
+  <data name="Settings.EyesNever" xml:space="preserve"><value>Never</value></data>
+  <data name="Settings.EyesHint" xml:space="preserve"><value>With Never the closed island is plain black until something runs. A click still opens it.</value></data>
   <data name="Card.AllPages" xml:space="preserve"><value>All pages</value></data>
   <data name="Card.FocusProgress" xml:space="preserve"><value>Part of the session that has passed</value></data>
   <data name="Settings.HideInFullscreen" xml:space="preserve"><value>Hide the island in full-screen apps</value></data>

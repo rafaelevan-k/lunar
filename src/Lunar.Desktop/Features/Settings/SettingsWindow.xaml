@@ -269,6 +269,23 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
 
+          <TextBlock Text="{res:Text Settings.EyesHeading}" Style="{DynamicResource Lunar.Text.Secondary}" Margin="0,12,0,6" />
+          <ItemsControl x:Name="EyesList" ItemsSource="{Binding Eyes}" Focusable="False" IsTabStop="False" automation:AutomationProperties.Name="{res:Text Settings.EyesHeading}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <RadioButton Style="{StaticResource ChoiceRadio}" GroupName="Lunar.Settings.Eyes" Content="{Binding Label}"
+                             IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding Command}"
+                             automation:AutomationProperties.Name="{Binding Label}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="{res:Text Settings.EyesHint}" Style="{StaticResource Hint}" Margin="0" />
+
           <TextBlock Text="{res:Text Settings.LanguageHeading}" Style="{DynamicResource Lunar.Text.Secondary}" Margin="0,12,0,6" />
           <ItemsControl x:Name="LanguageList" ItemsSource="{Binding Languages}" Focusable="False" IsTabStop="False" automation:AutomationProperties.Name="{res:Text Settings.LanguageHeading}">
             <ItemsControl.ItemsPanel>

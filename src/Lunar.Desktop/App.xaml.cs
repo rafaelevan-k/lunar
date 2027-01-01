@@ -370,9 +370,14 @@ public partial class App : System.Windows.Application
             new ResourceDictionary { Source = new Uri("Themes/Components.xaml", UriKind.Relative) }
         ];
         IslandStyleApplier.Apply(settings.Appearance.IslandStyle, viewModel, _shell, _window, _position, place: false);
+        _shell.SetEyes(settings.Appearance.Eyes); // ADR-0043
         _activity.AttachWindow(_window); // the line around the Pill follows the activity (ADR-0033)
         _activity.AttachSecond(new SecondActivityView(_mediaPill, _pomodoroPage), activityPages.Open); // a second activity beside the pill (ADR-0037)
-        _settingsService.Changed += (_, e) => toUi(() => ApplyIslandStyle(e.Current.Appearance.IslandStyle));
+        _settingsService.Changed += (_, e) => toUi(() =>
+        {
+            ApplyIslandStyle(e.Current.Appearance.IslandStyle);
+            _shell?.SetEyes(e.Current.Appearance.Eyes);
+        });
         SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
         _position.Start(); // placed before it is shown; a listener failure is logged inside and the window stays placed
         // ADR-0029: decided before the first show, so a duplicated projector never sees the island, not even for a moment.

@@ -14,7 +14,8 @@
     LeftEyelid / RightEyelid, LeftPupilOffset / RightPupilOffset. FeedbackScale is the hover and press feedback (FE-09).
     The transparent view background makes the whole pill area receive the pointer, not only the shapes.
   -->
-  <Viewbox Stretch="Uniform" StretchDirection="Both" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center">
+  <Grid>
+  <Viewbox x:Name="Art" Stretch="Uniform" StretchDirection="Both" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center">
     <Viewbox.RenderTransform>
       <!-- The little jump of a celebration (EyesView.Celebrate); at rest it is zero. -->
       <TranslateTransform x:Name="JumpOffset" />
@@ -83,4 +84,9 @@
       </Grid>
     </Grid>
   </Viewbox>
+
+  <!-- ADR-0043: a soft line instead of the eyes while the island is open. The whole strip stays clickable. -->
+  <Border x:Name="Handle" Width="36" Height="4" CornerRadius="2" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+          Background="{DynamicResource Lunar.Brush.TextDisabled}" Visibility="Collapsed" />
+  </Grid>
 </UserControl>

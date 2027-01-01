@@ -7,6 +7,14 @@ using System.Windows.Shapes;
 
 namespace Lunar.Desktop.Features.Eyes;
 
+/// <summary>What stands in the strip of the eyes (ADR-0043).</summary>
+internal enum EyesArt
+{
+    Eyes,
+    Line,
+    Nothing
+}
+
 /// <summary>
 /// The two eyes (FE-07 artwork). With an <see cref="EyeAnimationController"/> attached (FE-08) the lids blink; the view
 /// also follows the pointer with the pupils, shows hover and press feedback, and raises <see cref="ClickCommand"/> on a
@@ -49,6 +57,34 @@ public partial class EyesView : UserControl
         MouseLeftButtonDown += OnMouseLeftButtonDown;
         MouseLeftButtonUp += OnMouseLeftButtonUp;
         LostMouseCapture += OnLostMouseCapture;
+    }
+
+    /// <summary>What the strip shows (ADR-0043).</summary>
+    internal EyesArt Shown { get; private set; }
+
+    /// <summary>
+    /// Shows the eyes, a soft line or nothing. The strip stays clickable in every case, and the eyes stand still while they are not shown.
+    /// Must be called on the UI thread.
+    /// </summary>
+    internal void ShowArt(EyesArt art)
+    {
+        if (Shown == art)
+            return;
+        Shown = art;
+        Art.Visibility = art == EyesArt.Eyes ? Visibility.Visible : Visibility.Collapsed;
+        Handle.Visibility = art == EyesArt.Line ? Visibility.Visible : Visibility.Collapsed;
+        ResetPointerState();
+        FollowVisibility();
+        if (art == EyesArt.Nothing || !MotionAllowed)
+            return;
+        var element = art == EyesArt.Eyes ? (UIElement)Art : Handle;
+        element.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, GazeReturn) { FillBehavior = FillBehavior.Stop });
+    }
+
+    private void FollowVisibility()
+    {
+        if (_controller is not null)
+            _controller.IsHidden = !IsVisible || Shown != EyesArt.Eyes;
     }
 
     /// <summary>Run when the user clicks the eyes (press and release over them). The owner decides what it does.</summary>
@@ -97,7 +133,7 @@ public partial class EyesView : UserControl
         Detach();
         _controller = controller;
         controller.StateChanged += OnStateChanged;
-        controller.IsHidden = !IsVisible;
+        FollowVisibility();
         Apply(controller.State);
     }
 
@@ -114,11 +150,7 @@ public partial class EyesView : UserControl
 
     private void OnStateChanged(object? sender, EyeAnimationState state) => Apply(state);
 
-    private void OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
-    {
-        if (_controller is not null)
-            _controller.IsHidden = !IsVisible;
-    }
+    private void OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) => FollowVisibility();
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
@@ -213,7 +245,7 @@ public partial class EyesView : UserControl
 
     private void Follow(Point pointer)
     {
-        if (!MotionAllowed)
+        if (!MotionAllowed || Shown != EyesArt.Eyes)
             return;
         FollowEye(LeftEye, LeftPupilOffset, pointer);
         FollowEye(RightEye, RightPupilOffset, pointer);

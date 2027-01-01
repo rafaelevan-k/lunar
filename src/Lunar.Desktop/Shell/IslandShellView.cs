@@ -163,6 +163,27 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
 
     public InlineError Error { get; }
 
+    private Lunar.Application.Settings.Models.EyesVisibility _eyesShown;
+
+    /// <summary>When the eyes are shown (ADR-0043). Applies at once. UI thread only.</summary>
+    public void SetEyes(Lunar.Application.Settings.Models.EyesVisibility when)
+    {
+        _eyesShown = when;
+        ApplyEyes();
+    }
+
+    // On the way to open the strip already looks as it does when open, and the other way round.
+    private void ApplyEyes()
+    {
+        var open = _viewModel.State is not (IslandVisualState.Idle or IslandVisualState.Collapsing);
+        _eyes.ShowArt(_eyesShown switch
+        {
+            Lunar.Application.Settings.Models.EyesVisibility.Always => EyesArt.Eyes,
+            Lunar.Application.Settings.Models.EyesVisibility.Never => open ? EyesArt.Line : EyesArt.Nothing,
+            _ => open ? EyesArt.Line : EyesArt.Eyes
+        });
+    }
+
     /// <summary>What the collapsed island shows instead of the eyes (ADR-0024); null for the eyes. It never shows while the island is open. UI thread only.</summary>
     public void SetIdleActivity(FrameworkElement? view)
     {
@@ -175,6 +196,7 @@ public sealed class IslandShellView : Grid, IIslandMotionContent, IDisposable
 
     private void ApplyIdleActivity()
     {
+        ApplyEyes();
         var show = _idleActivity.Content is not null && _viewModel.State is IslandVisualState.Idle or IslandVisualState.Collapsing;
 
         // Hidden rather than collapsed keeps the layout, so what travels to a page knows where it starts; timers and bars stop either way.
