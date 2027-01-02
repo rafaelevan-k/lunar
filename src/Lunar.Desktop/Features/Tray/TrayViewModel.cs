@@ -84,7 +84,8 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         TrayIconsCommand = new RelayCommand(() =>
         {
             FlyoutUnwanted?.Invoke();
-            Ask(_panels.ToggleTrayIconsAsync, Strings.Get("Tray.ProblemIcons"));
+            var place = IconsPlace?.Invoke();
+            Ask(ct => _panels.ToggleTrayIconsAsync(place, ct), Strings.Get("Tray.ProblemIcons"));
         });
         controls.PropertyChanged += OnControls;
         _ = controls.InitializeAsync(); // never throws
@@ -159,6 +160,9 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
     public string VolumeName => Strings.Format("Tray.VolumeName", Controls.VolumeText);
 
     public ICommand TrayIconsCommand { get; }
+
+    /// <summary>Where Windows' panel belongs; the window knows.</summary>
+    internal Func<TrayIconsPlace?>? IconsPlace { get; set; }
 
     public string TimeText { get; private set; } = string.Empty;
 

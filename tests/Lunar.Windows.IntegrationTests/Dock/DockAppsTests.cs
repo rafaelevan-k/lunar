@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using Lunar.Application.Abstractions.Shell;
 using Lunar.Application.Dock;
+using Lunar.Application.Shell.Models;
 using Lunar.Domain.Shared;
 using Lunar.Windows.Dock;
 using Lunar.Windows.Notifications;
@@ -133,7 +135,7 @@ public sealed class DockAppsTests
     public async Task EnterIsNeverPressedIntoAnotherApp()
     {
         var keys = new FakeKeys { TaskbarComes = false };
-        Assert.Equal(ErrorCode.Unsupported, (await new WindowsShellPanels(keys).ToggleTrayIconsAsync(Ct)).Error!.Code);
+        Assert.Equal(ErrorCode.Unsupported, (await new WindowsShellPanels(keys).ToggleTrayIconsAsync(null, Ct)).Error!.Code);
         Assert.Equal(["5B+42"], keys.Pressed);
     }
 
@@ -141,7 +143,7 @@ public sealed class DockAppsTests
     public async Task TheTrayIconsOpenWithWindowsOwnKeys()
     {
         var keys = new FakeKeys { TaskbarComes = true };
-        Assert.True((await new WindowsShellPanels(keys).ToggleTrayIconsAsync(Ct)).IsSuccess);
+        Assert.True((await new WindowsShellPanels(keys).ToggleTrayIconsAsync(null, Ct)).IsSuccess);
         Assert.Equal(["5B+42", "D"], keys.Pressed);
     }
 
@@ -149,13 +151,51 @@ public sealed class DockAppsTests
     public async Task TheSameButtonClosesTheTrayIcons()
     {
         var keys = new FakeKeys { Open = true, PanelHasTheKeyboard = true };
-        Assert.True((await new WindowsShellPanels(keys).ToggleTrayIconsAsync(Ct)).IsSuccess);
+        Assert.True((await new WindowsShellPanels(keys).ToggleTrayIconsAsync(null, Ct)).IsSuccess);
         Assert.Equal(["1B"], keys.Pressed);
         Assert.False(keys.Open);
 
         var elsewhere = new FakeKeys { Open = true };
-        Assert.Equal(ErrorCode.Unsupported, (await new WindowsShellPanels(elsewhere).ToggleTrayIconsAsync(Ct)).Error!.Code);
+        Assert.Equal(ErrorCode.Unsupported, (await new WindowsShellPanels(elsewhere).ToggleTrayIconsAsync(null, Ct)).Error!.Code);
         Assert.Empty(elsewhere.Pressed); // never Escape into another app
+    }
+
+    // By itself it opens at the lower right, over the button (seen on Windows 11 26300).
+    [Theory]
+    [InlineData(1456, 1009, false, 1332, 758)]
+    [InlineData(1456, 15, true, 1332, 58)]
+    [InlineData(1800, 1009, false, 1601, 758)] // not past the edge of the tray
+    public async Task ThePanelStandsNextToTheTrayAndNotOnTheArrow(int x, int y, bool below, int left, int top)
+    {
+        var keys = new FakeKeys { TaskbarComes = true };
+        var place = new TrayIconsPlace(new PixelRect(x, y, 45, 50), new PixelRect(1450, below ? 10 : 1009, 444, below ? 40 : 50), below);
+        Assert.True((await new WindowsShellPanels(keys).ToggleTrayIconsAsync(place, Ct)).IsSuccess);
+        Assert.Equal(new PixelRect(left, top, 293, 243), keys.Area);
+    }
+
+    // Windows closes the panel when the mouse goes down on the button; the button must not open it again when the mouse goes up.
+    [Fact]
+    public async Task AClickThatClosedThePanelDoesNotOpenItAgain()
+    {
+        var keys = new FakeKeys { TaskbarComes = true };
+        var panels = new WindowsShellPanels(keys);
+        for (var i = 1; i <= 2; i++)
+        {
+            Assert.True((await panels.ToggleTrayIconsAsync(null, Ct)).IsSuccess);
+            Assert.True(keys.Open);
+            keys.Open = false; // the mouse went down
+            await Task.Delay(i == 1 ? 1 : 150, Ct);
+            Assert.True((await panels.ToggleTrayIconsAsync(null, Ct)).IsSuccess);
+            Assert.False(keys.Open);
+            Assert.Equal(2 * i, keys.Pressed.Count);
+        }
+
+        Assert.True((await panels.ToggleTrayIconsAsync(null, Ct)).IsSuccess);
+        keys.Open = false; // closed by a click somewhere else, some time ago
+        await Task.Delay(800, Ct);
+        Assert.True((await panels.ToggleTrayIconsAsync(null, Ct)).IsSuccess);
+        Assert.True(keys.Open);
+        keys.Open = false;
     }
 
     // Opens and closes Windows' own panel: LUNAR_REAL_APPS=1.
@@ -169,12 +209,12 @@ public sealed class DockAppsTests
         for (var i = 0; i < 3; i++)
         {
             var clock = Stopwatch.StartNew();
-            Assert.True((await panels.ToggleTrayIconsAsync(Ct)).IsSuccess);
+            Assert.True((await panels.ToggleTrayIconsAsync(null, Ct)).IsSuccess);
             Assert.True(real.IsShown("TopLevelWindowForOverflowXamlIsland"));
             TestContext.Current.SendDiagnosticMessage($"open after {clock.ElapsedMilliseconds} ms, in front: {DockNative.ClassOf(DockNative.GetForegroundWindow())}");
             await Task.Delay(500, Ct);
             clock.Restart();
-            Assert.True((await panels.ToggleTrayIconsAsync(Ct)).IsSuccess);
+            Assert.True((await panels.ToggleTrayIconsAsync(null, Ct)).IsSuccess);
             Assert.False(real.IsShown("TopLevelWindowForOverflowXamlIsland"));
             TestContext.Current.SendDiagnosticMessage($"closed after {clock.ElapsedMilliseconds} ms, in front: {DockNative.ClassOf(DockNative.GetForegroundWindow())}");
             await Task.Delay(500, Ct);
@@ -295,7 +335,7 @@ public sealed class DockAppsTests
         public bool Press(IReadOnlyList<ushort> keys)
         {
             Pressed.Add(string.Join('+', keys.Select(key => key.ToString("X", System.Globalization.CultureInfo.InvariantCulture))));
-            Open &= Pressed[^1] != "1B";
+            Open = Pressed[^1] switch { "1B" => false, "D" => true, _ => Open };
             return true;
         }
 
@@ -307,7 +347,13 @@ public sealed class DockAppsTests
 
         public bool IsInFront(string windowClass) => PanelHasTheKeyboard;
 
-        public bool IsShown(string windowClass) => Open || Pressed.Contains("D");
+        public bool IsShown(string windowClass) => Open;
+
+        public PixelRect Area { get; private set; } = new(1370, 835, 293, 243);
+
+        public PixelRect? AreaOf(string windowClass) => Area;
+
+        public void MoveTo(string windowClass, int x, int y) => Area = new PixelRect(x, y, Area.Width, Area.Height);
     }
 
     private sealed class FakeWindows : IAppWindowNative

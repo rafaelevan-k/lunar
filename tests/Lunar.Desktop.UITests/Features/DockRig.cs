@@ -424,9 +424,12 @@ internal sealed class DockRig : IDisposable
 
         public bool Refuses { get; set; }
 
-        public Task<Result> ToggleTrayIconsAsync(CancellationToken ct)
+        public TrayIconsPlace? Place { get; private set; }
+
+        public Task<Result> ToggleTrayIconsAsync(TrayIconsPlace? place, CancellationToken ct)
         {
             Icons++;
+            Place = place;
             return Task.FromResult(Refuses ? Result.Failure(new OperationError(ErrorCode.Unsupported, "no")) : Result.Success());
         }
     }

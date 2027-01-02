@@ -161,6 +161,9 @@ internal sealed class TrayPart : IDisposable
         Prepare(_window);
         _flyouts = new TrayFlyouts(_clicks(), _backdrop, _capture, _post);
         _viewModel.FlyoutWanted += ToggleFlyout;
+        _viewModel.IconsPlace = () => _window is { IsVisible: true } shown
+            ? new TrayIconsPlace(TrayFlyouts.On(shown.IconsButton), TrayFlyouts.On(shown.Glass), Corner == TrayCorner.UpperRight)
+            : null;
         _viewModel.FlyoutUnwanted += _flyouts.Close;
         ShowOrDropUsage();
         _glass.Changed += ApplyLook;

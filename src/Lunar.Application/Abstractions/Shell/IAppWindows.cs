@@ -1,4 +1,5 @@
 using Lunar.Application.Dock;
+using Lunar.Application.Shell.Models;
 using Lunar.Domain.Shared;
 
 namespace Lunar.Application.Abstractions.Shell;
@@ -57,8 +58,15 @@ public interface IShellPanels
     Result OpenStart();
 
     /// <summary>
-    /// Opens Windows' own panel with the tray icons of other apps, or closes it when it is open. Takes up to a second.
+    /// Opens Windows' own panel with the tray icons of other apps, or closes it when it is open. Takes up to a second. Windows opens it at the lower right,
+    /// where it can cover the button itself, so it is moved to <paramref name="place"/>; null leaves it where it is.
     /// <see cref="ErrorCode.Unsupported"/> when it did not happen.
     /// </summary>
-    Task<Result> ToggleTrayIconsAsync(CancellationToken ct);
+    Task<Result> ToggleTrayIconsAsync(TrayIconsPlace? place, CancellationToken ct);
 }
+
+/// <summary>Where Windows' panel with the tray icons belongs, in pixels: over or under the tray, in the middle of the arrow.</summary>
+/// <param name="Arrow">The button that opens it.</param>
+/// <param name="Tray">The glass that the button stands on; the panel stays outside it.</param>
+/// <param name="Below">Under the tray, for a tray at the top.</param>
+public readonly record struct TrayIconsPlace(PixelRect Arrow, PixelRect Tray, bool Below);
