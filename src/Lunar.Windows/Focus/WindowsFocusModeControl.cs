@@ -7,6 +7,8 @@ namespace Lunar.Windows.Focus;
 /// <summary>
 /// Do Not Disturb through the Windows shell (ADR-0023). "On" is reported only after Windows itself announces the new profile; the profile the shell hands
 /// back is not enough on its own, because it is only what was stored. The announcement lags by a second or more, so it is waited for, within a limit.
+/// A change that follows another one at once is lost: the shell takes it, hands it back, and some 40 ms later puts the earlier one in its place (measured on
+/// build 26300). So every change is followed until it stays, and the next one only begins then.
 /// </summary>
 public sealed class WindowsFocusModeControl : IFocusModeControl
 {
@@ -18,6 +20,8 @@ public sealed class WindowsFocusModeControl : IFocusModeControl
     private const int NoInterface = unchecked((int)0x80004002);
     private const int NotImplemented = unchecked((int)0x80004001);
     private const int AccessDenied = unchecked((int)0x80070005);
+    private const int LooksAfterARestore = 14; // about two seconds: closing Lunar waits for it
+    private const int WritesAtMost = 4;
     private static readonly TimeSpan CallLimit = TimeSpan.FromSeconds(10);
 
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -52,7 +56,7 @@ public sealed class WindowsFocusModeControl : IFocusModeControl
                 _backend.SetProfile(AlarmsOnly);
             try
             {
-                if (_backend.GetProfile() == AlarmsOnly && await AnnouncedAsync(ct).ConfigureAwait(false))
+                if (await StaysAsync(AlarmsOnly, _confirmAttempts, ct).ConfigureAwait(false))
                     return Result.Success(true);
             }
             catch (OperationCanceledException)
@@ -62,6 +66,7 @@ public sealed class WindowsFocusModeControl : IFocusModeControl
             }
 
             _backend.SetProfile(earlier);
+            await StaysAsync(earlier, LooksAfterARestore, CancellationToken.None).ConfigureAwait(false);
             return Result.Failure<bool>(new OperationError(ErrorCode.Timeout, "Windows did not confirm Do Not Disturb."));
         }, ct).ConfigureAwait(false);
         return outcome.IsSuccess ? Result.Success() : Result.Failure(outcome.Error!);
@@ -72,12 +77,13 @@ public sealed class WindowsFocusModeControl : IFocusModeControl
         if (string.IsNullOrEmpty(restoreToken) || !restoreToken.StartsWith(ProfilePrefix, StringComparison.Ordinal))
             return Result.Failure(new OperationError(ErrorCode.InvalidInput, "That is not a Do Not Disturb state."));
 
-        var outcome = await Guarded(() =>
+        var outcome = await Guarded(async () =>
         {
             _backend.SetProfile(restoreToken);
-            return Task.FromResult(_backend.GetProfile() == restoreToken
+            // Without an announcement what was stored has to do: there is nothing more to put back.
+            return await StaysAsync(restoreToken, LooksAfterARestore, ct).ConfigureAwait(false) || _backend.GetProfile() == restoreToken
                 ? Result.Success(true)
-                : Result.Failure<bool>(new OperationError(ErrorCode.Timeout, "Windows did not confirm Do Not Disturb.")));
+                : Result.Failure<bool>(new OperationError(ErrorCode.Timeout, "Windows did not confirm Do Not Disturb."));
         }, ct).ConfigureAwait(false);
         return outcome.IsSuccess ? Result.Success() : Result.Failure(outcome.Error!);
     }
@@ -89,17 +95,33 @@ public sealed class WindowsFocusModeControl : IFocusModeControl
         _ => new OperationError(ErrorCode.Unexpected, "Do Not Disturb could not be changed.", retryable: true)
     };
 
-    private async Task<bool> AnnouncedAsync(CancellationToken ct)
+    // The profile was just written. True once it is stored and announced twice in a row; written again when the shell went back to another one.
+    private async Task<bool> StaysAsync(string profile, int looks, CancellationToken ct)
     {
-        for (var attempt = 0; attempt < _confirmAttempts; attempt++)
+        var writes = 1;
+        var before = false;
+        for (var look = 0; look <= looks; look++)
         {
-            if (_backend.ReadAnnouncedProfile() == AnnouncedAlarmsOnly)
+            if (look > 0)
+                await Task.Delay(_confirmDelay, ct).ConfigureAwait(false);
+            var stored = _backend.GetProfile() == profile;
+            var there = stored && _backend.ReadAnnouncedProfile() == AnnouncementOf(profile);
+            if (there && before)
                 return true;
-            await Task.Delay(_confirmDelay, ct).ConfigureAwait(false);
+            before = there;
+            if (!stored && writes++ < WritesAtMost)
+                _backend.SetProfile(profile);
         }
 
-        return _backend.ReadAnnouncedProfile() == AnnouncedAlarmsOnly;
+        return false;
     }
+
+    private static int AnnouncementOf(string profile) => profile switch
+    {
+        Off => 0,
+        AlarmsOnly => AnnouncedAlarmsOnly,
+        _ => 1 // priority only, the one other profile there is
+    };
 
     private async Task<Result<T>> Guarded<T>(Func<Task<Result<T>>> action, CancellationToken ct)
     {

@@ -50,6 +50,28 @@ public sealed class WindowsFocusModeControlTests
     }
 
     [Fact]
+    public async Task AChangeThatWindowsTakesBackIsMadeAgain() // after an unexpected stop: off and on again within milliseconds
+    {
+        var backend = new FakeBackend { TakesBack = 1 };
+        Assert.True((await Control(backend, attempts: 8).TurnOnAsync(Ct)).IsSuccess);
+        Assert.Equal(WindowsFocusModeControl.AlarmsOnly, backend.Profile);
+
+        backend.TakesBack = 1;
+        Assert.True((await Control(backend).RestoreAsync(WindowsFocusModeControl.Off, Ct)).IsSuccess);
+        Assert.Equal(WindowsFocusModeControl.Off, backend.Profile);
+    }
+
+    [Fact]
+    public async Task AWindowsThatKeepsTakingItBackIsLeftAloneInTheEnd()
+    {
+        var backend = new FakeBackend { TakesBack = int.MaxValue };
+
+        Assert.Equal(ErrorCode.Timeout, (await Control(backend, attempts: 20).TurnOnAsync(Ct)).Error!.Code);
+        Assert.Equal(WindowsFocusModeControl.Off, backend.Profile);
+        Assert.InRange(backend.Writes, 2, 9);
+    }
+
+    [Fact]
     public async Task IfTheProfileDoesNotStickNothingIsClaimed()
     {
         var backend = new FakeBackend { IgnoreWrites = true };
@@ -165,9 +187,41 @@ public sealed class WindowsFocusModeControlTests
         Assert.Equal(before.Value.RestoreToken, (await control.ReadAsync(Ct)).Value.RestoreToken);
     }
 
+    [Fact]
+    public async Task TheRealControlTurnsOffOnAndOffAtOnce()
+    {
+        if (System.Environment.GetEnvironmentVariable("LUNAR_TEST_FOCUS") != "1")
+            Assert.Skip("Changes Windows Do Not Disturb for a few seconds; set LUNAR_TEST_FOCUS=1 to run it.");
+        var control = new WindowsFocusModeControl();
+        var before = (await control.ReadAsync(Ct)).Value;
+        Assert.SkipWhen(before.IsOn, "Do Not Disturb is on, and that is the user's own.");
+        try
+        {
+            for (var round = 0; round < 4; round++)
+            {
+                Assert.True((await control.TurnOnAsync(Ct)).IsSuccess, $"on, round {round}");
+                Assert.True((await control.RestoreAsync(WindowsFocusModeControl.Off, Ct)).IsSuccess, $"off, round {round}");
+                Assert.True((await control.TurnOnAsync(Ct)).IsSuccess, $"on again, round {round}");
+                await Task.Delay(1000, Ct);
+                Assert.True((await control.ReadAsync(Ct)).Value.IsOn, $"stays on, round {round}");
+                Assert.True((await control.RestoreAsync(WindowsFocusModeControl.Off, Ct)).IsSuccess, $"off again, round {round}");
+                await Task.Delay(1000, Ct);
+                Assert.False((await control.ReadAsync(Ct)).Value.IsOn, $"stays off, round {round}");
+            }
+        }
+        finally
+        {
+            await control.RestoreAsync(before.RestoreToken, CancellationToken.None);
+        }
+    }
+
     private sealed class FakeBackend : IQuietHoursBackend
     {
         private int _announceReads;
+        private string? _comesBack;
+
+        /// <summary>How many of the next changes the shell puts back a moment after it took them.</summary>
+        public int TakesBack { get; set; }
 
         public string Profile { get; set; } = WindowsFocusModeControl.Off;
 
@@ -182,15 +236,21 @@ public sealed class WindowsFocusModeControlTests
         public string GetProfile()
         {
             ThrowIfAsked();
-            return Profile;
+            var now = Profile;
+            if (_comesBack is { } earlier)
+                (Profile, _comesBack) = (earlier, null);
+            return now;
         }
 
         public void SetProfile(string profile)
         {
             ThrowIfAsked();
             Writes++;
-            if (!IgnoreWrites)
-                Profile = profile;
+            if (IgnoreWrites)
+                return;
+            if (TakesBack > 0 && profile != Profile)
+                (_comesBack, TakesBack) = (Profile, TakesBack - 1);
+            Profile = profile;
         }
 
         public int? ReadAnnouncedProfile() =>
