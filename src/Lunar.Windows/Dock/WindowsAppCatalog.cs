@@ -87,7 +87,7 @@ public sealed class WindowsAppCatalog : IAppCatalog
     {
         try
         {
-            return TaskbarButtons.Read();
+            return [.. TaskbarButtons.Read().Where(AppsFolder.Has)];
         }
         catch (Exception ex) when (ex is COMException or InvalidCastException)
         {

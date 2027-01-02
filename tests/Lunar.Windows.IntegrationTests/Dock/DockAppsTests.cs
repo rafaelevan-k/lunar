@@ -15,6 +15,15 @@ public sealed class DockAppsTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
+    public void AButtonOfTheTaskbarThatIsNoAppIsLeftOut() // such as This PC
+    {
+        Assert.True(AppsFolder.Has("Microsoft.Windows.Explorer"));
+        Assert.True(AppsFolder.Has(Path.Combine(global::System.Environment.SystemDirectory, "notepad.exe")));
+        Assert.False(AppsFolder.Has("Microsoft.Windows.Computer"));
+        Assert.False(AppsFolder.Has("Lunar.Tests.NoSuchApp!App"));
+    }
+
+    [Fact]
     public void WindowsWithoutATitleOrAnAppAreLeftOut()
     {
         var native = new FakeWindows();

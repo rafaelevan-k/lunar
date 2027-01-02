@@ -38,6 +38,16 @@ internal sealed class AppsFolder(TimeProvider? time = null)
         }
     }
 
+    /// <summary>Whether there is such an app. The taskbar also has buttons that are none, such as This PC.</summary>
+    internal static bool Has(string key)
+    {
+        var id = typeof(DockNative.IShellItem2).GUID;
+        if (DockNative.SHCreateItemFromParsingName(Path.IsPathFullyQualified(key) ? key : Root + key, 0, ref id, out var item) != 0 || item is null)
+            return false;
+        Marshal.ReleaseComObject(item);
+        return true;
+    }
+
     /// <summary>The app's name and picture; null when there is no such app.</summary>
     internal static AppFace? Describe(string key, int size)
     {

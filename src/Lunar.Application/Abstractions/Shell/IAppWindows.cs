@@ -46,7 +46,7 @@ public interface IAppCatalog
     /// </summary>
     Result Open(string app);
 
-    /// <summary>The apps with a button on the Windows taskbar, in its order; empty when they cannot be read. Call it while the taskbar is shown, off the UI thread.</summary>
+    /// <summary>The apps with a button on the Windows taskbar, in its order, without buttons that are no app; empty when they cannot be read. Call it while the taskbar is shown, off the UI thread.</summary>
     IReadOnlyList<string> OnTaskbar();
 }
 
