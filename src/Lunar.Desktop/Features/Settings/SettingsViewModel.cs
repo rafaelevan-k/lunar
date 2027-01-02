@@ -108,6 +108,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         ToggleUpdatesCommand = Save(s => s with { Updates = s.Updates with { Check = !s.Updates.Check } }, lifetime);
         ToggleMediaPillCommand = Save(s => s with { Media = s.Media with { ShowInPill = !s.Media.ShowInPill } }, lifetime);
         ToggleHideWhenDuplicatedCommand = Save(s => s with { Privacy = s.Privacy with { HideWhenDuplicated = !s.Privacy.HideWhenDuplicated } }, lifetime);
+        ToggleIslandCommand = Save(s => s with { Island = s.Island with { Enabled = !s.Island.Enabled } }, lifetime);
         ToggleDockCommand = Save(s => s with { Dock = s.Dock with { Enabled = !s.Dock.Enabled } }, lifetime);
         ToggleDockMagnifyCommand = Save(s => s with { Dock = s.Dock with { Magnify = !s.Dock.Magnify } }, lifetime);
         ToggleTrayCommand = Save(s => s with { Tray = s.Tray with { Enabled = !s.Tray.Enabled } }, lifetime);
@@ -120,11 +121,11 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         OffsetUpCommand = Save(
             s => s with { Island = s.Island with { TopOffsetDip = Math.Min(SettingsRules.MaxTopOffsetDip, s.Island.TopOffsetDip + OffsetStep) } },
             lifetime,
-            () => TopOffset < SettingsRules.MaxTopOffsetDip && !OffsetIgnored);
+            () => TopOffset < SettingsRules.MaxTopOffsetDip && !OffsetIgnored && IslandOn);
         OffsetDownCommand = Save(
             s => s with { Island = s.Island with { TopOffsetDip = Math.Max(SettingsRules.MinTopOffsetDip, s.Island.TopOffsetDip - OffsetStep) } },
             lifetime,
-            () => TopOffset > SettingsRules.MinTopOffsetDip && !OffsetIgnored);
+            () => TopOffset > SettingsRules.MinTopOffsetDip && !OffsetIgnored && IslandOn);
         ChooseFolderCommand = new AsyncRelayCommand(ChooseFolderAsync, () => !IsReadOnly, OnFault, lifetime);
         ClearFolderCommand = Save(s => s with { Conversion = s.Conversion with { OutputDirectory = null } }, lifetime, () => HasOutputFolder);
         AskResetCommand = new RelayCommand(() =>
@@ -216,6 +217,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>A click on a running activity opens its small card (ADR-0036).</summary>
     public bool ActivityCard => _settings.Current.Island.ActivityCard;
+
+    /// <summary>The island is there at all (ADR-0049). On by default.</summary>
+    public bool IslandOn => _settings.Current.Island.Enabled;
 
     /// <summary>The dock at the lower edge takes the place of the Windows taskbar (ADR-0049). Off by default.</summary>
     public bool DockOn => _settings.Current.Dock.Enabled;
@@ -385,6 +389,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ToggleReduceMotionCommand { get; }
 
     public ICommand ToggleAutoCollapseCommand { get; }
+
+    public ICommand ToggleIslandCommand { get; }
 
     public ICommand ToggleDockCommand { get; }
 
@@ -704,7 +710,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private void Changed()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty)); // every property: the window is small
-        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleDockCommand, ToggleDockMagnifyCommand, ToggleTrayCommand, ToggleTrayUsageCommand, ToggleTrayBrowsersCommand, ToggleTraySteamCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleNoticesCommand, ToggleLevelNoticesCommand, ToggleNotificationsCommand, ToggleHideBannersCommand, ToggleNotificationContentCommand, ToggleMusicColorsCommand, ToggleLyricsCommand, ForgetLyricsCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
+        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleIslandCommand, ToggleDockCommand, ToggleDockMagnifyCommand, ToggleTrayCommand, ToggleTrayUsageCommand, ToggleTrayBrowsersCommand, ToggleTraySteamCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleNoticesCommand, ToggleLevelNoticesCommand, ToggleNotificationsCommand, ToggleHideBannersCommand, ToggleNotificationContentCommand, ToggleMusicColorsCommand, ToggleLyricsCommand, ForgetLyricsCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
             ((AsyncRelayCommand)command).NotifyCanExecuteChanged();
 
         ((RelayCommand)AskResetCommand).NotifyCanExecuteChanged();

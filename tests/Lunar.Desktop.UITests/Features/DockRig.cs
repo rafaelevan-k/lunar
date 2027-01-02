@@ -116,6 +116,30 @@ internal sealed class DockRig : IDisposable
         }
     }
 
+    /// <summary>Whether it goes away: on a busy PC something that is just ending may still hold it for a moment.</summary>
+    public static bool IsGone(WeakReference thing)
+    {
+        var end = Environment.TickCount64 + 5000;
+        while (thing.IsAlive && Environment.TickCount64 < end)
+        {
+            Collect();
+            Thread.Sleep(20);
+        }
+
+        return !thing.IsAlive;
+    }
+
+    /// <summary>Everything that nothing holds any more is gone after this.</summary>
+    public static void Collect()
+    {
+        for (var i = 0; i < 5; i++)
+        {
+            Pump();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+    }
+
     public static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
 
     public void Dispose()

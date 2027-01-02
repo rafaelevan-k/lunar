@@ -35,6 +35,24 @@ public sealed class TrayDownloadTests
     }
 
     [Fact]
+    public void SwitchedOffItsWindowAndItsModelAreGoneFromMemoryToo() => RunOnSta(() => // FE-79
+    {
+        using var rig = new TrayRig();
+        rig.Start();
+        var (window, model) = Remember(rig);
+        var gone = 0;
+        rig.Part.Gone += () => gone++;
+        rig.Change(t => t with { Enabled = false });
+        Assert.Equal(1, gone);
+        rig.Backdrop.Watches.Clear(); // the stand-in remembers whom it told
+        Assert.True(DockRig.IsGone(window), "the window is still held");
+        Assert.True(DockRig.IsGone(model), "the model is still held");
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static (WeakReference, WeakReference) Remember(TrayRig rig) => (new WeakReference(rig.Window), new WeakReference(rig.Model));
+    });
+
+    [Fact]
     public void EachBarIsOnlyThereWhileThereIsSomethingToShow() => RunOnSta(() =>
     {
         using var rig = new TrayRig(tray: Both);

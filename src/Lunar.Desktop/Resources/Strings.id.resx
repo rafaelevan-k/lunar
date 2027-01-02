@@ -773,4 +773,7 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Settings.SurfaceBlack" xml:space="preserve"><value>Hitam</value></data>
   <data name="Settings.SurfaceGlass" xml:space="preserve"><value>Kaca</value></data>
   <data name="Settings.IslandTransparency" xml:space="preserve"><value>Transparansi island</value></data>
+  <data name="Settings.ShowIsland" xml:space="preserve"><value>Tampilkan island</value></data>
+  <data name="Settings.ShowIslandHint" xml:space="preserve"><value>Mati: tidak ada island, media, rekaman, timer fokus, konverter, atau notifikasi Lunar, dan memori yang dipakai berkurang. Rekaman disimpan dulu; konversi berhenti.</value></data>
+  <data name="Tray.IslandOff" xml:space="preserve"><value>Lunar: island dimatikan</value></data>
 </root>

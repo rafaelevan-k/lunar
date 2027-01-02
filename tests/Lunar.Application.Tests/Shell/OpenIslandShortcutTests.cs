@@ -156,6 +156,19 @@ public sealed class OpenIslandShortcutTests : IDisposable
     }
 
     [Fact]
+    public async Task WithoutAnIslandTheKeysAreFree() // FE-79
+    {
+        await Start();
+        await _settings.UpdateAsync(s => s with { Island = s.Island with { Enabled = false } }, Ct);
+        await Until(() => _shortcut.State == OpenShortcutState.Off);
+        Assert.Null(_keys.Current);
+
+        await _settings.UpdateAsync(s => s with { Island = s.Island with { Enabled = true } }, Ct);
+        await Until(() => _shortcut.State == OpenShortcutState.Working);
+        Assert.NotNull(_keys.Current);
+    }
+
+    [Fact]
     public async Task TheSwitchReleasesAndTakesTheKeysAtOnce()
     {
         await Start();

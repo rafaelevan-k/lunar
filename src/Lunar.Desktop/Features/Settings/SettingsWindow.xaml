@@ -193,6 +193,14 @@
       </StackPanel>
 
       <StackPanel x:Name="IslandPage" Visibility="Collapsed">
+      <!-- ADR-0049, FE-79: off means that there is no island at all. What only the island uses cannot be changed meanwhile; the display is the dock's and the tray's too. -->
+      <TextBlock Text="{res:Text Settings.CategoryIsland}" Style="{StaticResource SectionTitle}" />
+      <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
+        <c:SettingRow Title="{res:Text Settings.ShowIsland}" Hint="{res:Text Settings.ShowIslandHint}">
+          <Button x:Name="IslandSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding IslandOn}" Command="{Binding ToggleIslandCommand}"
+                  automation:AutomationProperties.Name="{res:Text Settings.ShowIsland}" automation:AutomationProperties.HelpText="{res:Text Settings.ShowIslandHint}" />
+        </c:SettingRow>
+      </Border>
       <TextBlock Text="{res:Text X.Display}" Style="{StaticResource SectionTitle}" />
       <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
       <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
@@ -219,7 +227,7 @@
         </StackPanel>
       </c:SettingGroup>
       </Border>
-      <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
+      <Border x:Name="IslandBehaviour" Style="{DynamicResource Lunar.Style.SoftGroup}" IsEnabled="{Binding IslandOn}">
       <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
         <c:SettingRow Title="{res:Text Settings.AutoCollapse}" Hint="{res:Text Settings.AutoCollapseHint}">
           <Button x:Name="AutoCollapseSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding AutoCollapse}" Command="{Binding ToggleAutoCollapseCommand}"
@@ -250,7 +258,7 @@
       </Border>
       <!-- ADR-0041: the pages in the user's order. The buttons are the keyboard's way too. -->
       <TextBlock Text="{res:Text Settings.PagesHeading}" Style="{StaticResource SectionTitle}" />
-      <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
+      <Border Style="{DynamicResource Lunar.Style.SoftGroup}" IsEnabled="{Binding IslandOn}">
         <ItemsControl x:Name="PageList" ItemsSource="{Binding Pages}" Focusable="False" IsTabStop="False" automation:AutomationProperties.Name="{res:Text Settings.PagesHeading}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>

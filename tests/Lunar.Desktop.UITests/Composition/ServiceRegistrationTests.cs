@@ -43,6 +43,36 @@ public sealed class ServiceRegistrationTests
     }
 
     [Fact]
+    public void TheIslandHasAContainerOfItsOwnThatLeavesTheRestAlone() // FE-79
+    {
+        using var shared = ServiceRegistration.BuildServiceProvider(
+            services => services.AddSingleton<IDiagnosticLog>(new NullLog()));
+        var displays = shared.GetRequiredService<IWindowEnvironment>();
+        var settings = shared.GetRequiredService<Lunar.Application.Settings.SettingsService>();
+
+        Lunar.Application.Notes.NotesService notes;
+        using (var island = ServiceRegistration.BuildIslandServices(shared))
+        {
+            Assert.Same(displays, island.GetRequiredService<IWindowEnvironment>());
+            Assert.Same(settings, island.GetRequiredService<Lunar.Application.Settings.SettingsService>());
+            Assert.Same(shared.GetRequiredService<IDiagnosticLog>(), island.GetRequiredService<IDiagnosticLog>());
+            notes = island.GetRequiredService<Lunar.Application.Notes.NotesService>();
+            Assert.Same(notes, island.GetRequiredService<Lunar.Application.Notes.NotesService>());
+        }
+
+        // Closing the island's container closed nothing that the rest still uses, and the next island starts anew.
+        displays.DisplaysChanged += Nothing;
+        Assert.True(displays.Start().IsSuccess);
+        displays.DisplaysChanged -= Nothing;
+        using var next = ServiceRegistration.BuildIslandServices(shared);
+        Assert.NotSame(notes, next.GetRequiredService<Lunar.Application.Notes.NotesService>());
+
+        static void Nothing()
+        {
+        }
+    }
+
+    [Fact]
     public void IslandViewModelIsTransientSoEachWindowGetsItsOwn()
     {
         using var provider = ServiceRegistration.BuildServiceProvider(
@@ -77,7 +107,7 @@ public sealed class ServiceRegistrationTests
 
         Assert.Same(environment, provider.GetRequiredService<IWindowEnvironment>());
         Assert.Same(launcher, provider.GetRequiredService<ISystemSettingsLauncher>());
-        Assert.IsType<MonitorInfoProvider>(environment);
+        Assert.IsType<Lunar.Application.Shell.SharedWindowEnvironment>(environment);
         Assert.IsType<WindowsSettingsLauncher>(launcher);
         Assert.True(environment.GetDisplays().IsSuccess); // resolving does not start the listener; reading works
     }

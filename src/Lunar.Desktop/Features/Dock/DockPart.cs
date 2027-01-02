@@ -108,6 +108,9 @@ internal sealed class DockPart : IDisposable
     /// <summary>The Windows taskbar went away or came back. UI thread.</summary>
     internal event Action? TaskbarMoved;
 
+    /// <summary>The dock was switched off and nothing of it is left. UI thread.</summary>
+    internal event Action? Gone;
+
     /// <summary>The width that the tray takes at the right of the strip of the dock, in units of the window; 0 for none.</summary>
     internal double Beside
     {
@@ -184,6 +187,7 @@ internal sealed class DockPart : IDisposable
         _viewModel.Places.CollectionChanged += OnPlacesChanged;
         _glass.Changed += ApplyLook;
         _environment.DisplaysChanged += OnDisplaysChanged;
+        _environment.Start(); // harmless when it already runs, as below
         _fullscreen.Changed += OnFullscreenChanged;
         _taskbar.Lost += OnTaskbarLost;
         _fullscreen.Start(); // harmless when it already runs; a failure is logged by the adapter
@@ -232,6 +236,7 @@ internal sealed class DockPart : IDisposable
         });
         if (!_disposed)
             TaskbarMoved?.Invoke();
+        Gone?.Invoke();
         Log("dock.off", "TurnOff");
     }
 

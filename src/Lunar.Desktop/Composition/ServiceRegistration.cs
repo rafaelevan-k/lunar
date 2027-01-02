@@ -129,6 +129,7 @@ public static class ServiceRegistration
 
         services.AddSingleton<IScreenBackdrop>(sp => new Lunar.Windows.Capture.ScreenBackdrop(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddKeyedSingleton<IGlobalShortcut>("dock", (sp, _) => new Lunar.Windows.Shell.WindowsGlobalShortcut(sp.GetRequiredService<IDiagnosticLog>()));
+        services.AddSingleton<IMemoryRelease, Lunar.Windows.Environment.WindowsMemoryRelease>();
         services.AddSingleton<IScreenStrip>(_ => new Lunar.Windows.Shell.WindowsScreenStrip());
 
         // The apps in the dock (ADR-0049). Nothing is followed or read before the dock is turned on.
@@ -240,7 +241,8 @@ public static class ServiceRegistration
         services.AddSingleton<IOutputRevealer>(sp => new WindowsOutputRevealer(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<IFilePicker, WindowsFilePicker>();
         services.AddSingleton<IFolderPicker, WindowsFolderPicker>();
-        services.AddSingleton<IWindowEnvironment>(sp => new MonitorInfoProvider(sp.GetRequiredService<IDiagnosticLog>()));
+        // Shared by the island, the dock and the tray; neither listens while none of them is there (FE-79).
+        services.AddSingleton<IWindowEnvironment>(sp => new Lunar.Application.Shell.SharedWindowEnvironment(() => new MonitorInfoProvider(sp.GetRequiredService<IDiagnosticLog>())));
         services.AddSingleton<ISystemSettingsLauncher>(sp => new WindowsSettingsLauncher(sp.GetRequiredService<IDiagnosticLog>()));
         // Every Lunar window is hidden from screen sharing, screenshots and recordings, always (ADR-0019, BE-35, FE-30).
         services.AddSingleton<ICaptureExclusion>(sp => new WindowsCaptureExclusion(sp.GetRequiredService<IDiagnosticLog>()));
@@ -248,8 +250,9 @@ public static class ServiceRegistration
         services.AddSingleton<IWindowFrame, Lunar.Windows.Shell.WindowsWindowFrame>();
         // ADR-0029: is Windows duplicating the screen (a projector in Duplicate mode); the island hides itself while it is.
         services.AddSingleton<IDisplayDuplication>(sp => new Lunar.Windows.Display.WindowsDisplayDuplication(sp.GetRequiredService<IDiagnosticLog>()));
+        services.AddSingleton<IFullscreenMonitor>(sp => new Lunar.Application.Shell.SharedFullscreenMonitor(
+            () => new Lunar.Windows.Display.WindowsFullscreenMonitor(sp.GetRequiredService<IDiagnosticLog>())));
         // ADR-0030: clicks elsewhere close the open island. Nothing listens until the island is open.
-        services.AddSingleton<IFullscreenMonitor>(sp => new Lunar.Windows.Display.WindowsFullscreenMonitor(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<IPointerClickWatcher>(sp => new Lunar.Windows.Shell.WindowsPointerClickWatcher(sp.GetRequiredService<IDiagnosticLog>()));
         // Short notices (ADR-0038, BE-60): the charger, the battery and Bluetooth devices. Nothing listens until notices are on.
         services.AddKeyedTransient<IPowerSource>("tray", (sp, _) => new Lunar.Windows.Power.WindowsPowerSource(sp.GetRequiredService<IDiagnosticLog>())); // the tray starts and stops its own
@@ -270,6 +273,31 @@ public static class ServiceRegistration
             ValidateOnBuild = true
         });
     }
+
+    /// <summary>
+    /// The container of the island from being switched on to being switched off (FE-79). What the whole of Lunar uses is taken from
+    /// <paramref name="shared"/> and outlives it; everything else is its own, so closing it leaves nothing of the island behind.
+    /// </summary>
+    internal static ServiceProvider BuildIslandServices(IServiceProvider shared, Action<IServiceCollection>? configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(shared);
+        return BuildServiceProvider(services =>
+        {
+            Share<IDiagnosticLog>(services, shared);
+            Share<ISettingsRepository>(services, shared);
+            Share<SettingsService>(services, shared);
+            Share<ISystemThemeSource>(services, shared);
+            Share<ICaptureExclusion>(services, shared);
+            Share<IWindowEnvironment>(services, shared);
+            Share<IFullscreenMonitor>(services, shared);
+            Share<IScreenBackdrop>(services, shared);
+            configure?.Invoke(services);
+        });
+    }
+
+    // A container does not close an object that it was given.
+    private static void Share<T>(IServiceCollection services, IServiceProvider shared)
+        where T : class => services.AddSingleton(shared.GetRequiredService<T>());
 }
 
 /// <summary>Whether verbose diagnostics are on in this run (decided when the logger was built).</summary>

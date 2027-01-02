@@ -9,7 +9,7 @@ namespace Lunar.Application.Shell.UseCases;
 /// <summary>Whether the shortcut that opens the island works, or why not (ADR-0032 §5). Settings says each one in words.</summary>
 public enum OpenShortcutState
 {
-    /// <summary>Turned off by the user.</summary>
+    /// <summary>Turned off by the user, or there is no island to open.</summary>
     Off,
 
     Working,
@@ -29,7 +29,7 @@ public enum OpenShortcutState
 
 /// <summary>
 /// The global shortcut that opens the island (ADR-0032, BE-55). It owns its own <see cref="IGlobalShortcut"/>, so translation's shortcut is never
-/// touched, and follows <c>island.openShortcutEnabled</c>, <c>island.openShortcut</c> and <c>translate.shortcut</c>. Keys that do not work never keep
+/// touched, and follows <c>island.enabled</c>, <c>island.openShortcutEnabled</c>, <c>island.openShortcut</c> and <c>translate.shortcut</c>. Keys that do not work never keep
 /// Lunar from starting. Callable from any thread; both events may come from any thread.
 /// </summary>
 public sealed class OpenIslandShortcut : IDisposable
@@ -131,7 +131,7 @@ public sealed class OpenIslandShortcut : IDisposable
             if (_disposed != 0)
                 return;
             var settings = _settings.Current;
-            var state = settings.Island.OpenShortcutEnabled ? Check(settings.Island.OpenShortcut, settings) : OpenShortcutState.Off;
+            var state = settings.Island.Enabled && settings.Island.OpenShortcutEnabled ? Check(settings.Island.OpenShortcut, settings) : OpenShortcutState.Off;
             if (state == OpenShortcutState.Working)
             {
                 var registered = await _shortcut.RegisterAsync(ShortcutRules.Parse(settings.Island.OpenShortcut)!, ct).ConfigureAwait(false);
@@ -167,7 +167,7 @@ public sealed class OpenIslandShortcut : IDisposable
     private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
     {
         var translation = e.Previous.Translate.Shortcut != e.Current.Translate.Shortcut;
-        if (translation || e.Previous.Island.OpenShortcutEnabled != e.Current.Island.OpenShortcutEnabled || e.Previous.Island.OpenShortcut != e.Current.Island.OpenShortcut)
+        if (translation || e.Previous.Island.Enabled != e.Current.Island.Enabled || e.Previous.Island.OpenShortcutEnabled != e.Current.Island.OpenShortcutEnabled || e.Previous.Island.OpenShortcut != e.Current.Island.OpenShortcut)
             _ = FollowAsync(translation ? TranslationSettleTime : TimeSpan.Zero);
     }
 

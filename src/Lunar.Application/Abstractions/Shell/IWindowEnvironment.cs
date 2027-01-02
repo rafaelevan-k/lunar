@@ -10,8 +10,8 @@ namespace Lunar.Application.Abstractions.Shell;
 public interface IWindowEnvironment : IDisposable
 {
     /// <summary>
-    /// Begins change notification. Call once; a second call fails with <see cref="ErrorCode.InvalidInput"/>,
-    /// and a listener that cannot start fails with <see cref="ErrorCode.IoFailure"/>. Waits at most a short,
+    /// Begins change notification. An adapter is started once and a second call fails with <see cref="ErrorCode.InvalidInput"/>; the
+    /// one that Lunar's parts share (<c>SharedWindowEnvironment</c>) may be started by each of them, after it subscribed. A listener that cannot start fails with <see cref="ErrorCode.IoFailure"/>. Waits at most a short,
     /// bounded time for the listener to be ready. <see cref="GetDisplays"/> works without it.
     /// </summary>
     Result Start();

@@ -47,6 +47,25 @@ public sealed class DockPartTests
         Assert.Equal(0, rig.Displays.Listeners + rig.Fullscreen.Listeners);
     });
 
+    [Fact]
+    public void SwitchedOffItsWindowAndItsRowAreGoneFromMemoryToo() => RunOnSta(() => // FE-79
+    {
+        using var rig = new DockRig();
+        rig.Start();
+        rig.Open(new Lunar.Application.Dock.AppWindow(1, "a", "", false, false));
+        var (window, model) = Remember(rig);
+        var gone = 0;
+        rig.Part.Gone += () => gone++;
+        rig.Change(s => s with { Dock = s.Dock with { Enabled = false } });
+        Assert.Equal(1, gone);
+        rig.Backdrop.Watches.Clear(); // the stand-in remembers whom it told
+        Assert.True(DockRig.IsGone(window), "the window is still held");
+        Assert.True(DockRig.IsGone(model), "the row is still held");
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static (WeakReference, WeakReference) Remember(DockRig rig) => (new WeakReference(rig.Window), new WeakReference(rig.Model));
+    });
+
     [Theory]
     [InlineData(96)]
     [InlineData(120)]

@@ -1259,6 +1259,25 @@ public sealed partial class SettingsWindowTests
     });
 
     [Fact]
+    public void TheIslandCanBeSwitchedOffAndOnlyWhatItUsesRests() => RunOnSta(() => // FE-79
+    {
+        using var rig = new Rig();
+        Assert.True(rig.Service.Current.Island.Enabled);
+        rig.Window.IslandSwitch.Command.Execute(null);
+        Pump();
+        Assert.False(rig.Service.Current.Island.Enabled);
+        Assert.False(rig.Window.IslandBehaviour.IsEnabled || rig.Window.PageList.IsEnabled);
+        Assert.False(rig.Window.OffsetUpButton.Command.CanExecute(null) || rig.Window.OffsetDownButton.Command.CanExecute(null));
+        Assert.True(rig.Window.MonitorList.IsEnabled); // the display is the dock's and the tray's too
+        Assert.True(rig.Window.IslandSwitch.Command.CanExecute(null));
+
+        rig.Window.IslandSwitch.Command.Execute(null);
+        Pump();
+        Assert.True(rig.Service.Current.Island.Enabled && rig.Window.IslandBehaviour.IsEnabled && rig.Window.PageList.IsEnabled);
+        Assert.True(rig.Window.OffsetUpButton.Command.CanExecute(null));
+    });
+
+    [Fact]
     public void TheTitleBarGetsTheColourOfTheWindow() => RunOnSta(() =>
     {
         var frame = new FakeFrame();

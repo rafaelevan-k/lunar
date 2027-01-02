@@ -72,6 +72,15 @@ public sealed class TrayControllerTests
         Assert.Equal("Lunar is hidden while an app is full screen", tray.IconText);
         tray.SetHiddenForFullscreen(false);
         Assert.Equal("Lunar", tray.IconText);
+
+        // FE-79: without an island there is nothing to open; Settings and Exit stay.
+        tray.SetIslandOff(true);
+        Assert.Equal("Lunar: the island is switched off", tray.IconText);
+        Assert.False(tray.OpenItem.Available);
+        Assert.True(tray.ExitItem.Available && tray.SettingsItem.Available);
+        tray.SetIslandOff(false);
+        Assert.Equal("Lunar", tray.IconText);
+        Assert.True(tray.OpenItem.Available);
     });
 
     [Fact]

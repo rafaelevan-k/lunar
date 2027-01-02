@@ -27,11 +27,9 @@ internal sealed class GlassEffect : ShaderEffect
 
     private const double Bezel = 16;
 
-    private static readonly PixelShader Shader = Load();
-
     public GlassEffect()
     {
-        PixelShader = Shader;
+        PixelShader = Load(); // its own: a shared one would hold every pane that ever was, and its window with it
         UpdateShaderValue(BehindProperty);
         UpdateShaderValue(ShapeProperty);
         UpdateShaderValue(LookProperty);

@@ -69,6 +69,9 @@ internal sealed class TrayPart : IDisposable
     /// <summary><see cref="BesideDock"/> changed.</summary>
     internal event Action? WidthChanged;
 
+    /// <summary>The tray was switched off and nothing of it is left.</summary>
+    internal event Action? Gone;
+
     private TrayCorner Corner => _settings.Current.Tray.Corner;
 
     /// <summary>Call once.</summary>
@@ -97,9 +100,15 @@ internal sealed class TrayPart : IDisposable
         if (_disposed || on == _window is not null)
             return;
         if (on)
+        {
             TurnOn();
+        }
         else
+        {
             TurnOff();
+            Gone?.Invoke();
+        }
+
         Log(on ? "tray.on" : "tray.off");
     }
 
@@ -112,6 +121,7 @@ internal sealed class TrayPart : IDisposable
         _window.Glass.SizeChanged += OnPaneSizeChanged;
         _glass.Changed += ApplyLook;
         _environment.DisplaysChanged += OnDisplaysChanged;
+        _environment.Start(); // harmless when it already runs, as below
         _fullscreen.Changed += OnFullscreenChanged;
         _fullscreen.Start(); // harmless when it already runs; a failure is logged by the adapter
         ApplyLook();

@@ -44,7 +44,7 @@ public sealed class ThemeTokenTests
         Assert.DoesNotContain("Colors.Island", File.ReadAllText(Path.Combine(DesktopDirectory, "App.xaml")), StringComparison.Ordinal);
         // One place loads it, for the island itself and for the pictures of the island in the introduction (ADR-0039) and in Settings (FE-69).
         Assert.Equal(["IslandPalette.cs"], FilesWith("ThemeApplier.Island"));
-        Assert.Equal(["App.xaml.cs", "IntroductionWindow.xaml.cs", "IslandPreview.cs"], FilesWith("IslandPalette.Load").Order(StringComparer.Ordinal));
+        Assert.Equal(["IntroductionWindow.xaml.cs", "IslandPart.cs", "IslandPreview.cs"], FilesWith("IslandPalette.Load").Order(StringComparer.Ordinal));
 
         static IEnumerable<string?> FilesWith(string text) => Directory.EnumerateFiles(DesktopDirectory, "*.cs", SearchOption.AllDirectories)
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))

@@ -139,5 +139,7 @@ internal sealed class SettingsWindowLauncher : IDisposable
         _model?.Dispose();
         _model = null;
         _window = null;
+        if (!_disposed)
+            Lunar.Desktop.Shell.IdleMemory.GiveBack();
     }
 }

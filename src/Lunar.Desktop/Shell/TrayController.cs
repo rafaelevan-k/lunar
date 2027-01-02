@@ -22,6 +22,7 @@ internal sealed class TrayController : IDisposable
     private readonly Forms.NotifyIcon _icon;
     private bool _duplicated;
     private bool _fullscreen;
+    private bool _off;
 
     /// <param name="visible">False only in tests, so no icon appears in the user's notification area.</param>
     /// <param name="openSettings">Opens the Settings window; when null the item stays disabled and says so.</param>
@@ -104,11 +105,19 @@ internal sealed class TrayController : IDisposable
         ShowHidden();
     }
 
+    /// <summary>The island is switched off (FE-79): there is nothing to open, so a click on the icon opens Settings and the menu leaves Open out.</summary>
+    internal void SetIslandOff(bool off)
+    {
+        _off = off;
+        ShowHidden();
+    }
+
     private void ShowHidden()
     {
         if (IsDisposed)
             return;
-        var text = _duplicated ? Strings.Get("Tray.HiddenWhileDuplicated") : _fullscreen ? Strings.Get("Tray.HiddenInFullscreen") : "Lunar";
+        OpenItem.Available = !_off;
+        var text = _off ? Strings.Get("Tray.IslandOff") : _duplicated ? Strings.Get("Tray.HiddenWhileDuplicated") : _fullscreen ? Strings.Get("Tray.HiddenInFullscreen") : "Lunar";
         _icon.Text = text.Length <= 127 ? text : text[..127]; // Windows' limit for the hover text
         OpenItem.ToolTipText = _duplicated ? Strings.Get("Tray.OpenHiddenTip") : null;
     }
