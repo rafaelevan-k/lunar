@@ -310,6 +310,97 @@ public sealed class DownloadSourceTests : IDisposable
         steam.Look(Noon.AddSeconds(14));
     }
 
+    // ADR-0050: with what Windows counts for the Steam process.
+
+    [Fact]
+    public void WithTheCounterSteamIsToldEverySecond()
+    {
+        var path = SteamLog();
+        long? counter = 500_000_000; // what Steam moved before
+        var steam = new SteamDownloads(() => path, () => counter);
+        Assert.Null(steam.Look(Noon.AddSeconds(-2)));
+        counter += 4_000_000;
+        SteamLog((0, Started)); // in the middle between two looks
+        Assert.Equal(1_000_000 + 2_000_000, steam.Look(Noon.AddSeconds(2))!.Done); // what came before the start does not count
+        counter += 6_000_000;
+        var first = steam.Look(Noon.AddSeconds(3))!;
+        Assert.Equal(9_000_000, first.Done);
+        Assert.InRange(first.BytesPerSecond!.Value, 2_000_000, 6_000_000); // long before the log has a speed
+        for (var second = 4; second <= 9; second++)
+        {
+            counter += 6_000_000;
+            steam.Look(Noon.AddSeconds(second));
+        }
+
+        Assert.Equal(6_000_000, steam.Look(Noon.AddSeconds(9))!.BytesPerSecond!.Value, 1.0);
+        for (var second = 10; second <= 14; second++)
+            steam.Look(Noon.AddSeconds(second)); // nothing comes any more
+        var still = steam.Look(Noon.AddSeconds(14))!;
+        Assert.Equal((45_000_000, 0.0), (still.Done, still.BytesPerSecond));
+        counter += 900_000_000;
+        Assert.Equal(90_000_000, steam.Look(Noon.AddSeconds(15))!.Done); // never more than there is
+        SteamLog((16, "AppID 10 App update changed : Running Update,Committing,"));
+        Assert.Null(steam.Look(Noon.AddSeconds(16)));
+    }
+
+    [Fact]
+    public void WhenLunarOrSteamBeginsInTheMiddleTheAmountGoesOn()
+    {
+        var path = SteamLog((0, Started), (10, "Current download rate: 8.000 Mbps")); // 11 MB then, 1 MB/s
+        long? counter = 70_000_000;
+        var steam = new SteamDownloads(() => path, () => counter);
+        Assert.Equal(16_000_000, steam.Look(Noon.AddSeconds(15))!.Done);
+        counter += 5_000_000;
+        Assert.Equal(21_000_000, steam.Look(Noon.AddSeconds(16))!.Done);
+        counter = 1_000; // another process
+        Assert.Equal(21_000_000, steam.Look(Noon.AddSeconds(17))!.Done);
+        counter = null;
+        Assert.NotNull(steam.Look(Noon.AddSeconds(18))); // and it cannot be asked any more
+    }
+
+    [Theory]
+    [InlineData(0)] // Steam moves its data uncounted
+    [InlineData(5_000_000)] // something else is counted too
+    public void ACounterThatCannotBeRightIsNotUsed(long perSecond)
+    {
+        var path = SteamLog((0, Started));
+        var at = 0;
+        var steam = new SteamDownloads(() => path, () => at * perSecond);
+        for (; at <= 130; at++)
+        {
+            if (at is 10 or 70 or 130)
+                SteamLog((at, "Current download rate: 8.000 Mbps")); // one million bytes a second
+            steam.Look(Noon.AddSeconds(at));
+        }
+
+        Assert.Equal(1_000_000, steam.Look(Noon.AddSeconds(131))!.BytesPerSecond);
+        if (perSecond == 0)
+            Assert.Equal(90_000_000, steam.Look(Noon.AddSeconds(131))!.Done); // as the log alone says
+    }
+
+    [Fact]
+    public async Task WindowsCountsWhatAProcessReceives()
+    {
+        var me = System.Diagnostics.Process.GetCurrentProcess();
+        var name = Path.GetFileName(me.MainModule!.FileName);
+        Assert.Null(SteamTransfer.Of(me.Id, "steam.exe")); // the number belongs to somebody else
+        Assert.Null(SteamTransfer.Of(0, name));
+        var before = SteamTransfer.Of(me.Id, name)!.Value;
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        using var client = new System.Net.Sockets.TcpClient();
+        await client.ConnectAsync(System.Net.IPAddress.Loopback, ((System.Net.IPEndPoint)listener.LocalEndpoint).Port, TestContext.Current.CancellationToken);
+        using var server = await listener.AcceptTcpClientAsync(TestContext.Current.CancellationToken);
+        listener.Stop();
+        const int Size = 20_000_000;
+        var sending = Task.Run(() => server.GetStream().Write(new byte[Size]), TestContext.Current.CancellationToken);
+        await client.GetStream().ReadExactlyAsync(new byte[Size], TestContext.Current.CancellationToken);
+        await sending;
+        var counted = SteamTransfer.Of(me.Id, name)!.Value - before;
+        Assert.InRange(counted, Size, Size + 2_000_000); // what this process sent itself is counted elsewhere
+        SteamTransfer.Read(); // whether Steam runs or not
+    }
+
     // Both, with the real timer.
 
     [Fact]

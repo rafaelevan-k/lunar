@@ -9,10 +9,11 @@ namespace Lunar.Windows.Downloads;
 public sealed class WindowsDownloadSource : IDownloadSource
 {
     private static readonly TimeSpan Busy = TimeSpan.FromSeconds(1);
-    private static readonly TimeSpan Idle = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan Idle = TimeSpan.FromSeconds(1.5);
 
     private readonly Func<IEnumerable<string>> _browsers;
     private readonly Func<string?> _steam;
+    private readonly Func<long?>? _steamTransfer;
     private readonly TimeProvider _time;
     private readonly IDiagnosticLog? _log;
     private readonly Lock _gate = new(); // which reader is the current one
@@ -23,12 +24,13 @@ public sealed class WindowsDownloadSource : IDownloadSource
     private bool _disposed;
 
     public WindowsDownloadSource(IDiagnosticLog? log = null)
-        : this(BrowserFolders, SteamLog, TimeProvider.System, log)
+        : this(BrowserFolders, SteamLog, TimeProvider.System, log, SteamTransfer.Read)
     {
     }
 
-    internal WindowsDownloadSource(Func<IEnumerable<string>> browsers, Func<string?> steam, TimeProvider time, IDiagnosticLog? log = null)
+    internal WindowsDownloadSource(Func<IEnumerable<string>> browsers, Func<string?> steam, TimeProvider time, IDiagnosticLog? log = null, Func<long?>? steamTransfer = null)
     {
+        _steamTransfer = steamTransfer;
         _browsers = browsers;
         _steam = steam;
         _time = time;
@@ -93,7 +95,7 @@ public sealed class WindowsDownloadSource : IDownloadSource
     private (DownloadReading Reading, bool Busy) Look(bool browsers, bool steam)
     {
         _fromBrowsers = browsers ? _fromBrowsers ?? new BrowserDownloads(_browsers) : null;
-        _fromSteam = steam ? _fromSteam ?? new SteamDownloads(_steam) : null;
+        _fromSteam = steam ? _fromSteam ?? new SteamDownloads(_steam, _steamTransfer) : null;
         var reading = new DownloadReading(_fromBrowsers?.Look(_time.GetElapsedTime(0)), _fromSteam?.Look(_time.GetLocalNow().DateTime));
         return (reading, _fromBrowsers?.IsBusy == true || _fromSteam?.IsBusy == true);
     }

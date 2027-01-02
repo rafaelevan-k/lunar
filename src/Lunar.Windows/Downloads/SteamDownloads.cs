@@ -6,10 +6,12 @@ using Lunar.Application.Abstractions.System;
 namespace Lunar.Windows.Downloads;
 
 /// <summary>
-/// The running download of Steam, read from its own log (ADR-0049, BE-78). Steam notes how much there is to download when it starts, and once a minute the
-/// speed of that minute; how much is there is added up from those speeds. Only sizes are kept. One thread at a time.
+/// The running download of Steam (ADR-0049, ADR-0050). Its own log tells at once when a download begins and ends and how much there is to download, but the
+/// speed only once a minute. So what has come since is counted with <paramref name="transferred"/>; without that, or when it cannot be right, it is added
+/// up from the speeds in the log. Only sizes are kept. One thread at a time.
 /// </summary>
-internal sealed partial class SteamDownloads(Func<string?> findLog)
+/// <param name="transferred">How much Steam has received over the network since it began, in bytes.</param>
+internal sealed partial class SteamDownloads(Func<string?> findLog, Func<long?>? transferred = null)
 {
     private const int FirstRead = 1024 * 1024;
 
@@ -21,23 +23,42 @@ internal sealed partial class SteamDownloads(Func<string?> findLog)
     private long? _at;
     private Running? _running;
     private DateTime _lastLine;
+    private readonly TransferHistory _counted = new();
 
     public bool IsBusy { get; private set; }
 
     /// <param name="now">In local time, as Steam writes it.</param>
     public DownloadProgress? Look(DateTime now)
     {
+        Count(now);
         _path ??= findLog();
         if (_path is not null)
             ReadNew(_path);
         IsBusy = _running is not null && now - _lastLine < Silence;
         if (!IsBusy || _running is not { } running)
             return null;
-        // Between two lines it goes on as fast as in the last minute, never back and never beyond the total.
-        var since = now - running.At;
-        var guess = running.Done + ((running.Speed ?? 0) * Math.Clamp(since.TotalSeconds, 0, Ahead.TotalSeconds));
-        running.Shown = Math.Max(running.Shown, (long)Math.Min(running.Total, guess));
-        return new DownloadProgress(1, running.Shown, running.Total, running.Speed, IsPaused: false, IsEstimate: running.Speed is not null);
+        var speed = running.Speed;
+        var done = running.Added(now);
+        if (_counted.Last is { } count && running.IsCountable)
+        {
+            running.From ??= (count, done); // Lunar began while it was running
+            done = running.From.Value.Done + (count - running.From.Value.Count);
+            speed = _counted.Speed() ?? speed;
+        }
+
+        // Never back and never beyond the total.
+        running.Shown = Math.Max(running.Shown, (long)Math.Min(running.Total, done));
+        return new DownloadProgress(1, running.Shown, running.Total, speed, IsPaused: false, IsEstimate: speed is not null);
+    }
+
+    private void Count(DateTime now)
+    {
+        if (transferred?.Invoke() is not { } count)
+            _counted.Clear();
+        else if (_counted.Add(now, count))
+            return;
+        if (_running is not null)
+            _running.From = null; // from here on again
     }
 
     private void ReadNew(string path)
@@ -85,7 +106,7 @@ internal sealed partial class SteamDownloads(Func<string?> findLog)
         if (text.StartsWith("Current download rate:"))
         {
             if (_running is { } running && Rate().Match(line) is { Success: true } rate && double.TryParse(rate.Groups[1].ValueSpan, CultureInfo.InvariantCulture, out var megabits))
-                running.Go(at, megabits * 1_000_000 / 8);
+                Go(running, at, megabits * 1_000_000 / 8);
             return;
         }
 
@@ -94,7 +115,7 @@ internal sealed partial class SteamDownloads(Func<string?> findLog)
         if (Started().Match(line) is { Success: true } started)
         {
             _running = long.TryParse(started.Groups[2].ValueSpan, CultureInfo.InvariantCulture, out var done) && long.TryParse(started.Groups[3].ValueSpan, CultureInfo.InvariantCulture, out var total) && done < total
-                ? new Running(started.Groups[1].Value, done, total, at)
+                ? new Running(started.Groups[1].Value, done, total, at) { From = _counted.At(at) is { } count ? (count, done) : null }
                 : null;
             return;
         }
@@ -102,6 +123,21 @@ internal sealed partial class SteamDownloads(Func<string?> findLog)
         // Writing it to its place, stopped, put off or taken back: nothing is downloaded any more.
         if (_running is not null && text[6..].StartsWith(_running.App + " ") && Ended().IsMatch(line))
             _running = null;
+    }
+
+    // The log is right about a whole minute. When the count is far from it, Steam moves its data in a way that is not counted, or something else is.
+    private void Go(Running running, DateTime at, double speed)
+    {
+        var count = _counted.At(at);
+        if (count is not null && running.AtLine is { } before && (at - running.At).TotalSeconds >= 30)
+        {
+            var (told, counted) = (speed * (at - running.At).TotalSeconds, count.Value - before);
+            if (told > 10_000_000)
+                running.IsCountable = counted > told * 0.6 && counted < told * 1.8;
+        }
+
+        running.Go(at, speed);
+        running.AtLine = count;
     }
 
     [GeneratedRegex(@"rate: ([\d.]+) Mbps")]
@@ -126,6 +162,17 @@ internal sealed partial class SteamDownloads(Func<string?> findLog)
         public double? Speed { get; private set; }
 
         public long Shown { get; set; } = done;
+
+        /// <summary>What was there at one moment, and what the counter showed then.</summary>
+        public (long Count, double Done)? From { get; set; }
+
+        /// <summary>What the counter showed at the last line with a speed.</summary>
+        public long? AtLine { get; set; }
+
+        public bool IsCountable { get; set; } = true;
+
+        /// <summary>From the log alone: between two lines it goes on as fast as in the last minute.</summary>
+        public double Added(DateTime now) => Done + ((Speed ?? 0) * Math.Clamp((now - At).TotalSeconds, 0, Ahead.TotalSeconds));
 
         public void Go(DateTime now, double bytesPerSecond)
         {

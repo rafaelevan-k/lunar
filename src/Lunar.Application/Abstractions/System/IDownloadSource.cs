@@ -8,7 +8,7 @@ namespace Lunar.Application.Abstractions.System;
 /// <param name="Total">Bytes of all of them, or null when one of them does not tell its size. Never guessed.</param>
 /// <param name="BytesPerSecond">Bytes, not bits; null when it is not known yet.</param>
 /// <param name="IsPaused">All of them are paused.</param>
-/// <param name="IsEstimate"><paramref name="Done"/> is worked out from a speed that is told once a minute.</param>
+/// <param name="IsEstimate"><paramref name="Done"/> is worked out from what was counted since the start, or from a speed that is told once a minute.</param>
 public sealed record DownloadProgress(int Count, long Done, long? Total, double? BytesPerSecond, bool IsPaused, bool IsEstimate);
 
 /// <summary>The running downloads; null where there is none.</summary>
