@@ -333,13 +333,24 @@ Good to know:
 
 ## 8c. The tray
 
-**Settings → Tray → Show the tray** puts a small glass panel in the lower or upper right corner, with or without the dock. It is off by default and has its own transparency.
+**Settings → Tray → Show the tray** puts two small glass panels in the corners of the screen, with or without the dock. The tray is off by default and has its own transparency. Each panel has its own corner, lower right or upper right:
 
-- **Clock, Wi-Fi and battery.** The arrow opens the icons of other apps, which stay in Windows' own list.
+- **Status:** the icons of other apps, downloads, Bluetooth, Wi-Fi, volume, battery and the clock.
 - **RAM, CPU and GPU:** three rings with the percentage in use, read every two seconds.
-- **Downloads in the browser** and **Download in Steam:** a bar for each, with how much is done, the total size and the speed in megabytes per second (MB/s). Each has its own switch and is off by default. A bar is shown only while something downloads.
+
+In the upper corner Windows keeps a strip free for the panels, so the buttons of maximized windows stay below them.
+
+**A click on an icon opens its own small panel.** A second click on the icon, or a click anywhere else, closes it.
+
+- **Arrow:** the icons of other apps, in Windows' own list.
+- **Downloads:** a bar for the browser and one for Steam, with how much is done, the total size and the speed in megabytes per second (MB/s). Each has its own switch in Settings and is off by default; the button is there while one of them is on. While something downloads, the button shows a ring with the progress.
   - The browser bar works with Chrome, Edge and other Chromium browsers, not with Firefox. Several downloads are added up.
-  - Steam notes its speed only once a minute, so the amount in between is worked out.
+  - Steam's speed is what the Steam program receives, so it can include other things that Steam loads at the same time.
+- **Bluetooth:** a switch and the connected devices. While a device is connected, the icon becomes that device, with its battery when Windows knows it. Many devices tell Windows no battery level.
+- **Wi-Fi:** a switch and up to six networks in reach. A click joins one that Windows already knows. For a new one, **Other networks** opens Windows' own list, where you type the password. If Windows does not let Lunar see networks, the panel says so and opens the location settings of Windows.
+- **Volume:** a slider and mute.
+- **Battery:** the charge, and whether the charger is connected.
+- **Clock:** a calendar.
 
 ## 9. Settings
 
@@ -351,7 +362,7 @@ Open it from the tray icon → **Settings**. Choose a category at the left, with
 | Island | Whether the island is shown at all. Which display shows Lunar, and the distance from the top of the screen. **Close the island when I click somewhere else**, **Show a small card when I click a running activity** and **Hide the island in full-screen apps** (all on by default). The shortcut that opens the island, and the order of the pages (see 2) |
 | Appearance | Theme: Match Windows, Dark or Light. **Island style**: Pill or Notch. **Island material**: black or glass, with its transparency. **When to show the eyes**: while closed, always or never. **Reduce motion**: no slides, fades or confetti; Windows' own animation setting is always respected. **Animated eyes**. **Show music in the collapsed island** and **Colour the open island like the music** |
 | Dock | **Show the dock**, its transparency and **Icons grow under the pointer** (see 8b) |
-| Tray | **Show the tray**, its corner and transparency, **RAM, CPU and GPU**, **Downloads in the browser** and **Download in Steam** (see 8c) |
+| Tray | **Show the tray**, the corner of each panel and the transparency, **RAM, CPU and GPU**, **Downloads in the browser** and **Download in Steam** (see 8c) |
 | Notices | **Show Windows notifications in the island**, **Only in Lunar, not in the corner too** and **Show what a notification says** (all on by default, see 2). **Short notices in the island** (on by default) and **Also for volume and brightness** (off by default, see 2) |
 | File converter | The default folder for converted files |
 | Screen translation | On or off; translate into the other language (English ↔ Indonesian), English, Indonesian or Japanese; your Azure Translator key (Save, Test, Remove) and region; the shortcut (see 8a) |

@@ -92,9 +92,11 @@ The dock is off until you turn it on in **Settings → Dock**, and nothing below
 The tray is off until you turn it on in **Settings → Tray**, and nothing below happens while it is off or hidden.
 
 - **Glass.** The same as for the dock: the strip of the screen behind the tray is read while the tray is shown, and never saved, logged or sent.
-- **Clock, Wi-Fi and battery.** Shown as Windows tells them. The name of your network is not shown, saved or logged.
+- **Clock, volume and battery.** Shown as Windows tells them.
+- **Wi-Fi networks.** The names of networks in reach are read only while you have the Wi-Fi panel open, and are forgotten when you close it. They are shown there and never saved, logged or sent. Because networks tell where a PC is, Windows lists them only for apps with location access; Lunar uses it for this list and nothing else. Lunar never asks for, sees or stores a Wi-Fi password: a saved network is joined by Windows, and a new one in Windows' own list.
+- **Bluetooth devices.** While the tray is shown, Windows tells Lunar which paired devices are connected, what kind they are and how full their battery is. Names are shown in the tray and never saved, logged or sent. Lunar does not search for devices, pair or connect them.
 - **RAM, CPU and GPU.** Lunar asks Windows every two seconds how much is in use in total. Which programs use it is neither shown, saved nor logged.
-- **Downloads.** Two bars, each off until you turn it on. For Chrome, Edge and other Chromium browsers, Lunar reads the list of running downloads that the browser keeps on this PC; that list also holds file names and addresses. Lunar uses the size, whether it is paused and the path of the unfinished file to see how large it is. For Steam, it reads Steam's own log of downloads. Everything stays in memory while the bar is on; no name and no address is shown, saved, logged or sent, and nothing is changed in the browser or in Steam.
+- **Downloads.** Two bars behind one button, each off until you turn it on. For Chrome, Edge and other Chromium browsers, Lunar reads the list of running downloads that the browser keeps on this PC; that list also holds file names and addresses. Lunar uses the size, whether it is paused and the path of the unfinished file to see how large it is. For Steam, it reads Steam's own log of downloads, and while a download runs the number of bytes that the Steam program has received, which Windows counts for every program. Everything stays in memory while the bar is on; no name and no address is shown, saved, logged or sent, and nothing is changed in the browser or in Steam.
 
 ## Clicks, full screen and the shortcut (ADR-0030, ADR-0031, ADR-0032)
 
