@@ -5,6 +5,7 @@ using Lunar.Application.Settings;
 using Lunar.Application.Settings.Models;
 using Lunar.Application.Shell;
 using Lunar.Application.Shell.Models;
+using Lunar.Application.System.Models;
 using Lunar.Application.Tests.Fakes;
 using Lunar.Desktop.Features.SystemControls;
 using Lunar.Desktop.Features.Tray;
@@ -37,6 +38,8 @@ internal sealed class TrayRig : IDisposable
     public bool TaskbarSlides { get; set; }
     public FakeVolumeService Volume { get; } = new();
     public FakeBluetoothService Bluetooth { get; } = new();
+    public FakeDevices Devices { get; } = new();
+    public FakeNetworks Networks { get; } = new();
     public FakeClicks Clicks { get; } = new();
 
     /// <summary>What happened with the strip at the upper edge, in order.</summary>
@@ -78,7 +81,7 @@ internal sealed class TrayRig : IDisposable
 
     public UsageViewModel UsageModel => (UsageViewModel)Usage.DataContext;
 
-    public TrayViewModel NewModel() => new(Settings, Clock, Wifi, Power, new SystemPageViewModel(Volume, Wifi, Bluetooth, Clock, WindowsSettings, _post), Downloads, Panels, WindowsSettings,
+    public TrayViewModel NewModel() => new(Settings, Clock, Wifi, Power, new SystemPageViewModel(Volume, Wifi, Bluetooth, Clock, WindowsSettings, _post), Devices, Networks, Downloads, Panels, WindowsSettings,
         _post, Minute, Forget);
 
     public FlyoutWindow Flyout => Part.Flyout ?? throw new InvalidOperationException("No panel is open.");
@@ -190,6 +193,59 @@ internal sealed class TrayRig : IDisposable
         public void Pause() => Followed = null;
 
         public void Dispose() => Followed = null;
+    }
+
+    internal sealed class FakeDevices : IBluetoothDevices
+    {
+        public bool Runs { get; private set; }
+
+        public event Action<IReadOnlyList<ConnectedDevice>>? Changed;
+
+        public void Tell(params ConnectedDevice[] devices) => Changed?.Invoke(devices);
+
+        public Result Start()
+        {
+            Runs = true;
+            return Result.Success();
+        }
+
+        public void Stop() => Runs = false;
+
+        public void Dispose() => Runs = false;
+    }
+
+    internal sealed class FakeNetworks : IWifiNetworks
+    {
+        public IReadOnlyList<WifiNetwork> Found { get; set; } = [];
+
+        public ErrorCode? Refusal { get; set; }
+
+        public int Reads { get; private set; }
+
+        public int Scans { get; private set; }
+
+        public TaskCompletionSource<Result>? Joining { get; private set; }
+
+        public string? Joined { get; private set; }
+
+        public Task<Result<IReadOnlyList<WifiNetwork>>> ReadAsync(CancellationToken ct)
+        {
+            Reads++;
+            return Task.FromResult(Refusal is { } code ? Result.Failure<IReadOnlyList<WifiNetwork>>(new OperationError(code, "no")) : Result.Success(Found));
+        }
+
+        public Task<Result> ScanAsync(CancellationToken ct)
+        {
+            Scans++;
+            return Task.FromResult(Result.Success());
+        }
+
+        public Task<Result> JoinAsync(string name, CancellationToken ct)
+        {
+            Joined = name;
+            Joining = new TaskCompletionSource<Result>();
+            return Joining.Task;
+        }
     }
 
     internal sealed class FakeClicks : Lunar.Application.Abstractions.Shell.IPointerClickWatcher

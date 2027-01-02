@@ -7,7 +7,7 @@ using Lunar.Domain.Shared;
 namespace Lunar.Windows.Environment;
 
 /// <summary>
-/// Opens one of the four whitelisted Windows Settings pages (ADR-0002; Display added for ADR-0021). Callers pass an enum, never a URI, and a
+/// Opens one of the whitelisted pages of Windows Settings, or Windows' own list of Wi-Fi networks (ADR-0002, ADR-0050). Callers pass an enum, never a URI, and a
 /// launch failure is a failed <see cref="Result"/> instead of an exception.
 /// </summary>
 public sealed class WindowsSettingsLauncher : ISystemSettingsLauncher
@@ -36,6 +36,8 @@ public sealed class WindowsSettingsLauncher : ISystemSettingsLauncher
         SettingsPage.Focus => "ms-settings:notifications",
         SettingsPage.Power => "ms-settings:powersleep",
         SettingsPage.Sound => "ms-settings:sound",
+        SettingsPage.AvailableNetworks => "ms-availablenetworks:",
+        SettingsPage.Location => "ms-settings:privacy-location",
         _ => null
     };
 

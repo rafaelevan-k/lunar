@@ -84,6 +84,31 @@
               </TextBlock>
             </Grid>
           </Button>
+          <!-- While a device is connected this is the device. -->
+          <Button x:Name="BluetoothButton" Style="{StaticResource TrayButton}" c:SwitchState.IsOn="{Binding OpenFlyout, Converter={x:Static tray:IsOpenConverter.Instance}, ConverterParameter={x:Static tray:TrayFlyout.Bluetooth}}"
+                  Command="{Binding BluetoothCommand}" ToolTip="{Binding Bluetooth.Name}"
+                  Visibility="{Binding Bluetooth.IsThere, Converter={StaticResource BoolToVisible}}" automation:AutomationProperties.Name="{Binding Bluetooth.Name}">
+            <StackPanel Orientation="Horizontal">
+              <Grid VerticalAlignment="Center">
+                <TextBlock x:Name="BluetoothGlyph" Text="{Binding Bluetooth.Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="Opacity" Value="0.55" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding Bluetooth.IsConnected}" Value="True">
+                          <Setter Property="Opacity" Value="1" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+                <Line X1="1" Y1="1" X2="16" Y2="16" Stroke="{DynamicResource Lunar.Brush.TextPrimary}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                      Visibility="{Binding Bluetooth.IsOff, Converter={StaticResource BoolToVisible}}" />
+              </Grid>
+              <TextBlock Text="{Binding Bluetooth.BatteryText}" FontSize="13" FontWeight="SemiBold" Margin="5,0,0,1" VerticalAlignment="Center"
+                         Visibility="{Binding Bluetooth.HasBattery, Converter={StaticResource BoolToVisible}}" />
+            </StackPanel>
+          </Button>
           <Button x:Name="WifiButton" Style="{StaticResource TrayButton}" c:SwitchState.IsOn="{Binding OpenFlyout, Converter={x:Static tray:IsOpenConverter.Instance}, ConverterParameter={x:Static tray:TrayFlyout.Wifi}}"
                   Command="{Binding WifiCommand}" ToolTip="{Binding WifiName}"
                   Visibility="{Binding HasWifi, Converter={StaticResource BoolToVisible}}" automation:AutomationProperties.Name="{Binding WifiName}">

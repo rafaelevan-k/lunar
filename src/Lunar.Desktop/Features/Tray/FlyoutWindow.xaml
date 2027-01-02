@@ -161,8 +161,67 @@
         <TextBlock Style="{StaticResource Quiet}" Text="{Binding Controls.Wifi.Hint}" Margin="0,4,0,0" Visibility="{Binding Controls.Wifi.Hint, Converter={x:Static c:NullToVisibilityConverter.Instance}}" />
         <TextBlock Style="{StaticResource Quiet}" Opacity="1" Text="{Binding Controls.Wifi.Error}" Margin="0,6,0,0" automation:AutomationProperties.LiveSetting="Assertive"
                    Visibility="{Binding Controls.Wifi.Error, Converter={x:Static c:NullToVisibilityConverter.Instance}}" />
+        <TextBlock Style="{StaticResource Quiet}" Text="{Binding Networks.Note}" Margin="0,8,0,0" Visibility="{Binding Networks.Note, Converter={x:Static c:NullToVisibilityConverter.Instance}}" />
+        <Button Style="{StaticResource RowButton}" Margin="-8,4,-8,0" Command="{Binding Networks.AllowCommand}" Content="{res:Text Tray.WifiAllow}"
+                Visibility="{Binding Networks.IsDenied, Converter={StaticResource BoolToVisible}}" />
+        <c:PlainItems x:Name="NetworkRows" ItemsSource="{Binding Networks.Rows}" Focusable="False" Margin="0,6,0,0">
+          <c:PlainItems.ItemTemplate>
+            <DataTemplate>
+              <Button Style="{StaticResource RowButton}" Height="34" Command="{Binding Command}" automation:AutomationProperties.Name="{Binding AccessibleName}">
+                <DockPanel>
+                  <Grid DockPanel.Dock="Left" Width="20" Margin="0,0,10,0">
+                    <TextBlock Text="&#xE701;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Opacity="0.28" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" />
+                  </Grid>
+                  <TextBlock DockPanel.Dock="Right" Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center"
+                             Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisible}}" />
+                  <TextBlock DockPanel.Dock="Right" Text="&#xE72E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Margin="10,0,0,0" Opacity="0.7" VerticalAlignment="Center"
+                             Visibility="{Binding IsSecured, Converter={StaticResource BoolToVisible}}" />
+                  <TextBlock DockPanel.Dock="Right" Text="{res:Text Tray.WifiJoining}" FontSize="12" Opacity="0.8" Margin="10,0,0,0" VerticalAlignment="Center"
+                             Visibility="{Binding IsJoining, Converter={StaticResource BoolToVisible}}" />
+                  <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                </DockPanel>
+              </Button>
+            </DataTemplate>
+          </c:PlainItems.ItemTemplate>
+        </c:PlainItems>
+        <TextBlock Style="{StaticResource Quiet}" Opacity="1" Text="{Binding Networks.Problem}" Margin="0,6,0,0" automation:AutomationProperties.LiveSetting="Assertive"
+                   Visibility="{Binding Networks.Problem, Converter={x:Static c:NullToVisibilityConverter.Instance}}" />
         <Border Style="{StaticResource Rule}" />
+        <Button Style="{StaticResource RowButton}" Command="{Binding Networks.OtherCommand}" Content="{res:Text Tray.WifiOther}" />
         <Button Style="{StaticResource RowButton}" Command="{Binding WifiSettingsCommand}" Content="{res:Text Tray.WifiSettings}" />
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="Bluetooth">
+      <StackPanel>
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Style="{DynamicResource Lunar.Style.SwitchButton}" Focusable="False" VerticalAlignment="Center"
+                  c:SwitchState.IsOn="{Binding Controls.Bluetooth.IsOn}" Command="{Binding Controls.Bluetooth.ToggleCommand}" IsEnabled="{Binding Controls.Bluetooth.IsSwitchEnabled}"
+                  Visibility="{Binding Controls.Bluetooth.CanToggle, Converter={StaticResource BoolToVisible}}" automation:AutomationProperties.Name="{Binding Controls.Bluetooth.SwitchLabel}" />
+          <TextBlock Style="{StaticResource Heading}" Text="{Binding Controls.Bluetooth.Title}" />
+        </DockPanel>
+        <TextBlock Style="{StaticResource Quiet}" Text="{Binding Bluetooth.Name}" Margin="0,4,0,0">
+          <TextBlock.Visibility>
+            <Binding Path="Bluetooth.IsConnected" Converter="{x:Static tray:HiddenWhenTrueConverter.Instance}" />
+          </TextBlock.Visibility>
+        </TextBlock>
+        <TextBlock Style="{StaticResource Quiet}" Text="{Binding Controls.Bluetooth.Hint}" Margin="0,4,0,0" Visibility="{Binding Controls.Bluetooth.Hint, Converter={x:Static c:NullToVisibilityConverter.Instance}}" />
+        <TextBlock Style="{StaticResource Quiet}" Opacity="1" Text="{Binding Controls.Bluetooth.Error}" Margin="0,6,0,0" automation:AutomationProperties.LiveSetting="Assertive"
+                   Visibility="{Binding Controls.Bluetooth.Error, Converter={x:Static c:NullToVisibilityConverter.Instance}}" />
+        <c:PlainItems x:Name="DeviceRows" ItemsSource="{Binding Bluetooth.Devices}" Focusable="False" Margin="0,6,0,0">
+          <c:PlainItems.ItemTemplate>
+            <DataTemplate>
+              <DockPanel Height="34">
+                <TextBlock DockPanel.Dock="Left" Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Width="20" Margin="0,0,10,0" VerticalAlignment="Center" />
+                <TextBlock DockPanel.Dock="Right" Text="{Binding BatteryText}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Title}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" automation:AutomationProperties.Name="{Binding AccessibleName}" />
+              </DockPanel>
+            </DataTemplate>
+          </c:PlainItems.ItemTemplate>
+        </c:PlainItems>
+        <Border Style="{StaticResource Rule}" />
+        <Button Style="{StaticResource RowButton}" Command="{Binding BluetoothSettingsCommand}" Content="{res:Text Tray.BluetoothSettings}" />
       </StackPanel>
     </DataTemplate>
 

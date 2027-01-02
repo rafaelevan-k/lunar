@@ -131,6 +131,9 @@ public sealed class SystemPageViewModel : INotifyPropertyChanged, IDisposable
 
     public RadioCardViewModel Bluetooth { get; }
 
+    /// <summary>What Windows last said about the Bluetooth radio; null before the first reading.</summary>
+    internal BluetoothState? BluetoothRadio { get; private set; }
+
     /// <summary>The brightness card below the volume card (FE-32); null hides the card. Its owner starts and disposes it.</summary>
     public BrightnessCardViewModel? Brightness { get; init; }
 
@@ -533,6 +536,8 @@ public sealed class SystemPageViewModel : INotifyPropertyChanged, IDisposable
     {
         if (_disposed)
             return;
+        BluetoothRadio = state;
+        OnChanged(nameof(BluetoothRadio));
         var (text, kind) = SystemPageText.Bluetooth(state);
         Bluetooth.Show(text, kind, state.Radio == RadioState.Enabled, state.CanToggle,
             SystemPageText.OffersSettings(state.Capability, state.Radio, state.CanToggle), SystemPageText.BluetoothHint(state));

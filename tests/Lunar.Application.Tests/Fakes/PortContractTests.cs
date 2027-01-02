@@ -133,8 +133,8 @@ public sealed class PortContractTests
         launcher.Fail = true;
         Assert.True((await launcher.OpenAsync(SettingsPage.Wifi, CancellationToken.None)).IsFailure);
         Assert.Equal(new[] { SettingsPage.Bluetooth }, launcher.Opened);
-        // The whitelist grows only by decision: Display was added for brightness (ADR-0021, FE-32), Microphone for the recorder (ADR-0022, BE-40), Power for the tray (ADR-0049), Sound for its volume panel (ADR-0050).
-        Assert.Equal([SettingsPage.Wifi, SettingsPage.Bluetooth, SettingsPage.DateAndTime, SettingsPage.Display, SettingsPage.Microphone, SettingsPage.Focus, SettingsPage.Power, SettingsPage.Sound], Enum.GetValues<SettingsPage>());
+        // The whitelist grows only by decision: Display was added for brightness (ADR-0021, FE-32), Microphone for the recorder (ADR-0022, BE-40), Power for the tray (ADR-0049), Sound, AvailableNetworks and Location for its panels (ADR-0050).
+        Assert.Equal([SettingsPage.Wifi, SettingsPage.Bluetooth, SettingsPage.DateAndTime, SettingsPage.Display, SettingsPage.Microphone, SettingsPage.Focus, SettingsPage.Power, SettingsPage.Sound, SettingsPage.AvailableNetworks, SettingsPage.Location], Enum.GetValues<SettingsPage>());
     }
 
     [Fact]

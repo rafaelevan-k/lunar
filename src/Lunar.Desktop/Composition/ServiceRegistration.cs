@@ -260,6 +260,8 @@ public static class ServiceRegistration
         services.AddKeyedTransient<IPointerClickWatcher>("tray", (sp, _) => new Lunar.Windows.Shell.WindowsPointerClickWatcher(sp.GetRequiredService<IDiagnosticLog>())); // only while a panel of the tray is open
         services.AddKeyedTransient<IPowerSource>("tray", (sp, _) => new Lunar.Windows.Power.WindowsPowerSource(sp.GetRequiredService<IDiagnosticLog>())); // the tray starts and stops its own
         services.AddSingleton<IPowerSource>(sp => new Lunar.Windows.Power.WindowsPowerSource(sp.GetRequiredService<IDiagnosticLog>()));
+        services.AddTransient<IBluetoothDevices>(sp => new WindowsBluetoothDevices(sp.GetRequiredService<IDiagnosticLog>())); // the tray starts and stops its own
+        services.AddSingleton<IWifiNetworks>(sp => new NativeWifiNetworks(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<IBluetoothConnections>(sp => new WindowsBluetoothConnections(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<Lunar.Application.Notices.NoticeMonitor>(sp => new Lunar.Application.Notices.NoticeMonitor(
             sp.GetRequiredService<IPowerSource>(), sp.GetRequiredService<IBluetoothConnections>(), TimeProvider.System, sp.GetRequiredService<IDiagnosticLog>()));

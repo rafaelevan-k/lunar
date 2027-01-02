@@ -20,5 +20,11 @@ public enum SettingsPage
     Power,
 
     /// <summary>Windows Settings &gt; System &gt; Sound, behind the volume in the tray (ADR-0050).</summary>
-    Sound
+    Sound,
+
+    /// <summary>Windows' own list of Wi-Fi networks, where a new one is joined (ADR-0050).</summary>
+    AvailableNetworks,
+
+    /// <summary>Windows Settings &gt; Privacy &amp; security &gt; Location: without it no app can see Wi-Fi networks (ADR-0050).</summary>
+    Location
 }

@@ -45,6 +45,7 @@ public partial class TrayWindow : TrayPanelWindow
     internal FrameworkElement IconOf(TrayFlyout flyout) => flyout switch
     {
         TrayFlyout.Downloads => DownloadsButton,
+        TrayFlyout.Bluetooth => BluetoothButton,
         TrayFlyout.Wifi => WifiButton,
         TrayFlyout.Volume => VolumeButton,
         TrayFlyout.Battery => BatteryButton,

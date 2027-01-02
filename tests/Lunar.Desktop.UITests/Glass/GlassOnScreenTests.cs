@@ -141,9 +141,13 @@ public sealed class GlassOnScreenTests
             model.Resume();
             rig.Power.Tell(new(true, 62));
             rig.Downloads.Tell(default);
+            rig.Devices.Tell(new("Made-up buds", Lunar.Application.System.Models.DeviceKind.Headphones, 70), new("Made-up mouse", Lunar.Application.System.Models.DeviceKind.Mouse, null));
+            rig.Networks.Found = [new("Made-up home", 90, true, true, true), new("Made-up cafe", 60, false, false, true), new("Made-up neighbour with a long name", 30, true, false, false)];
             foreach (var flyout in Enum.GetValues<Lunar.Desktop.Features.Tray.TrayFlyout>())
             {
                 using var stage = new Stage(200, 200, 560, 620);
+                if (flyout == Lunar.Desktop.Features.Tray.TrayFlyout.Wifi)
+                    model.Networks.Open();
                 var window = new Lunar.Desktop.Features.Tray.FlyoutWindow { DataContext = model };
                 Shoot(stage, window, theme, () =>
                 {

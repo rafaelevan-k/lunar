@@ -42,7 +42,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
 
     /// <param name="controls">Sound, and the switches of Wi-Fi and Bluetooth. Used by nobody else: it is started and disposed here.</param>
     /// <param name="power">Used by nobody else: it is started and stopped here.</param>
-    public TrayViewModel(SettingsService settings, ILocaleClock clock, IWifiService wifi, IPowerSource power, SystemPageViewModel controls, IDownloadSource downloads, IShellPanels panels, ISystemSettingsLauncher windows,
+    public TrayViewModel(SettingsService settings, ILocaleClock clock, IWifiService wifi, IPowerSource power, SystemPageViewModel controls, IBluetoothDevices devices, IWifiNetworks networks, IDownloadSource downloads, IShellPanels panels, ISystemSettingsLauncher windows,
         Action<Action> post, IOneShotTimer minute, IOneShotTimer forget)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -65,16 +65,20 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         _windows = windows;
         Controls = controls;
         Calendar = new CalendarViewModel(clock);
+        Bluetooth = new TrayBluetooth(devices, controls, post);
+        Networks = new WifiListViewModel(networks, OpenWindows);
         _post = post;
         _minute = minute;
         _forget = forget;
         ClockCommand = Opens(TrayFlyout.Calendar);
         WifiCommand = Opens(TrayFlyout.Wifi);
+        BluetoothCommand = Opens(TrayFlyout.Bluetooth);
         VolumeCommand = Opens(TrayFlyout.Volume);
         BatteryCommand = Opens(TrayFlyout.Battery);
         DownloadsCommand = Opens(TrayFlyout.Downloads);
         ClockSettingsCommand = OpensSettings(SettingsPage.DateAndTime);
         WifiSettingsCommand = OpensSettings(SettingsPage.Wifi);
+        BluetoothSettingsCommand = OpensSettings(SettingsPage.Bluetooth);
         VolumeSettingsCommand = OpensSettings(SettingsPage.Sound);
         BatterySettingsCommand = OpensSettings(SettingsPage.Power);
         TrayIconsCommand = new RelayCommand(() =>
@@ -99,6 +103,8 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
 
     public ICommand WifiCommand { get; }
 
+    public ICommand BluetoothCommand { get; }
+
     public ICommand VolumeCommand { get; }
 
     public ICommand BatteryCommand { get; }
@@ -109,6 +115,8 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
 
     public ICommand WifiSettingsCommand { get; }
 
+    public ICommand BluetoothSettingsCommand { get; }
+
     public ICommand VolumeSettingsCommand { get; }
 
     public ICommand BatterySettingsCommand { get; }
@@ -118,6 +126,10 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
 
     public CalendarViewModel Calendar { get; }
 
+    public TrayBluetooth Bluetooth { get; }
+
+    public WifiListViewModel Networks { get; }
+
     /// <summary>The panel that is open.</summary>
     public TrayFlyout? OpenFlyout { get; private set; }
 
@@ -125,6 +137,10 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
     {
         if (flyout == TrayFlyout.Calendar)
             Calendar.ShowToday();
+        if (flyout == TrayFlyout.Wifi)
+            Networks.Open();
+        else
+            Networks.Close();
         OpenFlyout = flyout;
         Changed(nameof(OpenFlyout));
     }
@@ -225,6 +241,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         _ = ReadWifiAsync();
         _power.Changed += OnPower;
         _power.Start(); // a failure is the same as no battery
+        Bluetooth.Resume();
         FollowDownloads();
     }
 
@@ -239,6 +256,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         _wifiChanges = null;
         _power.Changed -= OnPower;
         _power.Stop();
+        Bluetooth.Pause();
         FollowDownloads();
     }
 
@@ -297,6 +315,8 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         _minute.Dispose();
         _forget.Dispose();
         _power.Dispose();
+        Networks.Dispose();
+        Bluetooth.Dispose();
         Controls.PropertyChanged -= OnControls;
         Controls.Dispose();
     }
@@ -332,6 +352,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         if (!_running || _wifiState == state)
             return;
         _wifiState = state;
+        Networks.Refresh();
         Changed(nameof(HasWifi), nameof(IsWifiConnected), nameof(IsWifiOff), nameof(WifiName));
     }
 
@@ -351,11 +372,13 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
 
     private RelayCommand Opens(TrayFlyout flyout) => new(() => FlyoutWanted?.Invoke(flyout));
 
-    private RelayCommand OpensSettings(SettingsPage page) => new(() =>
+    private RelayCommand OpensSettings(SettingsPage page) => new(() => OpenWindows(page));
+
+    private void OpenWindows(SettingsPage page)
     {
         FlyoutUnwanted?.Invoke();
         Ask(ct => _windows.OpenAsync(page, ct), Strings.Get("Tray.ProblemSettings"));
-    });
+    }
 
     private void Ask(Func<CancellationToken, Task<Domain.Shared.Result>> ask, string problem)
     {

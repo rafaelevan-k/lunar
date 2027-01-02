@@ -8,6 +8,7 @@ namespace Lunar.Desktop.Features.Tray;
 internal enum TrayFlyout
 {
     Downloads,
+    Bluetooth,
     Wifi,
     Volume,
     Battery,

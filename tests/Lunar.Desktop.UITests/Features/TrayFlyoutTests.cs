@@ -212,16 +212,117 @@ public sealed class TrayFlyoutTests
     });
 
     [Fact]
+    public void NetworksAreReadOnlyWhileThePanelIsOpen() => RunOnSta(() =>
+    {
+        using var rig = Ready();
+        rig.Networks.Found = [new("Home", 80, true, true, true), new("Cafe", 40, false, false, true), .. Enumerable.Range(1, 9).Select(i => new WifiNetwork("N" + i, 20, true, false, false))];
+        Assert.Equal(0, rig.Networks.Reads);
+        rig.Model.WifiCommand.Execute(null);
+        DockRig.Until(() => rig.Model.Networks.Rows.Count > 0);
+        DockRig.Pump();
+        Assert.Equal(6, rig.Model.Networks.Rows.Count);
+        Assert.Equal(["Home, connected", "Cafe, saved, signal 40%", "N1, signal 20%. Opens the networks of Windows"], rig.Model.Networks.Rows.Take(3).Select(r => r.AccessibleName));
+        Assert.Equal(["\uE701", "\uE873", "\uE872"], rig.Model.Networks.Rows.Take(3).Select(r => r.Glyph));
+        Assert.Equal(1, rig.Networks.Scans);
+        Assert.Contains(In<TextBlock>(rig.Flyout), t => t.Text == "Cafe");
+        DockRig.Until(() => rig.Networks.Reads >= 2); // what Windows found meanwhile
+
+        rig.Model.WifiCommand.Execute(null);
+        Assert.Empty(rig.Model.Networks.Rows); // no name is kept
+        DockRig.Until(() => rig.Model.Networks.Settled.IsCompleted); // and nothing is read any more
+    });
+
+    [Fact]
+    public void ASavedNetworkIsJoinedHereAndANewOneInWindows() => RunOnSta(() =>
+    {
+        using var rig = Ready();
+        rig.Networks.Found = [new("Home", 80, true, false, true), new("New", 40, true, false, false)];
+        rig.Model.WifiCommand.Execute(null);
+        DockRig.Until(() => rig.Model.Networks.Rows.Count == 2);
+        rig.Model.Networks.Rows[0].Command.Execute(null);
+        Assert.Equal("Home", rig.Networks.Joined);
+        Assert.True(rig.Model.Networks.Rows[0].IsJoining);
+        rig.Networks.Joining!.SetResult(Lunar.Domain.Shared.Result.Failure(new(Lunar.Domain.Shared.ErrorCode.Timeout, "no")));
+        DockRig.Until(() => rig.Model.Networks.Problem is not null);
+        Assert.NotNull(rig.Part.Flyout);
+
+        rig.Model.Networks.Rows[1].Command.Execute(null);
+        DockRig.Until(() => rig.Model.Settled.IsCompleted);
+        Assert.Equal([SettingsPage.AvailableNetworks], rig.WindowsSettings.Opened);
+        Assert.Null(rig.Part.Flyout);
+    });
+
+    [Fact]
+    public void WithoutNetworksItIsSaidWhy() => RunOnSta(() =>
+    {
+        using var rig = Ready();
+        rig.Networks.Refusal = Lunar.Domain.Shared.ErrorCode.AccessDenied;
+        rig.Model.WifiCommand.Execute(null);
+        DockRig.Until(() => rig.Model.Networks.IsDenied);
+        Assert.Contains("location", rig.Model.Networks.Note, StringComparison.Ordinal);
+        rig.Model.Networks.AllowCommand.Execute(null);
+        DockRig.Until(() => rig.Model.Settled.IsCompleted);
+        Assert.Equal([SettingsPage.Location], rig.WindowsSettings.Opened);
+
+        rig.Networks.Refusal = null;
+        rig.Model.WifiCommand.Execute(null);
+        Assert.Equal("Looking for networks\u2026", rig.Model.Networks.Note);
+        DockRig.Until(() => rig.Model.Networks.Note == "No network is in reach.");
+    });
+
+    [Fact]
+    public void TheBluetoothIconBecomesTheConnectedDevice() => RunOnSta(() =>
+    {
+        using var rig = Ready();
+        string Name() => AutomationProperties.GetName(rig.Window.BluetoothButton);
+        Assert.True(rig.Devices.Runs);
+        Assert.True(rig.Window.BluetoothButton.IsVisible);
+        Assert.Equal(("Bluetooth is on, nothing is connected", "\uE702"), (Name(), rig.Window.BluetoothGlyph.Text));
+        rig.Devices.Tell(new ConnectedDevice("My buds", DeviceKind.Headphones, 70), new ConnectedDevice(null, DeviceKind.Mouse, null));
+        DockRig.Pump();
+        Assert.Equal(("Bluetooth: My buds is connected, battery 70%", "\uE7F6", "70%"), (Name(), rig.Window.BluetoothGlyph.Text, rig.Model.Bluetooth.BatteryText));
+
+        rig.Model.BluetoothCommand.Execute(null);
+        DockRig.Pump();
+        string[] words = [.. In<TextBlock>(rig.Flyout).Where(t => t.IsVisible).Select(t => t.Text)];
+        Assert.Contains("My buds", words);
+        Assert.Contains("70%", words);
+        Assert.Contains("Mouse", words); // one without a name
+        rig.Devices.Tell(new ConnectedDevice(null, DeviceKind.Mouse, null));
+        DockRig.Pump();
+        Assert.Equal(("Bluetooth: Mouse is connected", "\uE962", false), (Name(), rig.Window.BluetoothGlyph.Text, rig.Model.Bluetooth.HasBattery));
+
+        In<Button>(rig.Flyout).First().Command.Execute(null);
+        DockRig.Until(() => rig.Bluetooth.State.Radio == RadioState.Disabled);
+        rig.Devices.Tell();
+        DockRig.Pump();
+        Assert.Equal("Bluetooth is off", Name());
+
+        rig.Fullscreen.Fill(DockRig.Main);
+        DockRig.Pump();
+        Assert.False(rig.Devices.Runs);
+    });
+
+    [Fact]
+    public void WithoutBluetoothThereIsNoIcon() => RunOnSta(() =>
+    {
+        using var rig = new TrayRig();
+        rig.Bluetooth.State = new BluetoothState(CapabilityStatus.Unavailable, RadioState.Unavailable, false);
+        rig.Start();
+        Assert.False(rig.Window.BluetoothButton.IsVisible);
+    });
+
+    [Fact]
     public void EveryPanelHasAWayToWindowsSettings() => RunOnSta(() =>
     {
         using var rig = Ready();
-        foreach (var command in new[] { rig.Model.WifiSettingsCommand, rig.Model.VolumeSettingsCommand, rig.Model.BatterySettingsCommand, rig.Model.ClockSettingsCommand })
+        foreach (var command in new[] { rig.Model.WifiSettingsCommand, rig.Model.BluetoothSettingsCommand, rig.Model.VolumeSettingsCommand, rig.Model.BatterySettingsCommand, rig.Model.ClockSettingsCommand })
         {
             command.Execute(null);
             DockRig.Until(() => rig.Model.Settled.IsCompleted);
         }
 
-        Assert.Equal([SettingsPage.Wifi, SettingsPage.Sound, SettingsPage.Power, SettingsPage.DateAndTime], rig.WindowsSettings.Opened);
+        Assert.Equal([SettingsPage.Wifi, SettingsPage.Bluetooth, SettingsPage.Sound, SettingsPage.Power, SettingsPage.DateAndTime], rig.WindowsSettings.Opened);
     });
 
     [Theory]

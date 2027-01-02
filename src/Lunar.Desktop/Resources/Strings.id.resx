@@ -799,4 +799,31 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Tray.Today" xml:space="preserve"><value>Hari ini</value></data>
   <data name="Tray.TodayIs" xml:space="preserve"><value>Hari ini, {0}</value></data>
   <data name="Tray.FlyoutTitle" xml:space="preserve"><value>Panel tray</value></data>
+  <data name="Tray.BluetoothOff" xml:space="preserve"><value>Bluetooth mati</value></data>
+  <data name="Tray.BluetoothIdle" xml:space="preserve"><value>Bluetooth menyala, tidak ada yang tersambung</value></data>
+  <data name="Tray.BluetoothDevice" xml:space="preserve"><value>Bluetooth: {0} tersambung</value></data>
+  <data name="Tray.BluetoothDeviceBattery" xml:space="preserve"><value>Bluetooth: {0} tersambung, baterai {1}%</value></data>
+  <data name="Tray.BluetoothSettings" xml:space="preserve"><value>Pengaturan Bluetooth</value></data>
+  <data name="Tray.DeviceRow" xml:space="preserve"><value>{0}, tersambung</value></data>
+  <data name="Tray.DeviceRowBattery" xml:space="preserve"><value>{0}, tersambung, baterai {1}%</value></data>
+  <data name="Tray.KindHeadphones" xml:space="preserve"><value>Headphone</value></data>
+  <data name="Tray.KindSpeaker" xml:space="preserve"><value>Speaker</value></data>
+  <data name="Tray.KindController" xml:space="preserve"><value>Pengontrol gim</value></data>
+  <data name="Tray.KindKeyboard" xml:space="preserve"><value>Keyboard</value></data>
+  <data name="Tray.KindMouse" xml:space="preserve"><value>Mouse</value></data>
+  <data name="Tray.KindPen" xml:space="preserve"><value>Pena</value></data>
+  <data name="Tray.KindWatch" xml:space="preserve"><value>Jam tangan</value></data>
+  <data name="Tray.KindPhone" xml:space="preserve"><value>Ponsel</value></data>
+  <data name="Tray.KindComputer" xml:space="preserve"><value>Komputer</value></data>
+  <data name="Tray.KindOther" xml:space="preserve"><value>Perangkat</value></data>
+  <data name="Tray.WifiLooking" xml:space="preserve"><value>Mencari jaringan…</value></data>
+  <data name="Tray.WifiNone" xml:space="preserve"><value>Tidak ada jaringan dalam jangkauan.</value></data>
+  <data name="Tray.WifiDenied" xml:space="preserve"><value>Windows tidak mengizinkan Lunar melihat jaringan. Nyalakan akses lokasi untuk aplikasi desktop agar daftarnya muncul.</value></data>
+  <data name="Tray.WifiAllow" xml:space="preserve"><value>Buka pengaturan lokasi</value></data>
+  <data name="Tray.WifiOther" xml:space="preserve"><value>Jaringan lain</value></data>
+  <data name="Tray.WifiJoining" xml:space="preserve"><value>Menyambungkan…</value></data>
+  <data name="Tray.WifiJoinFailed" xml:space="preserve"><value>Tidak bisa tersambung. Pilih jaringannya lewat Windows.</value></data>
+  <data name="Tray.WifiRowConnected" xml:space="preserve"><value>{0}, tersambung</value></data>
+  <data name="Tray.WifiRowKnown" xml:space="preserve"><value>{0}, tersimpan, sinyal {1}%</value></data>
+  <data name="Tray.WifiRowNew" xml:space="preserve"><value>{0}, sinyal {1}%. Membuka daftar jaringan Windows</value></data>
 </root>

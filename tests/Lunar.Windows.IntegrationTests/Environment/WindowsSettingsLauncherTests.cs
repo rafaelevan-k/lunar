@@ -17,6 +17,9 @@ public sealed class WindowsSettingsLauncherTests
     [InlineData(SettingsPage.Microphone, "ms-settings:privacy-microphone")]
     [InlineData(SettingsPage.Focus, "ms-settings:notifications")]
     [InlineData(SettingsPage.Power, "ms-settings:powersleep")]
+    [InlineData(SettingsPage.Sound, "ms-settings:sound")]
+    [InlineData(SettingsPage.Location, "ms-settings:privacy-location")]
+    [InlineData(SettingsPage.AvailableNetworks, "ms-availablenetworks:")]
     public async Task EachWhitelistedPageOpensItsFixedUri(SettingsPage page, string expectedUri)
     {
         var started = new List<string>();
@@ -29,9 +32,9 @@ public sealed class WindowsSettingsLauncherTests
     }
 
     [Fact]
-    public void EveryEnumValueHasAnMsSettingsUriAndNothingElseDoes()
+    public void EveryEnumValueHasAUriOfWindowsAndNothingElseDoes()
     {
-        foreach (var page in Enum.GetValues<SettingsPage>())
+        foreach (var page in Enum.GetValues<SettingsPage>().Except([SettingsPage.AvailableNetworks]))
             Assert.StartsWith("ms-settings:", WindowsSettingsLauncher.UriFor(page));
 
         Assert.Null(WindowsSettingsLauncher.UriFor((SettingsPage)99));
