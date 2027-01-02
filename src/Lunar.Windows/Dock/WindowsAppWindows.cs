@@ -364,11 +364,20 @@ internal sealed class User32AppWindows : IAppWindowNative
 
     public string? App(nint window, uint process)
     {
-        if ((DockNative.AppIdOf(window) ?? DockNative.PackagedAppId(process)) is { } id)
+        return Key(DockNative.AppIdOf(window) ?? DockNative.PackagedAppId(process), () => DockNative.PathOf(process), _folder);
+    }
+
+    /// <summary>
+    /// Some apps give their windows an ID of their own that Windows knows no app by, such as one for each profile of a browser. Such an ID has neither a name
+    /// nor a picture and cannot be opened, so the program behind the window counts.
+    /// </summary>
+    internal static string? Key(string? id, Func<string?> program, AppsFolder folder)
+    {
+        if (id is not null && folder.Knows(id))
             return id;
-        var path = DockNative.PathOf(process);
+        var path = program();
         // The frame around a Store app that has not said yet which one.
-        return path is null || path.EndsWith("\\ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase) ? null : _folder.KeyOf(path);
+        return path is null || path.EndsWith("\\ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase) ? id : folder.KeyOf(path);
     }
 
     public void ToFront(nint window)

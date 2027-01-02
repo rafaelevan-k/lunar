@@ -18,6 +18,7 @@ internal sealed class AppsFolder(TimeProvider? time = null)
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly Lock _gate = new();
+    private readonly HashSet<string> _found = new(StringComparer.OrdinalIgnoreCase); // under _gate
     private Dictionary<string, string>? _byProgram;
     private DateTimeOffset _readAt;
 
@@ -36,6 +37,22 @@ internal sealed class AppsFolder(TimeProvider? time = null)
 
             return _byProgram.GetValueOrDefault(program, program);
         }
+    }
+
+    /// <summary><see cref="Has"/>, asked once for an app that is there. One that is not may still be installed.</summary>
+    internal bool Knows(string id)
+    {
+        lock (_gate)
+        {
+            if (_found.Contains(id))
+                return true;
+        }
+
+        if (!Has(id))
+            return false;
+        lock (_gate)
+            _found.Add(id);
+        return true;
     }
 
     /// <summary>Whether there is such an app. The taskbar also has buttons that are none, such as This PC.</summary>

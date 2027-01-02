@@ -57,7 +57,8 @@ public interface IShellPanels
     Result OpenStart();
 
     /// <summary>
-    /// Opens Windows' own panel with the tray icons of other apps. Takes up to a second. <see cref="ErrorCode.Unsupported"/> when it did not open.
+    /// Opens Windows' own panel with the tray icons of other apps, or closes it when it is open. Takes up to a second.
+    /// <see cref="ErrorCode.Unsupported"/> when it did not happen.
     /// </summary>
-    Task<Result> OpenTrayIconsAsync(CancellationToken ct);
+    Task<Result> ToggleTrayIconsAsync(CancellationToken ct);
 }

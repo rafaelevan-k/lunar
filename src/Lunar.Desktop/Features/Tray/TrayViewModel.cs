@@ -76,7 +76,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         ClockCommand = new RelayCommand(() => OpenPage(SettingsPage.DateAndTime));
         WifiCommand = new RelayCommand(() => OpenPage(SettingsPage.Wifi));
         BatteryCommand = new RelayCommand(() => Ask(ct => _windows.OpenAsync(SettingsPage.Power, ct), Strings.Get("Tray.ProblemSettings")));
-        TrayIconsCommand = new RelayCommand(() => Ask(_panels.OpenTrayIconsAsync, Strings.Get("Tray.ProblemIcons")));
+        TrayIconsCommand = new RelayCommand(() => Ask(_panels.ToggleTrayIconsAsync, Strings.Get("Tray.ProblemIcons")));
         _settings.Changed += OnSettingsChanged;
     }
 

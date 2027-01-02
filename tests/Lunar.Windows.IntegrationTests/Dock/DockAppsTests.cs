@@ -133,7 +133,7 @@ public sealed class DockAppsTests
     public async Task EnterIsNeverPressedIntoAnotherApp()
     {
         var keys = new FakeKeys { TaskbarComes = false };
-        Assert.Equal(ErrorCode.Unsupported, (await new WindowsShellPanels(keys).OpenTrayIconsAsync(Ct)).Error!.Code);
+        Assert.Equal(ErrorCode.Unsupported, (await new WindowsShellPanels(keys).ToggleTrayIconsAsync(Ct)).Error!.Code);
         Assert.Equal(["5B+42"], keys.Pressed);
     }
 
@@ -141,12 +141,59 @@ public sealed class DockAppsTests
     public async Task TheTrayIconsOpenWithWindowsOwnKeys()
     {
         var keys = new FakeKeys { TaskbarComes = true };
-        Assert.True((await new WindowsShellPanels(keys).OpenTrayIconsAsync(Ct)).IsSuccess);
+        Assert.True((await new WindowsShellPanels(keys).ToggleTrayIconsAsync(Ct)).IsSuccess);
         Assert.Equal(["5B+42", "D"], keys.Pressed);
-        keys.Pressed.Clear();
-        keys.Open = true;
-        Assert.True((await new WindowsShellPanels(keys).OpenTrayIconsAsync(Ct)).IsSuccess); // already open
-        Assert.Empty(keys.Pressed);
+    }
+
+    [Fact]
+    public async Task TheSameButtonClosesTheTrayIcons()
+    {
+        var keys = new FakeKeys { Open = true, PanelHasTheKeyboard = true };
+        Assert.True((await new WindowsShellPanels(keys).ToggleTrayIconsAsync(Ct)).IsSuccess);
+        Assert.Equal(["1B"], keys.Pressed);
+        Assert.False(keys.Open);
+
+        var elsewhere = new FakeKeys { Open = true };
+        Assert.Equal(ErrorCode.Unsupported, (await new WindowsShellPanels(elsewhere).ToggleTrayIconsAsync(Ct)).Error!.Code);
+        Assert.Empty(elsewhere.Pressed); // never Escape into another app
+    }
+
+    // Opens and closes Windows' own panel: LUNAR_REAL_APPS=1.
+    [Fact]
+    public async Task TheRealPanelOpensAndCloses()
+    {
+        if (System.Environment.GetEnvironmentVariable("LUNAR_REAL_APPS") != "1")
+            Assert.Skip("Opens a panel of Windows; set LUNAR_REAL_APPS=1.");
+        var real = new User32ShellKeys();
+        var panels = new WindowsShellPanels(real);
+        for (var i = 0; i < 3; i++)
+        {
+            var clock = Stopwatch.StartNew();
+            Assert.True((await panels.ToggleTrayIconsAsync(Ct)).IsSuccess);
+            Assert.True(real.IsShown("TopLevelWindowForOverflowXamlIsland"));
+            TestContext.Current.SendDiagnosticMessage($"open after {clock.ElapsedMilliseconds} ms, in front: {DockNative.ClassOf(DockNative.GetForegroundWindow())}");
+            await Task.Delay(500, Ct);
+            clock.Restart();
+            Assert.True((await panels.ToggleTrayIconsAsync(Ct)).IsSuccess);
+            Assert.False(real.IsShown("TopLevelWindowForOverflowXamlIsland"));
+            TestContext.Current.SendDiagnosticMessage($"closed after {clock.ElapsedMilliseconds} ms, in front: {DockNative.ClassOf(DockNative.GetForegroundWindow())}");
+            await Task.Delay(500, Ct);
+        }
+    }
+
+    [Fact]
+    public void AWindowWithAnIdThatIsNoAppCountsAsItsProgram()
+    {
+        var map = Path.Combine(global::System.Environment.SystemDirectory, "charmap.exe");
+        var folder = new AppsFolder();
+        var program = folder.KeyOf(map);
+        Assert.Equal("Microsoft.Windows.Explorer", User32AppWindows.Key("Microsoft.Windows.Explorer", () => map, folder));
+        Assert.Equal(program, User32AppWindows.Key("Lunar.Tests.Profile1", () => map, folder));
+        Assert.Equal(program, User32AppWindows.Key(null, () => map, folder));
+        Assert.True(AppsFolder.Has(program));
+        Assert.Null(User32AppWindows.Key(null, () => null, folder));
+        Assert.Equal("Lunar.Tests.Profile1", User32AppWindows.Key("Lunar.Tests.Profile1", () => null, folder)); // nothing better is known
+        Assert.Null(User32AppWindows.Key(null, () => @"C:\Windows\System32\ApplicationFrameHost.exe", folder));
     }
 
     [Theory]
@@ -248,12 +295,17 @@ public sealed class DockAppsTests
         public bool Press(IReadOnlyList<ushort> keys)
         {
             Pressed.Add(string.Join('+', keys.Select(key => key.ToString("X", System.Globalization.CultureInfo.InvariantCulture))));
+            Open &= Pressed[^1] != "1B";
             return true;
         }
 
         public bool IsTaskbarInFront() => TaskbarComes;
 
         public bool Open { get; set; }
+
+        public bool PanelHasTheKeyboard { get; init; }
+
+        public bool IsInFront(string windowClass) => PanelHasTheKeyboard;
 
         public bool IsShown(string windowClass) => Open || Pressed.Contains("D");
     }

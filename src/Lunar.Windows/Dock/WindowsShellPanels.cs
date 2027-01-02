@@ -14,6 +14,7 @@ public sealed class WindowsShellPanels : IShellPanels
     private const ushort Win = 0x5B;
     private const ushort LetterB = 0x42;
     private const ushort Enter = 0x0D;
+    private const ushort Escape = 0x1B;
     private const string TrayPanel = "TopLevelWindowForOverflowXamlIsland";
     private static readonly TimeSpan Step = TimeSpan.FromMilliseconds(40);
     private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(900);
@@ -34,12 +35,23 @@ public sealed class WindowsShellPanels : IShellPanels
 
     public Result OpenStart() => _keys.Press([Win]) ? Result.Success() : Failed("OpenStart", "Windows did not open Start.");
 
-    public async Task<Result> OpenTrayIconsAsync(CancellationToken ct)
+    public async Task<Result> ToggleTrayIconsAsync(CancellationToken ct)
     {
         try
         {
             if (_keys.IsShown(TrayPanel))
-                return Result.Success();
+            {
+                // It closes by itself when another app gets the keyboard, so Escape goes to the panel or the taskbar and never into an app.
+                if ((_keys.IsInFront(TrayPanel) || _keys.IsTaskbarInFront())
+                    && _keys.Press([Escape])
+                    && await UntilAsync(() => !_keys.IsShown(TrayPanel), ct).ConfigureAwait(false))
+                {
+                    return Result.Success();
+                }
+
+                return Failed("CloseTrayIcons", "Windows did not close the tray icons.");
+            }
+
             // Win+B puts the keyboard on the arrow beside the tray icons. Enter is pressed only once it is really there, never into another app.
             if (_keys.Press([Win, LetterB])
                 && await UntilAsync(_keys.IsTaskbarInFront, ct).ConfigureAwait(false)
@@ -84,6 +96,8 @@ internal interface IShellKeys
 
     bool IsTaskbarInFront();
 
+    bool IsInFront(string windowClass);
+
     bool IsShown(string windowClass);
 }
 
@@ -101,6 +115,8 @@ internal sealed class User32ShellKeys : IShellKeys
     }
 
     public bool IsTaskbarInFront() => DockNative.ClassOf(DockNative.GetForegroundWindow()) is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd";
+
+    public bool IsInFront(string windowClass) => DockNative.ClassOf(DockNative.GetForegroundWindow()) == windowClass;
 
     public bool IsShown(string windowClass) =>
         TaskbarNative.FindWindowEx(0, 0, windowClass, null) is not 0 and var window && DockNative.IsWindowVisible(window) && !DockNative.IsCloaked(window);
