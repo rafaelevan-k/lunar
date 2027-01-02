@@ -14,6 +14,9 @@ internal interface IFullscreenNative
     /// <summary>The window in front, or null when there is none (for a moment, while windows change); false when it cannot be read.</summary>
     bool TryGetFrontWindow(out FrontWindow? window);
 
+    /// <summary>Whether one of the top-level windows is like that. Their bounds are what can be seen of them.</summary>
+    bool AnyWindow(Func<FrontWindow, bool> isLike);
+
     bool IsFront(nint hwnd);
 
     /// <summary>The thread of the window in front, or 0 when there is none or it is Lunar's.</summary>
@@ -60,7 +63,11 @@ internal static class FullscreenEvents
 internal sealed class User32Fullscreen : IFullscreenNative
 {
     private const int GwlStyle = -16;
+    private const int GwlExStyle = -20;
     private const uint WsCaption = 0x00C00000;
+    private const uint WsThickFrame = 0x00040000;
+    private const uint WsExAside = 0x08000000 | 0x80 | 0x20; // never active, tool window, lets the pointer through
+    private const int DwmaExtendedFrame = 9;
     private const int DwmaCloaked = 14;
     private const uint WinEventOutOfContext = 0;
     private const uint WinEventSkipOwnProcess = 2;
@@ -94,19 +101,40 @@ internal sealed class User32Fullscreen : IFullscreenNative
         InPhysicalPixels(() => read = GetWindowRect(hwnd, out rect));
         if (!read)
             return false;
+        window = Describe(hwnd, rect);
+        return true;
+    }
 
+    public bool AnyWindow(Func<FrontWindow, bool> isLike)
+    {
+        var found = false;
+        NativeEnum next = (hwnd, _) =>
+        {
+            if (!IsWindowVisible(hwnd) || IsIconic(hwnd))
+                return true;
+            if (DwmGetWindowAttribute(hwnd, DwmaExtendedFrame, out NativeMethods.Rect seen, Marshal.SizeOf<NativeMethods.Rect>()) == 0 || GetWindowRect(hwnd, out seen))
+                found = isLike(Describe(hwnd, seen));
+            return !found;
+        };
+        InPhysicalPixels(() => EnumWindows(next, 0));
+        return found;
+    }
+
+    private static FrontWindow Describe(nint hwnd, NativeMethods.Rect rect)
+    {
         _ = GetWindowThreadProcessId(hwnd, out var process);
         var name = new char[64];
         var length = GetClassName(hwnd, name, name.Length);
-        var cloaked = DwmGetWindowAttribute(hwnd, DwmaCloaked, out var value, sizeof(int)) == 0 && value != 0;
-        window = new FrontWindow(
+        var cloaked = DwmGetWindowAttribute(hwnd, DwmaCloaked, out int value, sizeof(int)) == 0 && value != 0;
+        var style = (uint)GetWindowLong(hwnd, GwlStyle);
+        return new FrontWindow(
             ToRect(rect),
-            HasCaption: ((uint)GetWindowLong(hwnd, GwlStyle) & WsCaption) == WsCaption,
+            HasFrame: (style & WsCaption) == WsCaption || (style & WsThickFrame) != 0,
             IsMaximized: IsZoomed(hwnd),
             IsShown: IsWindowVisible(hwnd) && !IsIconic(hwnd) && !cloaked,
             IsWindowsShell: hwnd == GetShellWindow() || FullscreenRule.IsShellClass(new string(name, 0, length)),
-            IsLunar: process == OwnProcess);
-        return true;
+            IsLunar: process == OwnProcess,
+            IsAside: ((uint)GetWindowLong(hwnd, GwlExStyle) & WsExAside) != 0);
     }
 
     public bool IsFront(nint hwnd) => GetForegroundWindow() == hwnd;
@@ -140,6 +168,15 @@ internal sealed class User32Fullscreen : IFullscreenNative
                 NativeMethods.SetThreadDpiAwarenessContext(previous);
         }
     }
+
+    private delegate bool NativeEnum(nint hwnd, nint data);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool EnumWindows(NativeEnum next, nint data);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmGetWindowAttribute(nint hwnd, int attribute, out NativeMethods.Rect value, int size);
 
     [DllImport("user32.dll")]
     private static extern nint GetForegroundWindow();

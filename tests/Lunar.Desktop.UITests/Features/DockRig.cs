@@ -21,7 +21,12 @@ internal sealed class DockRig : IDisposable
     public FakeDisplays Displays { get; }
     public FakeFullscreen Fullscreen { get; } = new();
     public FakeTaskbar Taskbar { get; }
-    public FakeStrip Strip { get; }
+
+    /// <summary>Where the pointer is; far from every display at first.</summary>
+    public PixelPoint Pointer { get; set; } = new(-1, -1);
+
+    public MediaPillTests.FakeTimer EdgeTimer { get; } = new();
+
     public FakeBackdrop Backdrop { get; } = new();
     public FakePanels Panels { get; } = new();
     public FakeApps Apps { get; } = new();
@@ -47,17 +52,16 @@ internal sealed class DockRig : IDisposable
 
         Displays = new FakeDisplays { All = [Display(Main)] };
         Taskbar = new FakeTaskbar(Happened);
-        Strip = new FakeStrip(Happened);
         settings ??= LunarSettings.Defaults;
         Settings = new SettingsService(new SettingsWindowTests.Repository { Stored = settings with { Dock = settings.Dock with { Enabled = on } } });
         Settings.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
         Glass = new GlassPolicy(Theme, Post, () => highContrast);
-        Part = new DockPart(Settings, Displays, Fullscreen, Taskbar, Strip, realGlass ? new Lunar.Windows.Capture.ScreenBackdrop() : Backdrop, Glass, () => new DockViewModel(Settings!, Apps, Apps, Panels, Post),
+        Part = new DockPart(Settings, Displays, Fullscreen, Taskbar, realGlass ? new Lunar.Windows.Capture.ScreenBackdrop() : Backdrop, Glass, () => new DockViewModel(Settings!, Apps, Apps, Panels, Post),
             _ =>
             {
                 Happened.Add("prepare");
                 return Task.CompletedTask;
-            }, null, Post, shortcut: Keys, previous: Previous);
+            }, null, Post, shortcut: Keys, previous: Previous, pointer: () => Pointer, edgeTimer: EdgeTimer);
     }
 
     public DockWindow Window => Part.Window ?? throw new InvalidOperationException("The dock is off.");
@@ -199,6 +203,17 @@ internal sealed class DockRig : IDisposable
         public Result Start() => Result.Success();
 
         public Result<bool> IsFullscreen(string displayId) => Result.Success(displayId == Filled);
+
+        /// <summary>The display on which a maximized window reaches down to the edge.</summary>
+        public string? Taken { get; private set; }
+
+        public void Take(string? display)
+        {
+            Taken = display;
+            Changed?.Invoke();
+        }
+
+        public Result<bool> IsLowerEdgeTaken(string displayId) => Result.Success(displayId == Taken);
 
         public void Dispose()
         {

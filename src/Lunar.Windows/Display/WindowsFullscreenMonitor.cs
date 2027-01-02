@@ -79,6 +79,15 @@ public sealed class WindowsFullscreenMonitor : IFullscreenMonitor
         return Result.Success(window is { } front && FullscreenRule.Fills(front, display, workArea));
     }
 
+    public Result<bool> IsLowerEdgeTaken(string displayId)
+    {
+        ArgumentNullException.ThrowIfNull(displayId);
+        if (_native.TryGetDisplay(displayId, out var display, out var workArea))
+            return Result.Success(_native.AnyWindow(window => FullscreenRule.TakesLowerEdge(window, display, workArea)));
+        _log?.Write(new DiagnosticEvent(DiagnosticLevel.Warning, "display.fullscreen.failed", "Display", "IsLowerEdgeTaken", ErrorCode.DeviceUnavailable));
+        return Result.Failure<bool>(new OperationError(ErrorCode.DeviceUnavailable, "Lunar could not check for a maximized window.", retryable: true));
+    }
+
     public void Dispose()
     {
         Listener? listener;

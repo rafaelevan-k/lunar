@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using Lunar.Application.Shell.Models;
 using Lunar.Desktop.Shell;
 
@@ -19,6 +20,10 @@ public abstract class GlassWindow : Window
     private GlassBackdrop? _behind;
     private HwndSource? _source;
     private bool _solid;
+    private bool _isUp;
+    private bool _slidAway;
+    private TranslateTransform? _slide;
+    private int _turn;
     private (PixelRect Rect, double Width)? _place;
 
     protected GlassWindow()
@@ -65,6 +70,77 @@ public abstract class GlassWindow : Window
         var (left, top) = IslandPositionController.ToWindowOrigin(rect, dpi.DpiScaleX, dpi.DpiScaleY);
         _keeper.MoveTo(left, top);
         FollowBehind();
+    }
+
+    /// <summary>It is there or on its way; false while it slides away too.</summary>
+    internal bool IsUp => _isUp;
+
+    /// <summary>Shows it, or brings it back from below the edge that it slid behind.</summary>
+    internal void Appear(bool still)
+    {
+        if (_isUp)
+            return;
+        _isUp = true;
+        var from = IsVisible ? _slide?.Y ?? 0 : _slidAway && !still ? Depth : 0;
+        _slidAway = false;
+        Slide(from, 0, still, 240, EasingMode.EaseOut, Glass.Aim);
+        Show();
+    }
+
+    /// <summary>Takes it away: at once, or behind the lower edge of the display.</summary>
+    internal void Vanish(bool still)
+    {
+        if (!_isUp && (!still || !IsVisible))
+        {
+            _slidAway |= !still;
+            return;
+        }
+
+        _isUp = false;
+        _slidAway = !still;
+        if (still || !IsVisible)
+        {
+            Slide(0, 0, still: true, 0, EasingMode.EaseIn, null);
+            Hide();
+            return;
+        }
+
+        Slide(_slide?.Y ?? 0, Depth, still: false, 200, EasingMode.EaseIn, Hide);
+    }
+
+    // From where the glass stands down to the edge of the window, which is the edge of the display.
+    private double Depth => ActualHeight - GlassArea.Top;
+
+    private void Slide(double from, double to, bool still, int milliseconds, EasingMode easing, Action? then)
+    {
+        if (_slide is null)
+        {
+            if (from == to)
+                return;
+            _slide = new TranslateTransform();
+            ((UIElement)Content).RenderTransform = _slide;
+        }
+
+        var turn = ++_turn;
+        _slide.BeginAnimation(TranslateTransform.YProperty, null);
+        _slide.Y = from;
+        if (still || from == to)
+        {
+            _slide.Y = to;
+            then?.Invoke();
+            return;
+        }
+
+        var slide = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(milliseconds)) { EasingFunction = new CubicEase { EasingMode = easing } };
+        slide.Completed += (_, _) =>
+        {
+            if (turn != _turn || _source is null)
+                return; // it turned round, or the window was closed
+            _slide.BeginAnimation(TranslateTransform.YProperty, null);
+            _slide.Y = to;
+            then?.Invoke();
+        };
+        _slide.BeginAnimation(TranslateTransform.YProperty, slide);
     }
 
     // On a display with another scale: what was set before was worked out with the old one, and Windows has moved the window after that.

@@ -41,6 +41,7 @@ internal sealed class TrayPart : IDisposable
     private bool _started;
     private bool _disposed;
     private double _told;
+    private bool _still;
 
     /// <param name="strip">Used by nobody else: what is kept free at the upper edge while a panel stands there.</param>
     /// <param name="tellStrip">Told of that strip, so that the other parts of Lunar do not make room for it.</param>
@@ -91,6 +92,12 @@ internal sealed class TrayPart : IDisposable
 
     /// <summary>The part of the screen that the open island takes, in pixels; null while it is closed. Call <see cref="Arrange"/> when it changes.</summary>
     internal Func<PixelRect?>? OpenIsland { get; init; }
+
+    /// <summary>The dock has stepped away from the lower edge: what stands there goes with it (ADR-0051). Call <see cref="Arrange"/> when it changes.</summary>
+    internal Func<bool>? IsLowerEdgeAway { get; init; }
+
+    /// <summary>A panel that opened from an icon at the lower edge is in use.</summary>
+    internal bool HoldsLowerEdge => Flyout is not null && Corner == TrayCorner.LowerRight;
 
     /// <summary>What the tray takes at the right of the strip of the dock, in units of the window; 0 while it is off or in the other corner.</summary>
     internal double BesideDock
@@ -250,7 +257,7 @@ internal sealed class TrayPart : IDisposable
             Arrange(usage, UsageCorner, beside, display, taskbar, () => _usageViewModel?.Resume(), () => _usageViewModel?.Pause());
         }
 
-        if (!window.IsVisible)
+        if (!window.IsUp)
             _flyouts?.Close();
         FollowStrip(window);
     }
@@ -263,14 +270,15 @@ internal sealed class TrayPart : IDisposable
         var width = window.Glass.ActualWidth;
         var height = window.Glass.ActualHeight;
         var taken = width > 0 && OpenIsland?.Invoke() is { } island && TrayLayout.Meet(TrayLayout.Glass(display, place, corner, width, height), island);
-        if (!_covered && !taken)
+        var gone = _covered || taken;
+        if (!gone && !(corner == TrayCorner.LowerRight && IsLowerEdgeAway?.Invoke() == true))
         {
             resume();
-            window.Show();
+            window.Appear(_still);
         }
         else
         {
-            window.Hide();
+            window.Vanish(still: gone || _still);
             pause();
         }
     }
@@ -322,12 +330,12 @@ internal sealed class TrayPart : IDisposable
     private void ApplyLook()
     {
         var settings = _settings.Current;
-        var still = MotionPolicy.InterfaceMotionOff(settings.Appearance, SystemParameters.ClientAreaAnimation);
+        _still = MotionPolicy.InterfaceMotionOff(settings.Appearance, SystemParameters.ClientAreaAnimation);
         _window?.SetLook(settings.Tray.Transparency, _glass.IsSolid);
         _usage?.SetLook(settings.Tray.Transparency, _glass.IsSolid);
         _flyouts?.SetLook(settings.Tray.Transparency, _glass.IsSolid);
-        _viewModel?.SetStill(still);
-        _usageViewModel?.SetStill(still);
+        _viewModel?.SetStill(_still);
+        _usageViewModel?.SetStill(_still);
     }
 
     private void OnPaneSizeChanged(object sender, SizeChangedEventArgs e)

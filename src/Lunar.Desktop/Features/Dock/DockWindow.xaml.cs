@@ -51,6 +51,9 @@ public partial class DockWindow : GlassWindow
     /// <summary>Gives the keyboard back to the app the user came from; null in tests.</summary>
     internal IForegroundReturn? Previous { get; init; }
 
+    /// <summary>The user is busy with it, wherever the pointer is.</summary>
+    internal bool IsInUse => IsActive || _menu is not null || _dragged is not null;
+
     /// <summary>The menu that is open, or null.</summary>
     internal ContextMenu? Menu => _menu;
 

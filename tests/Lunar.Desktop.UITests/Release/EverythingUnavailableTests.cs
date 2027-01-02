@@ -183,6 +183,8 @@ public sealed class EverythingUnavailableTests
             return Result.Failure<bool>(new OperationError(ErrorCode.DeviceUnavailable, "The window in front is unreadable."));
         }
 
+        public Result<bool> IsLowerEdgeTaken(string displayId) => IsFullscreen(displayId);
+
         public void Dispose()
         {
         }

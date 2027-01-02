@@ -77,6 +77,8 @@ public sealed class SharedFullscreenMonitor(Func<IFullscreenMonitor> create) : I
 
     public Result<bool> IsFullscreen(string displayId) => _ask.IsFullscreen(displayId);
 
+    public Result<bool> IsLowerEdgeTaken(string displayId) => _ask.IsLowerEdgeTaken(displayId);
+
     public void Dispose()
     {
         _watch.Dispose();

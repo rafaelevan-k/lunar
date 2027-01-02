@@ -1,5 +1,4 @@
 using System.Windows;
-using System.Windows.Interop;
 using Lunar.Application.Abstractions.Diagnostics;
 using Lunar.Application.Abstractions.Shell;
 using Lunar.Application.Abstractions.System;
@@ -44,8 +43,9 @@ internal sealed class TaskbarAway(TaskbarHold hold) : ITaskbarAway
 }
 
 /// <summary>
-/// The dock from its switch to its last trace (ADR-0049, FE-71): while it is on there is a window, the Windows taskbar is away and its strip is reserved;
-/// while it is off there is nothing. It follows the setting, the displays and an app that fills the display. UI thread only, except where it says so.
+/// The dock from its switch to its last trace (ADR-0049, FE-71): while it is on there is a window and the Windows taskbar is away; while it is off there is
+/// nothing. It follows the setting and the displays, and steps away for an app that fills the display and for maximized windows (ADR-0051), which have all
+/// of the display: no strip is reserved. UI thread only, except where it says so.
 /// With several displays it stands on the one that Lunar is shown on; on the others the Windows taskbar hides itself and comes at its edge (FE-77).
 /// </summary>
 internal sealed class DockPart : IDisposable
@@ -54,7 +54,6 @@ internal sealed class DockPart : IDisposable
     private readonly IWindowEnvironment _environment;
     private readonly IFullscreenMonitor _fullscreen;
     private readonly ITaskbarAway _taskbar;
-    private readonly IScreenStrip _strip;
     private readonly IScreenBackdrop _backdrop;
     private readonly GlassPolicy _glass;
     private readonly Func<DockViewModel> _model;
@@ -68,22 +67,24 @@ internal sealed class DockPart : IDisposable
     private readonly CancellationTokenSource _lifetime = new();
     private DockWindow? _window;
     private DockViewModel? _viewModel;
-    private (DisplayInfo Display, int Height)? _reserved;
-    private bool _covered;
+    private readonly Func<PixelPoint> _pointer;
+    private readonly IOneShotTimer _edgeTimer;
+    private LowerEdge? _edge;
+    private bool _still;
     private double _beside;
     private bool _started;
     private bool _disposed;
 
     /// <param name="prepare">Done before the taskbar goes away for the first time: what is only known while it is there.</param>
-    public DockPart(SettingsService settings, IWindowEnvironment environment, IFullscreenMonitor fullscreen, ITaskbarAway taskbar, IScreenStrip strip,
+    public DockPart(SettingsService settings, IWindowEnvironment environment, IFullscreenMonitor fullscreen, ITaskbarAway taskbar,
         IScreenBackdrop backdrop, GlassPolicy glass, Func<DockViewModel> model, Func<CancellationToken, Task> prepare, CaptureExclusionGuard? capture,
-        Action<Action> post, IDiagnosticLog? log = null, IGlobalShortcut? shortcut = null, IForegroundReturn? previous = null)
+        Action<Action> post, IDiagnosticLog? log = null, IGlobalShortcut? shortcut = null, IForegroundReturn? previous = null,
+        Func<PixelPoint>? pointer = null, IOneShotTimer? edgeTimer = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(environment);
         ArgumentNullException.ThrowIfNull(fullscreen);
         ArgumentNullException.ThrowIfNull(taskbar);
-        ArgumentNullException.ThrowIfNull(strip);
         ArgumentNullException.ThrowIfNull(backdrop);
         ArgumentNullException.ThrowIfNull(glass);
         ArgumentNullException.ThrowIfNull(model);
@@ -93,7 +94,6 @@ internal sealed class DockPart : IDisposable
         _environment = environment;
         _fullscreen = fullscreen;
         _taskbar = taskbar;
-        _strip = strip;
         _backdrop = backdrop;
         _glass = glass;
         _model = model;
@@ -103,6 +103,8 @@ internal sealed class DockPart : IDisposable
         _log = log;
         _shortcut = shortcut;
         _previous = previous;
+        _pointer = pointer ?? (() => new PixelPoint(System.Windows.Forms.Cursor.Position.X, System.Windows.Forms.Cursor.Position.Y));
+        _edgeTimer = edgeTimer ?? new DispatcherOneShotTimer();
     }
 
     /// <summary>Moves the keyboard into the dock; registered only while the dock is on. Settings names it.</summary>
@@ -110,6 +112,18 @@ internal sealed class DockPart : IDisposable
 
     /// <summary>The dock's window, or null while it is off.</summary>
     internal DockWindow? Window => _window;
+
+    /// <summary>What decides whether the dock is there, or null while it is off.</summary>
+    internal LowerEdge? Edge => _edge;
+
+    /// <summary>The dock has stepped away from the lower edge, and what stands beside it there goes along.</summary>
+    internal bool IsAway => _edge is { IsUp: false };
+
+    /// <summary><see cref="IsAway"/> changed. UI thread.</summary>
+    internal event Action? EdgeChanged;
+
+    /// <summary>Something beside the dock is in use, so that both stay.</summary>
+    internal Func<bool>? IsNeighbourInUse { get; set; }
 
     /// <summary>The Windows taskbar went away or came back. UI thread.</summary>
     internal event Action? TaskbarMoved;
@@ -144,7 +158,7 @@ internal sealed class DockPart : IDisposable
         Settled = SwitchAsync();
     }
 
-    /// <summary>The window and the strip go. The taskbar is the business of whoever closes Lunar.</summary>
+    /// <summary>The window goes. The taskbar is the business of whoever closes Lunar.</summary>
     public void Dispose()
     {
         if (_disposed)
@@ -153,7 +167,7 @@ internal sealed class DockPart : IDisposable
         _settings.Changed -= OnSettingsChanged;
         _lifetime.Cancel();
         CloseWindow();
-        _strip.Release();
+        _edgeTimer.Dispose();
         _lifetime.Dispose();
     }
 
@@ -200,9 +214,11 @@ internal sealed class DockPart : IDisposable
         ApplyLook();
         Place();
         _viewModel.Start();
-        _covered = IsCovered();
-        if (!_covered)
-            _window.Show();
+        _edge = new LowerEdge(_pointer, _edgeTimer, () => _window?.IsInUse == true || IsNeighbourInUse?.Invoke() == true);
+        _edge.Changed += OnEdgeChanged;
+        if (!IsCovered() && !IsTaken())
+            _window.Appear(still: true);
+        LookWhatCovers();
         ApplyLook(); // the row exists only once the window was laid out
         Log("dock.on", "TurnOn");
         await ListenAsync();
@@ -217,7 +233,7 @@ internal sealed class DockPart : IDisposable
         await FollowAsync(); // the displays may have changed meanwhile
     }
 
-    // The dock stands on another display, or the same one has another size: the taskbar steps aside there, and only then is its strip free.
+    // The dock stands on another display, or the same one has another size: the taskbar steps aside there.
     private async Task FollowAsync()
     {
         if (_window is null)
@@ -232,7 +248,7 @@ internal sealed class DockPart : IDisposable
             return;
         if (!_taskbar.IsAway)
             Place(); // it stayed there: above it
-        await ReserveAsync();
+        LookWhatCovers();
     }
 
     // Keys that Lunar uses for something else, or another app holds, are left alone: the dock works without them.
@@ -247,17 +263,17 @@ internal sealed class DockPart : IDisposable
             _log?.Write(new DiagnosticEvent(DiagnosticLevel.Information, "dock.shortcut.unavailable", nameof(DockPart), "Register", registered.Error!.Code));
     }
 
-    private void OnShortcut() => _post(() => _window?.TakeKeyboard());
+    private void OnShortcut() => _post(() =>
+    {
+        _edge?.Call();
+        if (_edge is { IsUp: true })
+            _window?.TakeKeyboard();
+    });
 
     private async Task TurnOffAsync()
     {
         CloseWindow();
-        _reserved = null;
-        await Task.Run(async () =>
-        {
-            _strip.Release();
-            await _taskbar.ComeBackAsync();
-        });
+        await Task.Run(_taskbar.ComeBackAsync);
         if (!_disposed)
             TaskbarMoved?.Invoke();
         Gone?.Invoke();
@@ -281,6 +297,13 @@ internal sealed class DockPart : IDisposable
         _taskbar.Lost -= OnTaskbarLost;
         if (_viewModel is { } model)
             model.Places.CollectionChanged -= OnPlacesChanged;
+        if (_edge is { } edge)
+        {
+            _edge = null;
+            edge.Changed -= OnEdgeChanged;
+            edge.Dispose();
+        }
+
         window.Close();
         _viewModel?.Dispose();
         _viewModel = null;
@@ -289,8 +312,9 @@ internal sealed class DockPart : IDisposable
     private void ApplyLook()
     {
         var settings = _settings.Current;
+        _still = MotionPolicy.InterfaceMotionOff(settings.Appearance, SystemParameters.ClientAreaAnimation);
         _window?.SetLook(settings.Dock.Transparency, _glass.IsSolid);
-        _window?.SetMotion(settings.Dock.Magnify, MotionPolicy.InterfaceMotionOff(settings.Appearance, SystemParameters.ClientAreaAnimation));
+        _window?.SetMotion(settings.Dock.Magnify, _still);
     }
 
     // The window has the width of the row at rest and room for what grows, so it stays where it is while icons grow.
@@ -310,23 +334,6 @@ internal sealed class DockPart : IDisposable
         _window.MoveTo(DockLayout.Place(display, width, _beside, overTaskbar: !_taskbar.IsAway), width);
     }
 
-    // Only while the taskbar is away: otherwise the dock stands above it and the strip would be a second one.
-    private async Task ReserveAsync()
-    {
-        if (_window is null || !_taskbar.IsAway)
-            return;
-        var display = Display();
-        var height = DockLayout.StripHeight(display);
-        // Windows tells about every strip as a change of the displays, so nothing is asked twice.
-        if (_reserved is { } had && had.Height == height && had.Display.Id == display.Id && had.Display.Bounds == display.Bounds)
-            return;
-        var handle = new WindowInteropHelper(_window).EnsureHandle();
-        _reserved = (display, height);
-        var reserved = await Task.Run(() => _strip.Reserve(handle, display, StripEdge.Lower, height));
-        if (reserved.IsFailure)
-            _log?.Write(new DiagnosticEvent(DiagnosticLevel.Warning, "dock.strip.failed", nameof(DockPart), "Reserve", reserved.Error!.Code));
-    }
-
     private DisplayInfo Display()
     {
         var displays = _environment.GetDisplays();
@@ -337,32 +344,45 @@ internal sealed class DockPart : IDisposable
 
     private bool IsCovered() => _fullscreen.IsFullscreen(Display().Id) is { IsSuccess: true, Value: true };
 
+    private bool IsTaken() => _fullscreen.IsLowerEdgeTaken(Display().Id) is { IsSuccess: true, Value: true };
+
     private void OnFullscreenChanged() => _post(LookWhatCovers);
 
     private void LookWhatCovers()
     {
-        if (_window is null || IsCovered() is var covered && covered == _covered)
+        if (_edge is null)
             return;
-        _covered = covered;
-        if (covered)
-        {
-            _window.Hide();
-            return;
-        }
-
-        _window.Show();
-        ApplyLook(); // it may not have been laid out before
+        var display = Display();
+        // Above a taskbar that stays, what belongs to the dock begins higher.
+        var height = DockLayout.StripHeight(display) + (_taskbar.IsAway ? 0 : display.Bounds.Bottom - display.WorkArea.Bottom);
+        _edge.Set(display.Bounds, height, IsCovered(), IsTaken());
     }
 
-    // The dock then stands above the taskbar, without a strip of its own.
+    private void OnEdgeChanged()
+    {
+        if (_window is null || _edge is not { } edge)
+            return;
+        if (edge.IsUp)
+        {
+            _window.Appear(_still);
+            ApplyLook(); // it may not have been laid out before
+        }
+        else
+        {
+            _window.Vanish(still: _still || IsCovered());
+        }
+
+        EdgeChanged?.Invoke();
+    }
+
+    // The dock then stands above the taskbar.
     private void OnTaskbarLost() => _post(() =>
     {
         if (_window is null)
             return;
-        _reserved = null;
-        _ = Task.Run(_strip.Release);
         TaskbarMoved?.Invoke();
         Place();
+        LookWhatCovers();
     });
 
     private void OnDisplaysChanged() => _post(() => _ = FollowAsync());

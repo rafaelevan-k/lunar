@@ -319,7 +319,6 @@ public partial class App : System.Windows.Application
             _services.GetRequiredService<IWindowEnvironment>(),
             _services.GetRequiredService<IFullscreenMonitor>(),
             new Lunar.Desktop.Features.Dock.TaskbarAway(_taskbarHold),
-            _services.GetRequiredService<IScreenStrip>(),
             _services.GetRequiredService<IScreenBackdrop>(),
             _glass!,
             () => new Lunar.Desktop.Features.Dock.DockViewModel(_settingsService!, _services.GetRequiredService<IAppWindows>(), _services.GetRequiredService<IAppCatalog>(),
@@ -359,8 +358,11 @@ public partial class App : System.Windows.Application
             toUi,
             _log)
         {
-            OpenIsland = () => _island?.Current?.OpenArea()
+            OpenIsland = () => _island?.Current?.OpenArea(),
+            IsLowerEdgeAway = () => dock.IsAway
         };
+        dock.IsNeighbourInUse = () => _floatingTray?.HoldsLowerEdge == true;
+        dock.EdgeChanged += () => _floatingTray?.Arrange();
         _floatingTray.Gone += GiveMemoryBack;
         dock.Gone += GiveMemoryBack;
         _floatingTray.WidthChanged += () => dock.Beside = _floatingTray?.BesideDock ?? 0;

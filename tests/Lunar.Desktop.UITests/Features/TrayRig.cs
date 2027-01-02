@@ -47,6 +47,7 @@ internal sealed class TrayRig : IDisposable
     public DockRig.FakeStrip Strip { get; }
     public OwnStrip? Told { get; private set; }
     public PixelRect? Island { get; set; }
+    public Func<bool>? LowerEdgeAway { get; init; }
 
     private readonly Action<Action> _post;
 
@@ -70,7 +71,7 @@ internal sealed class TrayRig : IDisposable
             Told = strip;
             Happened.Add(strip is null ? "nobody's" : "ours");
         }, () => Clicks, NewModel, () => new UsageViewModel(Load, _post), () => (TaskbarAway, TaskbarSlides), null, _post)
-        { OpenIsland = () => Island };
+        { OpenIsland = () => Island, IsLowerEdgeAway = () => LowerEdgeAway?.Invoke() == true };
     }
 
     public TrayWindow Window => Part.Window ?? throw new InvalidOperationException("The tray is off.");

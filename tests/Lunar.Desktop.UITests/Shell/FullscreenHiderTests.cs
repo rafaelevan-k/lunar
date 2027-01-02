@@ -51,6 +51,8 @@ public sealed class FullscreenHiderTests : IDisposable
             return Unreadable ? Result.Failure<bool>(new OperationError(ErrorCode.DeviceUnavailable, "No.")) : Result.Success(displayId == Filled);
         }
 
+        public Result<bool> IsLowerEdgeTaken(string displayId) => Result.Success(false);
+
         public void Raise() => Changed?.Invoke();
 
         public void Dispose()

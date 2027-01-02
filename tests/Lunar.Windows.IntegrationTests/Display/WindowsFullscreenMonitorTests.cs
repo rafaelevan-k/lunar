@@ -25,8 +25,8 @@ public sealed class WindowsFullscreenMonitorTests(ITestOutputHelper output)
 
     // ---- the rule; sizes and styles as recorded on a 1920x1080 display at 125 % --------------------------------
 
-    private static FrontWindow Window(PixelRect bounds, bool caption = false, bool maximized = false, bool shown = true, bool shell = false, bool lunar = false) =>
-        new(bounds, caption, maximized, shown, shell, lunar);
+    private static FrontWindow Window(PixelRect bounds, bool caption = false, bool maximized = false, bool shown = true, bool shell = false, bool lunar = false, bool aside = false) =>
+        new(bounds, caption, maximized, shown, shell, lunar, aside);
 
     [Fact]
     public void AnAppThatCoversTheWholeDisplayIsFullScreen()
@@ -81,6 +81,42 @@ public sealed class WindowsFullscreenMonitorTests(ITestOutputHelper output)
 
         // Maximized on a second display without a taskbar covers it, and is still an ordinary window.
         Assert.False(FullscreenRule.Fills(Window(new PixelRect(1912, -8, 2576, 1456), caption: true, maximized: true), Second, Second));
+    }
+
+    // ADR-0051: the dock steps away for these.
+    [Fact]
+    public void AMaximizedOrSnappedWindowTakesTheLowerEdgeOfItsDisplay()
+    {
+        Assert.True(FullscreenRule.TakesLowerEdge(Window(Work, caption: true, maximized: true), Display, Work));
+        Assert.True(FullscreenRule.TakesLowerEdge(Window(Display, caption: true, maximized: true), Display, Display)); // no taskbar
+        Assert.True(FullscreenRule.TakesLowerEdge(Window(new PixelRect(960, 0, 960, 1080), caption: true), Display, Display)); // the right half
+        Assert.True(FullscreenRule.TakesLowerEdge(Window(new PixelRect(0, 541, 960, 540), caption: true), Display, Display)); // the lower left quarter
+
+        Assert.False(FullscreenRule.TakesLowerEdge(Window(new PixelRect(0, 0, 960, 540), caption: true), Display, Display)); // the upper left quarter
+        Assert.False(FullscreenRule.TakesLowerEdge(Window(new PixelRect(300, 200, 800, 600), caption: true), Display, Display));
+        Assert.False(FullscreenRule.TakesLowerEdge(Window(new PixelRect(300, 600, 800, 600), caption: true), Display, Display)); // pushed half off the display
+        Assert.False(FullscreenRule.TakesLowerEdge(Window(Second, caption: true, maximized: true), Display, Display)); // on the other display
+    }
+
+    [Fact]
+    public void TheDesktopOverlaysLunarAndHiddenWindowsDoNotTakeTheLowerEdge()
+    {
+        Assert.False(FullscreenRule.TakesLowerEdge(Window(Display, shell: true), Display, Display));
+        Assert.False(FullscreenRule.TakesLowerEdge(Window(Display, caption: true, maximized: true, lunar: true), Display, Display));
+        Assert.False(FullscreenRule.TakesLowerEdge(Window(Display, caption: true, maximized: true, shown: false), Display, Display));
+        Assert.False(FullscreenRule.TakesLowerEdge(Window(Display, caption: true, maximized: true, aside: true), Display, Display));
+        Assert.False(FullscreenRule.TakesLowerEdge(Window(Display), Display, Display)); // an overlay without a frame; a game counts as full screen
+    }
+
+    [Fact]
+    public void TheLowerEdgeIsAskedOfEveryWindowAndAnUnknownDisplayIsATypedFailure()
+    {
+        var native = new FakeNative { Front = Window(new PixelRect(300, 200, 800, 600), caption: true) };
+        using var monitor = new WindowsFullscreenMonitor(native, TimeSpan.FromMilliseconds(20), _log);
+        Assert.False(monitor.IsLowerEdgeTaken(DisplayId).Value);
+        native.Behind = Window(Work, caption: true, maximized: true);
+        Assert.True(monitor.IsLowerEdgeTaken(DisplayId).Value);
+        Assert.Equal(ErrorCode.DeviceUnavailable, monitor.IsLowerEdgeTaken("\\\\.\\DISPLAY9").Error!.Code);
     }
 
     // ---- answers and failures ---------------------------------------------------------------------------------
@@ -210,7 +246,10 @@ public sealed class WindowsFullscreenMonitorTests(ITestOutputHelper output)
             Assert.Skip("No display in this session.");
         using var real = new WindowsFullscreenMonitor(_log);
         foreach (var display in layout.Value)
+        {
+            Assert.True(real.IsLowerEdgeTaken(display.Id).IsSuccess);
             Assert.True(real.IsFullscreen(display.Id) is { IsSuccess: true } or { Error.Code: ErrorCode.DeviceUnavailable });
+        }
     }
 
     [Fact]
@@ -246,11 +285,13 @@ public sealed class WindowsFullscreenMonitorTests(ITestOutputHelper output)
         try
         {
             var seen = new Dictionary<string, bool>();
+            var taken = new Dictionary<string, bool>();
             while (app.StandardOutput.ReadLine() is { } step)
             {
                 Thread.Sleep(600);
                 seen[step] = monitor.IsFullscreen(id).Value;
-                output.WriteLine($"{step}: full screen = {seen[step]}, changes = {changes.Count}");
+                taken[step] = monitor.IsLowerEdgeTaken(id).Value;
+                output.WriteLine($"{step}: full screen = {seen[step]}, lower edge taken = {taken[step]}, changes = {changes.Count}");
             }
 
             var expected = new Dictionary<string, bool>
@@ -263,6 +304,7 @@ public sealed class WindowsFullscreenMonitorTests(ITestOutputHelper output)
                 ["closed"] = false
             };
             Assert.Equal(expected, seen);
+            Assert.True(taken["maximized"]); // the other steps depend on what else is open
             Assert.True(changes.Count >= 4, $"Only {changes.Count} changes were reported.");
             Assert.Empty(_log.Events);
         }
@@ -338,6 +380,10 @@ public sealed class WindowsFullscreenMonitorTests(ITestOutputHelper output)
             window = Readable ? Front : null;
             return Readable;
         }
+
+        public FrontWindow? Behind { get; set; }
+
+        public bool AnyWindow(Func<FrontWindow, bool> isLike) => (Front is { } front && isLike(front)) || (Behind is { } behind && isLike(behind));
 
         public bool IsFront(nint hwnd) => hwnd == FrontHandle;
 

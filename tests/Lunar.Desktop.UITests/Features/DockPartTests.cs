@@ -14,8 +14,6 @@ namespace Lunar.Desktop.UITests.Features;
 /// <summary>FE-71, ADR-0049: the dock's window, its switch, its place and its glass, over fakes of Windows.</summary>
 public sealed class DockPartTests
 {
-    private static string Strip => $"strip {Math.Ceiling(70 * DockRig.Dpi / 96.0)}";
-
     [Fact]
     public void WhileItIsOffThereIsNothing() => RunOnSta(() =>
     {
@@ -36,15 +34,15 @@ public sealed class DockPartTests
 
         rig.Change(s => s with { Dock = s.Dock with { Enabled = true } });
         Assert.True(rig.Window.IsVisible);
-        DockRig.Until(() => rig.Strip.Height is not null);
-        Assert.Equal(["prepare", "taskbar away", Strip], rig.Happened);
+        DockRig.Until(() => rig.Taskbar.IsAway);
+        Assert.Equal(["prepare", "taskbar away"], rig.Happened); // no room is taken from the other windows (ADR-0051)
         var watch = Assert.Single(rig.Backdrop.Watches);
         Assert.NotNull(watch.Area);
 
         rig.Happened.Clear();
         rig.Change(s => s with { Dock = s.Dock with { Enabled = false } });
         Assert.Null(rig.Part.Window);
-        Assert.Equal(["strip back", "taskbar back"], rig.Happened);
+        Assert.Equal(["taskbar back"], rig.Happened);
         Assert.True(watch.IsDisposed);
         Assert.Equal(0, rig.Displays.Listeners + rig.Fullscreen.Listeners);
     });
@@ -81,7 +79,6 @@ public sealed class DockPartTests
         Assert.Equal(display.Bounds.Bottom, place.Bottom);
         Assert.InRange(place.X + (place.Width / 2.0) - (display.Bounds.X + (display.Bounds.Width / 2.0)), -1, 1);
         Assert.Equal(Math.Round(500 * dpi / 96.0), place.Width);
-        // The glass and the space around it fit into the strip.
         Assert.Equal(Math.Ceiling(70 * dpi / 96.0), DockLayout.StripHeight(display));
         Assert.Equal(display.WorkArea.Bottom, DockLayout.Place(display, 500, 0, overTaskbar: true).Bottom);
     }
@@ -93,7 +90,6 @@ public sealed class DockPartTests
         rig.Taskbar.Refuses = true;
         rig.Start();
 
-        Assert.Null(rig.Strip.Height);
         Assert.Equal(1080 - 48, Bottom(rig.Window), 1.0);
     });
 
@@ -102,11 +98,11 @@ public sealed class DockPartTests
     {
         using var rig = new DockRig();
         rig.Start();
-        DockRig.Until(() => rig.Strip.Height is not null);
+        DockRig.Until(() => rig.Taskbar.IsAway);
         Assert.Equal(1080, Bottom(rig.Window), 1.0);
 
         rig.Taskbar.ComeBack();
-        DockRig.Until(() => rig.Strip.Height is null);
+        DockRig.Pump();
         Assert.Equal(1080 - 48, Bottom(rig.Window), 1.0);
     });
 
@@ -129,20 +125,20 @@ public sealed class DockPartTests
     });
 
     [Fact]
-    public void ItFollowsAChangedDisplayAndReservesOnlyWhatIsNew() => RunOnSta(() =>
+    public void ItFollowsAChangedDisplay() => RunOnSta(() =>
     {
         using var rig = new DockRig();
         rig.Start();
-        DockRig.Until(() => rig.Strip.Height is not null);
+        DockRig.Until(() => rig.Taskbar.IsAway);
         rig.Happened.Clear();
-        rig.Displays.Raise(); // Windows tells about the strip itself this way
+        rig.Displays.Raise(); // Windows says it for other reasons too
         DockRig.Pump();
         Assert.Empty(rig.Happened);
 
         rig.Displays.All = [DockRig.Display(DockRig.Main, null, 1280, 720)];
         rig.Displays.Raise();
-        DockRig.Until(() => rig.Happened.Count >= 2);
-        Assert.Equal(["taskbar away", Strip], rig.Happened); // the taskbar has another place too
+        DockRig.Until(() => rig.Happened.Count >= 1);
+        Assert.Equal(["taskbar away"], rig.Happened); // the taskbar has another place too
         Assert.Equal(720, Bottom(rig.Window), 1.0);
         Assert.Equal(-20000 + 640, (rig.Window.Left + (rig.Window.ActualWidth / 2)) * DockRig.Dpi / 96, 1.0);
     });
@@ -160,7 +156,7 @@ public sealed class DockPartTests
         using var rig = new DockRig(settings: On(LunarSettings.Defaults, Second));
         rig.Displays.All = [DockRig.Display(DockRig.Main), SecondDisplay()];
         rig.Start();
-        DockRig.Until(() => rig.Strip.Height is not null);
+        DockRig.Until(() => rig.Taskbar.IsAway);
 
         Assert.Equal(SecondDisplay().Bounds, rig.Taskbar.From);
         Assert.Equal(720, Bottom(rig.Window), 1.0);
@@ -168,8 +164,8 @@ public sealed class DockPartTests
 
         rig.Happened.Clear();
         rig.Change(s => On(s, null));
-        DockRig.Until(() => rig.Happened.Count == 2);
-        Assert.Equal(["taskbar away", Strip], rig.Happened);
+        DockRig.Until(() => rig.Happened.Count == 1);
+        Assert.Equal(["taskbar away"], rig.Happened);
         Assert.Equal(DockRig.Display(DockRig.Main).Bounds, rig.Taskbar.From);
         Assert.Equal(-20000 + 960, Middle(rig.Window), 1.0);
     });
@@ -181,7 +177,7 @@ public sealed class DockPartTests
         var main = DockRig.Display(DockRig.Main);
         rig.Displays.All = [main, SecondDisplay()];
         rig.Start();
-        DockRig.Until(() => rig.Strip.Height is not null);
+        DockRig.Until(() => rig.Taskbar.IsAway);
 
         for (var round = 0; round < 3; round++)
         {
@@ -189,9 +185,9 @@ public sealed class DockPartTests
             rig.Displays.All = [main];
             rig.Displays.Raise();
             rig.Displays.Raise(); // Windows says it more than once
-            DockRig.Until(() => rig.Happened.Count >= 2);
+            DockRig.Until(() => rig.Happened.Count >= 1);
             DockRig.Pump();
-            Assert.Equal(["taskbar away", Strip], rig.Happened);
+            Assert.Equal(["taskbar away"], rig.Happened);
             Assert.Equal(main.Bounds, rig.Taskbar.From);
             Assert.Equal(-20000 + 960, Middle(rig.Window), 1.0);
             Assert.True(rig.Window.IsVisible);
@@ -199,7 +195,8 @@ public sealed class DockPartTests
             rig.Happened.Clear();
             rig.Displays.All = [main, SecondDisplay()];
             rig.Displays.Raise();
-            DockRig.Until(() => rig.Happened.Count >= 2);
+            DockRig.Until(() => rig.Happened.Count >= 1);
+            DockRig.Pump();
             Assert.Equal(SecondDisplay().Bounds, rig.Taskbar.From);
             Assert.Equal(-18080 + 640, Middle(rig.Window), 1.0);
         }
@@ -211,7 +208,7 @@ public sealed class DockPartTests
         using var rig = new DockRig();
         rig.Displays.All = [DockRig.Display(DockRig.Main), SecondDisplay()];
         rig.Start();
-        DockRig.Until(() => rig.Strip.Height is not null);
+        DockRig.Until(() => rig.Taskbar.IsAway);
 
         rig.Taskbar.Refuses = true;
         rig.Change(s => On(s, Second));
@@ -240,7 +237,7 @@ public sealed class DockPartTests
     {
         using var rig = new DockRig();
         rig.Start();
-        DockRig.Until(() => rig.Strip.Height is not null);
+        DockRig.Until(() => rig.Taskbar.IsAway);
         var (left, top, width) = (rig.Window.Left, rig.Window.Top, rig.Window.ActualWidth);
 
         // What Windows does when a window comes to such a display: it moves and sizes the window itself.

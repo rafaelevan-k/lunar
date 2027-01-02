@@ -191,6 +191,8 @@ public sealed class SharedWatchesTests
 
         public Result<bool> IsFullscreen(string displayId) => Result.Success(true);
 
+        public Result<bool> IsLowerEdgeTaken(string displayId) => Result.Success(true);
+
         public void Dispose() => IsDisposed = true;
     }
 }

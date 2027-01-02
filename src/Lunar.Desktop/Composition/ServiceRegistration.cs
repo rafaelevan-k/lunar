@@ -130,7 +130,6 @@ public static class ServiceRegistration
         services.AddSingleton<IScreenBackdrop>(sp => new Lunar.Windows.Capture.ScreenBackdrop(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddKeyedSingleton<IGlobalShortcut>("dock", (sp, _) => new Lunar.Windows.Shell.WindowsGlobalShortcut(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<IMemoryRelease, Lunar.Windows.Environment.WindowsMemoryRelease>();
-        services.AddSingleton<IScreenStrip>(_ => new Lunar.Windows.Shell.WindowsScreenStrip());
         services.AddKeyedSingleton<IScreenStrip>("tray", (_, _) => new Lunar.Windows.Shell.WindowsScreenStrip()); // at the upper edge (ADR-0050)
 
         // The apps in the dock (ADR-0049). Nothing is followed or read before the dock is turned on.
