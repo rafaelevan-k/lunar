@@ -137,6 +137,23 @@ public sealed class TrayPartTests
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
 
+    // An exit closes every window first and the parts after that.
+    [Fact]
+    public void AnExitWithThePanelsAtTheUpperEdgeGivesTheStripBack() => RunOnSta(() =>
+    {
+        using var rig = new TrayRig();
+        rig.Start();
+        rig.Change(t => t with { Corner = TrayCorner.UpperRight });
+        DockRig.Until(() => rig.Part.Settled.IsCompleted);
+        Assert.NotNull(rig.Strip.Height);
+        rig.Model.WifiCommand.Execute(null);
+        foreach (var window in new Window[] { rig.Part.Flyout!, rig.Part.Usage!, rig.Window })
+            window.Close();
+        rig.Part.Dispose();
+        Assert.Null(rig.Strip.Height);
+        Assert.Null(rig.Told);
+    });
+
     [Fact]
     public void WithoutAStripThePanelIsThereAllTheSame() => RunOnSta(() =>
     {

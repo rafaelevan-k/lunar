@@ -285,7 +285,9 @@ internal sealed class TrayPart : IDisposable
         if (wanted == _reserved)
             return;
         _reserved = wanted;
-        Settled = MoveStripAsync(new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle(), display, wanted?.Item3);
+        // When Lunar exits, the windows are closed before this: a closed one has no handle to ask for, and giving the strip back needs none.
+        var handle = wanted is null ? 0 : new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle();
+        Settled = MoveStripAsync(handle, display, wanted?.Item3);
     }
 
     // One after the other: each waits for Explorer.
