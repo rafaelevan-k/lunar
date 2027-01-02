@@ -48,12 +48,31 @@ public sealed class WindowsCaptureExclusionTests
 
         public void RemoveHook(nint hook) => Removed.Add(hook);
 
+        public HashSet<nint> Marked { get; } = [];
+        public List<nint> Own { get; } = [];
+        public List<(nint Window, uint Affinity)> Set { get; } = [];
+        public int Waits { get; private set; }
+
+        public bool IsVisible(nint hwnd) => hwnd < 100; // from 100 on they are hidden
+
+        public void Mark(nint hwnd) => Marked.Add(hwnd);
+
+        public bool IsMarked(nint hwnd) => Marked.Contains(hwnd);
+
+        public IReadOnlyList<nint> OwnWindows() => Own;
+
+        public void WaitUntilDrawn() => Waits++;
+
         public bool SetAffinity(nint hwnd, uint affinity, out int win32Error)
         {
             Calls++;
             win32Error = SetError;
             if (SetError == 0)
+            {
                 Applied.Add(affinity);
+                Set.Add((hwnd, affinity));
+            }
+
             return SetError == 0;
         }
 
@@ -145,6 +164,69 @@ public sealed class WindowsCaptureExclusionTests
     public void AReadBackOtherThanExcludeFromCaptureIsUnsupported(uint readBack) =>
         Assert.Equal(ErrorCode.Unsupported,
             new WindowsCaptureExclusion(new FakeNative { ReadBack = readBack }, CurrentBuild).Exclude(42).Error!.Code);
+
+    // ---- the dock, the tray and the user's choice (ADR-0051) ---------------------------------------------------
+
+    [Fact]
+    public void AnIncludedWindowStaysInCaptures()
+    {
+        var native = new FakeNative { ReadBack = 0 };
+        var exclusion = new WindowsCaptureExclusion(native, CurrentBuild);
+        Assert.True(exclusion.ExcludeEveryNewWindow().IsSuccess);
+        Assert.True(exclusion.Include(1).IsSuccess);
+        native.Set.Clear();
+
+        foreach (var window in new nint[] { 1, 5 })
+            native.Callback!(7, WindowsCaptureExclusion.EventObjectShow, window, WindowsCaptureExclusion.ObjIdWindow, 0, 1, 0);
+
+        Assert.Equal([(5, WindowsCaptureExclusion.WdaExcludeFromCapture)], native.Set);
+        Assert.Equal(ErrorCode.InvalidInput, exclusion.Include(0).Error!.Code);
+    }
+
+    [Fact]
+    public void TheChoiceReachesOpenAndLaterWindowsButNotTheIncludedOnes()
+    {
+        var native = new FakeNative { ReadBack = 0, Own = { 1, 2, 100 } };
+        var exclusion = new WindowsCaptureExclusion(native, CurrentBuild);
+        Assert.True(exclusion.ExcludeEveryNewWindow().IsSuccess);
+        Assert.True(exclusion.Include(1).IsSuccess);
+        native.Set.Clear();
+
+        Assert.True(exclusion.SetHiding(false).IsSuccess);
+        native.Callback!(7, WindowsCaptureExclusion.EventObjectShow, 6, WindowsCaptureExclusion.ObjIdWindow, 0, 1, 0);
+        Assert.Equal([(2, 0u), (100, 0u)], native.Set);
+
+        native.Set.Clear();
+        Assert.True(exclusion.SetHiding(true).IsSuccess);
+        native.Callback!(7, WindowsCaptureExclusion.EventObjectShow, 6, WindowsCaptureExclusion.ObjIdWindow, 0, 1, 0);
+        Assert.Equal([2, 100, 6], native.Set.Select(set => set.Window));
+        Assert.All(native.Set, set => Assert.Equal(WindowsCaptureExclusion.WdaExcludeFromCapture, set.Affinity));
+    }
+
+    [Fact]
+    public void ARefusedChoiceCountsOnlyForAWindowThatCanBeSeen()
+    {
+        Assert.Equal(ErrorCode.AccessDenied, new WindowsCaptureExclusion(new FakeNative { SetError = 5, Own = { 1 } }, CurrentBuild).SetHiding(true).Error!.Code);
+        Assert.True(new WindowsCaptureExclusion(new FakeNative { SetError = 5, Own = { 100 } }, CurrentBuild).SetHiding(true).IsSuccess);
+    }
+
+    [Fact]
+    public void ForAPictureThatLunarReadsEveryWindowLeavesAndComesBack()
+    {
+        var native = new FakeNative { ReadBack = 0, Own = { 1, 2, 100 }, Marked = { 1 } };
+        using (WindowsCaptureExclusion.LeaveOutFor(native))
+        {
+            Assert.Equal([1, 2], native.Set.Select(set => set.Window)); // the marked one too
+            Assert.Equal(1, native.Waits);
+        }
+
+        Assert.Equal([(1, 0u), (2, 0u)], native.Set.Skip(2));
+
+        var nothing = new FakeNative { Own = { 1 } }; // it is left out already
+        WindowsCaptureExclusion.LeaveOutFor(nothing).Dispose();
+        Assert.Empty(nothing.Set);
+        Assert.Equal(0, nothing.Waits);
+    }
 
     // ---- ExcludeEveryNewWindow (FE-30) ------------------------------------------------------------------------
 

@@ -665,6 +665,22 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
         Assert.True(wrong.Value.Settings.Privacy.HideWhenDuplicated);
         Assert.Equal(SettingsRecovery.ValuesReset, wrong.Value.Recovery);
     }
+
+    // Sprint 18 (ADR-0051): privacy.hideInScreenshots, added the same way.
+    [Fact]
+    public async Task TheHideInScreenshotsFieldIsAdditiveAndOnByDefault()
+    {
+        WriteRaw(MainPath, ValidJson());
+        var older = await Create().LoadAsync(Token);
+        Assert.True(older.Value.Settings.Privacy.HideInScreenshots);
+        Assert.Equal(SettingsRecovery.None, older.Value.Recovery);
+
+        var off = Custom() with { Privacy = Custom().Privacy with { HideInScreenshots = false } };
+        var repository = Create();
+        Assert.True((await repository.SaveAsync(off, Token)).IsSuccess);
+        Assert.Equal(off, (await repository.LoadAsync(Token)).Value.Settings);
+    }
+
     // Sprint 12 (ADR-0031): island.hideInFullscreen, added the same way.
     [Fact]
     public async Task TheHideInFullscreenFieldIsAdditiveAndOnByDefault()

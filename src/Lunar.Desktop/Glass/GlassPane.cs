@@ -62,7 +62,7 @@ internal sealed class GlassPane : Grid
 
     public double Radius { get => (double)GetValue(RadiusProperty); set => SetValue(RadiusProperty, value); }
 
-    /// <summary>No glass at all: High Contrast, the transparency effects of Windows are off, or Lunar cannot leave itself out of screen copies.</summary>
+    /// <summary>No glass at all: High Contrast, or the transparency effects of Windows are off.</summary>
     public bool IsSolid { get => (bool)GetValue(IsSolidProperty); set => SetValue(IsSolidProperty, value); }
 
     /// <summary>There is text on the pane: a plate below it gives what the glass does not.</summary>

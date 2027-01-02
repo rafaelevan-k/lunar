@@ -181,10 +181,12 @@ public partial class App : System.Windows.Application
             toUi);
         _theme.Apply(settings.Appearance.Theme);
 
-        // Before any window exists: every Lunar window, tooltip, menu, picker and message box is hidden from screen sharing (ADR-0019).
+        // Before any window exists: Lunar's windows, tooltips, menus, pickers and message boxes are hidden from screen sharing (ADR-0019) as far as the
+        // user wants it (ADR-0051).
         _capture = new CaptureExclusionGuard(_services.GetRequiredService<ICaptureExclusion>());
+        _capture.Follow(_settingsService, toUi);
         _capture.StartWatching();
-        _glass = new Lunar.Desktop.Glass.GlassPolicy(_services.GetRequiredService<ISystemThemeSource>(), _capture, toUi); // ADR-0049
+        _glass = new Lunar.Desktop.Glass.GlassPolicy(_services.GetRequiredService<ISystemThemeSource>(), toUi); // ADR-0049
 
         var motionOff = MotionPolicy.InterfaceMotionOff(settings.Appearance, SystemParameters.ClientAreaAnimation);
         // ADR-0028, FE-41: screen translation. The shortcut, the System page button and the tray item all run the same trigger.

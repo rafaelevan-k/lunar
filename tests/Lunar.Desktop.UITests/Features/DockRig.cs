@@ -51,7 +51,7 @@ internal sealed class DockRig : IDisposable
         settings ??= LunarSettings.Defaults;
         Settings = new SettingsService(new SettingsWindowTests.Repository { Stored = settings with { Dock = settings.Dock with { Enabled = on } } });
         Settings.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
-        Glass = new GlassPolicy(Theme, null, Post, () => highContrast);
+        Glass = new GlassPolicy(Theme, Post, () => highContrast);
         Part = new DockPart(Settings, Displays, Fullscreen, Taskbar, Strip, realGlass ? new Lunar.Windows.Capture.ScreenBackdrop() : Backdrop, Glass, () => new DockViewModel(Settings!, Apps, Apps, Panels, Post),
             _ =>
             {

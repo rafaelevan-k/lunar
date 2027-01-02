@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Lunar.Application.Abstractions.Shell;
+using Lunar.Application.Settings;
 using Lunar.Desktop.Composition;
 using Lunar.Desktop.Shell;
 using Lunar.Domain.Shared;
@@ -12,8 +13,8 @@ using Xunit;
 
 namespace Lunar.Desktop.UITests.Shell;
 
-// FE-30, ADR-0019: every Lunar window is hidden from screen sharing as soon as it has a handle, once per handle, and always: there is no
-// setting. The fake port records when it was asked; the last tests use the real Windows adapter on the real island and tray menu. Whether
+// FE-30, ADR-0019, ADR-0051: Lunar's windows are hidden from screen sharing as soon as they have a handle, once per handle, while the setting says so; the
+// dock and the tray never are. The fake port records when it was asked; the last tests use the real Windows adapter on the real island and tray menu. Whether
 // meeting apps, Snipping Tool, Magnifier and Remote Desktop show Lunar is a manual check on the user's desktop (FE-30 evidence).
 public sealed class CaptureExclusionGuardTests
 {
@@ -43,6 +44,22 @@ public sealed class CaptureExclusionGuardTests
             return RefuseWatch
                 ? Result.Failure<IDisposable>(new OperationError(ErrorCode.IoFailure, "No hook."))
                 : Result.Success<IDisposable>(new Stop(this));
+        }
+
+        public List<nint> Included { get; } = [];
+
+        public List<bool> Choices { get; } = [];
+
+        public Result Include(nint windowHandle)
+        {
+            Included.Add(windowHandle);
+            return Result.Success();
+        }
+
+        public Result SetHiding(bool hides)
+        {
+            Choices.Add(hides);
+            return Result.Success();
         }
 
         private sealed class Stop(FakeExclusion owner) : IDisposable
@@ -177,23 +194,77 @@ public sealed class CaptureExclusionGuardTests
         Assert.Equal(1, exclusion.WatchesStopped);
     }
 
+    // ADR-0051: the owner chose this on 2027-01-02, in place of "always on".
     [Fact]
-    public void NothingInTheSettingsCanTurnItOff()
+    public void TheSettingIsFollowedAtOnceAndOnlyWhenItChanges() => RunOnSta(() =>
     {
-        static IEnumerable<string> Names(Type type, int depth = 0) => depth > 3
-            ? []
-            : type.GetProperties().SelectMany(p => new[] { p.Name }.Concat(
-                p.PropertyType.Namespace?.StartsWith("Lunar.", StringComparison.Ordinal) == true ? Names(p.PropertyType, depth + 1) : []));
+        var exclusion = new FakeExclusion();
+        using var settings = new SettingsService(new Features.SettingsWindowTests.Repository());
+        settings.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+        var guard = new CaptureExclusionGuard(exclusion);
+        guard.Follow(settings, work => work());
+        Assert.Empty(exclusion.Choices); // everything is left out from the start
 
-        var settings = Names(typeof(Lunar.Application.Settings.Models.LunarSettings)).ToList();
-        var model = typeof(Lunar.Desktop.Features.Settings.SettingsViewModel).GetProperties();
+        void Choose(bool hides) => settings.UpdateAsync(s => s with { Privacy = s.Privacy with { HideInScreenshots = hides } }, CancellationToken.None).GetAwaiter().GetResult();
+        Choose(false);
+        Choose(false);
+        var window = OffScreen();
+        guard.Attach(window);
+        _ = new WindowInteropHelper(window).EnsureHandle();
+        Assert.Equal([false], exclusion.Choices);
+        Assert.Empty(exclusion.Excluded);
 
-        Assert.DoesNotContain(settings, n => n.Contains("Capture", StringComparison.OrdinalIgnoreCase) || n.Contains("Sharing", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(model, p => (p.Name.Contains("Capture", StringComparison.OrdinalIgnoreCase) || p.Name.Contains("ScreenSharing", StringComparison.Ordinal))
-            && (p.CanWrite || typeof(System.Windows.Input.ICommand).IsAssignableFrom(p.PropertyType)));
-        Assert.DoesNotContain(typeof(ICaptureExclusion).GetMethods(), m => m.Name.Contains("Include", StringComparison.Ordinal)
-            || m.Name.Contains("Allow", StringComparison.Ordinal) || m.Name.Contains("Disable", StringComparison.Ordinal));
-    }
+        Choose(true);
+        Assert.Equal([false, true], exclusion.Choices);
+        guard.Dispose();
+        Choose(false);
+        Assert.Equal([false, true], exclusion.Choices);
+        window.Close();
+    });
+
+    [Fact]
+    public void TheDockAndTheTrayAreMarkedWhenTheyGetAHandle() => RunOnSta(() =>
+    {
+        var exclusion = new FakeExclusion();
+        using var guard = new CaptureExclusionGuard(exclusion);
+        var window = OffScreen();
+        guard.KeepVisible(window);
+        Assert.Empty(exclusion.Included);
+        window.Show();
+        window.Hide();
+        window.Show();
+        Assert.Equal([new WindowInteropHelper(window).Handle], exclusion.Included);
+        window.Close();
+    });
+
+    [Fact]
+    public void UnderTheRealWatcherADockWithItsTooltipCanBeCapturedAndTheChoiceReachesAnOpenIsland() => RunOnSta(() =>
+    {
+        using var settings = new SettingsService(new Features.SettingsWindowTests.Repository());
+        settings.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+        using var guard = new CaptureExclusionGuard(new WindowsCaptureExclusion());
+        guard.Follow(settings, work => work());
+        guard.StartWatching();
+        var dock = OffScreen();
+        guard.KeepVisible(dock);
+        dock.Show();
+        var tip = new System.Windows.Controls.ToolTip { Content = "tip", PlacementTarget = dock, IsOpen = true };
+        var island = OffScreen();
+        guard.Attach(island);
+        island.Show();
+        Pump(400);
+
+        uint Affinity(System.Windows.Media.Visual visual) => GetWindowDisplayAffinity(((HwndSource)PresentationSource.FromVisual(visual)).Handle, out var value) ? value : 99;
+        Assert.Equal((0u, 0u, WdaExcludeFromCapture), (Affinity(dock), Affinity(tip), Affinity(island)));
+
+        settings.UpdateAsync(s => s with { Privacy = s.Privacy with { HideInScreenshots = false } }, CancellationToken.None).GetAwaiter().GetResult();
+        Assert.Equal(0u, Affinity(island));
+        settings.UpdateAsync(s => s with { Privacy = s.Privacy with { HideInScreenshots = true } }, CancellationToken.None).GetAwaiter().GetResult();
+        Assert.Equal((0u, 0u, WdaExcludeFromCapture), (Affinity(dock), Affinity(tip), Affinity(island)));
+        tip.IsOpen = false;
+        island.Close();
+        dock.Close();
+    });
 
     [Fact]
     public void TheContainerUsesTheRealWindowsAdapter()

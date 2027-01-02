@@ -3,8 +3,8 @@ using Lunar.Domain.Shared;
 namespace Lunar.Application.Abstractions.Shell;
 
 /// <summary>
-/// Keeps one of Lunar's own top-level windows out of screen sharing, screenshots and recordings while it stays
-/// visible on the user's display (ADR-0019). Always on: there is no way to turn it back off through this port.
+/// Keeps Lunar's own top-level windows out of screen sharing, screenshots and recordings while they stay
+/// visible on the user's display (ADR-0019), unless the user wants them there (ADR-0051).
 /// The handle is the window's HWND as a number; no native type crosses this port. Expected failures are
 /// <see cref="Result"/> failures, never exceptions.
 /// </summary>
@@ -32,4 +32,16 @@ public interface ICaptureExclusion
     /// exclude windows, and with <see cref="ErrorCode.InvalidInput"/> when a watcher is already running.
     /// </summary>
     Result<IDisposable> ExcludeEveryNewWindow();
+
+    /// <summary>
+    /// This window is always in screenshots, recordings and screen sharing: the dock, the tray and what they open. Call it once the window has a handle; it
+    /// counts until the window is closed. Fails like <see cref="Exclude"/>.
+    /// </summary>
+    Result Include(nint windowHandle);
+
+    /// <summary>
+    /// Whether all other windows of Lunar are left out, the open ones at once and every later one that <see cref="ExcludeEveryNewWindow"/> sees. True
+    /// before the first call. Fails with <see cref="ErrorCode.AccessDenied"/> when Windows refused it for a window that can be seen.
+    /// </summary>
+    Result SetHiding(bool hides);
 }

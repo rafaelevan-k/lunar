@@ -8,7 +8,7 @@ namespace Lunar.Application.Abstractions.Shell;
 public sealed record BackdropPicture(PixelRect Area, int Width, int Height, int[] Pixels);
 
 /// <summary>
-/// Looks at a part of the screen for the glass of Lunar's windows. Those windows are left out of screen copies (ADR-0019), so they are not in it.
+/// Looks at what is behind Lunar's windows, for their glass. Those windows are never in it, whether they are in screenshots or not (ADR-0051).
 /// The pictures stay in memory; nothing is written, kept or logged.
 /// </summary>
 public interface IScreenBackdrop

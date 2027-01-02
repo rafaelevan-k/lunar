@@ -818,21 +818,23 @@ public sealed partial class SettingsWindowTests
 
     // ---- FE-30: hidden from screen sharing --------------------------------------------------------------------
 
+    // ADR-0051: the owner wants to choose since 2027-01-02.
     [Fact]
-    public void TheScreenSharingLineSaysLunarIsHiddenAndThereIsNoSwitchForIt() => RunOnSta(() =>
+    public void TheHideInScreenshotsSwitchIsOnByDefaultSavesAndIsNamed() => RunOnSta(() =>
     {
-        using var guard = new Lunar.Desktop.Shell.CaptureExclusionGuard(new Shell.CaptureExclusionGuardTests.FakeExclusion());
-        using var rig = new Rig(capture: guard);
+        using var rig = new Rig();
+        var hide = rig.Named<Button>("HideInScreenshotsSwitch");
 
-        var line = rig.Named<TextBlock>("ScreenSharingLine");
-        Assert.True(Shown(line));
-        Assert.Equal("Lunar is hidden from screen sharing, screenshots and recordings. This is always on.", line.Text);
-        Assert.False(rig.Model.ScreenSharingRefused);
-        Assert.DoesNotContain(Descendants<ButtonBase>(rig.Window), b =>
-            // The switches of ADR-0028 (translation), ADR-0029 (Duplicate mode) and ADR-0031 (full-screen apps) are not about capture; nothing turns ADR-0019 off.
-            (NameOf(b).Contains("screen", StringComparison.OrdinalIgnoreCase) && !NameOf(b).Contains("translat", StringComparison.OrdinalIgnoreCase)
-                && !NameOf(b).Contains("duplicated", StringComparison.OrdinalIgnoreCase) && !NameOf(b).Contains("full-screen", StringComparison.OrdinalIgnoreCase))
-            || NameOf(b).Contains("capture", StringComparison.OrdinalIgnoreCase));
+        Assert.True(SwitchState.GetIsOn(hide));
+        Assert.Equal("Hide the island in screenshots and recordings", AutomationProperties.GetName(hide));
+        Assert.Contains("The dock and the tray are always shown", AutomationProperties.GetHelpText(hide), StringComparison.Ordinal);
+        Assert.True(hide.Focusable);
+
+        hide.Command.Execute(null);
+        Pump();
+
+        Assert.False(SwitchState.GetIsOn(hide));
+        Assert.False(rig.Repository.Stored.Privacy.HideInScreenshots);
     });
 
     [Fact]
@@ -842,7 +844,7 @@ public sealed partial class SettingsWindowTests
         using var guard = new Lunar.Desktop.Shell.CaptureExclusionGuard(exclusion);
         using var rig = new Rig(capture: guard);
         var line = rig.Named<TextBlock>("ScreenSharingLine");
-        var hidden = line.Foreground;
+        Assert.False(Shown(line));
 
         var other = new Window { ShowActivated = false, ShowInTaskbar = false };
         guard.Attach(other);
@@ -851,7 +853,10 @@ public sealed partial class SettingsWindowTests
 
         Assert.True(rig.Model.ScreenSharingRefused);
         Assert.StartsWith("Windows didn't allow Lunar to hide from screen sharing", line.Text, StringComparison.Ordinal);
-        Assert.NotEqual(hidden, line.Foreground);
+        Assert.True(Shown(line));
+        rig.Named<Button>("HideInScreenshotsSwitch").Command.Execute(null);
+        Pump();
+        Assert.False(Shown(line)); // nothing to warn of when Lunar may be seen
         other.Close();
     });
 
@@ -882,7 +887,6 @@ public sealed partial class SettingsWindowTests
         Assert.Equal([first, second], exclusion.Excluded.Select(e => e.Handle));
         Assert.All(exclusion.Excluded, e => Assert.False(e.WasVisible));
         Assert.Equal(guard.IsRefused, ((SettingsViewModel)launcher.Window!.DataContext).ScreenSharingRefused);
-        Assert.NotNull(((SettingsViewModel)launcher.Window!.DataContext).ScreenSharingText);
     });
 
     // FE-25: no subscription survives a closed window, however many times it is opened.
@@ -1144,7 +1148,7 @@ public sealed partial class SettingsWindowTests
         string[] names =
         [
             "ActivityCardSwitch", "AskResetButton", "AutoCollapseSwitch", "CancelResetButton", "ChooseFolderButton", "ClearFolderButton", "ConfirmResetButton", "DiagnosticsSwitch",
-            "DismissNoticeButton", "EyesSwitch", "ForgetLyricsButton", "HideBannersSwitch", "HideInFullscreenSwitch", "HideWhenDuplicatedSwitch", "IntroductionButton", "LevelNoticesSwitch",
+            "DismissNoticeButton", "EyesSwitch", "ForgetLyricsButton", "HideBannersSwitch", "HideInFullscreenSwitch", "HideInScreenshotsSwitch", "HideWhenDuplicatedSwitch", "IntroductionButton", "LevelNoticesSwitch",
             "LyricsSwitch", "MediaPillSwitch", "MusicColorsSwitch", "NoticesSwitch", "NotificationContentSwitch", "NotificationsSwitch", "OffsetDownButton", "OffsetUpButton", "OpenShortcutSwitch",
             "ReduceMotionSwitch", "StartupSwitch", "TranslationApplyRegion", "TranslationRemoveKey", "TranslationSaveKey", "TranslationSwitch", "TranslationTestKey", "UpdateCancelButton",
             "UpdateInstallButton", "UpdatesSwitch"

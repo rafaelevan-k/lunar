@@ -64,7 +64,7 @@ internal sealed class TrayRig : IDisposable
         Settings = new SettingsService(new SettingsWindowTests.Repository { Stored = LunarSettings.Defaults with { Tray = (tray ?? new TraySettings()) with { Enabled = on } } });
         Settings.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
         Strip = new DockRig.FakeStrip(Happened);
-        Glass = new GlassPolicy(Theme, null, _post, () => highContrast);
+        Glass = new GlassPolicy(Theme, _post, () => highContrast);
         Part = new TrayPart(Settings, Displays, Fullscreen, Backdrop, Glass, Strip, strip =>
         {
             Told = strip;

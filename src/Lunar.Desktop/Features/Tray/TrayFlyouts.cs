@@ -48,7 +48,7 @@ internal sealed class TrayFlyouts : IDisposable
         _model = model;
         _panel = panel;
         var window = new FlyoutWindow { DataContext = model };
-        _capture?.Attach(window); // left out of screen copies before it is shown, or the glass would show itself
+        _capture?.KeepVisible(window); // in screenshots like the tray (ADR-0051)
         window.Attach(new GlassBackdrop(_backdrop, window));
         window.SetLook(transparency, solid);
         window.SetContent(flyout, below);

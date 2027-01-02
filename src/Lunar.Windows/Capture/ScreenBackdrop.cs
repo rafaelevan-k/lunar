@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using Lunar.Application.Abstractions.Diagnostics;
 using Lunar.Application.Abstractions.Shell;
 using Lunar.Application.Shell.Models;
@@ -8,23 +7,24 @@ using Lunar.Domain.Shared;
 namespace Lunar.Windows.Capture;
 
 /// <summary>
-/// <see cref="IScreenBackdrop"/> with a GDI copy (ADR-0049, proven in FE-70). One thread a watch copies the part, halves it, and only when it is another
-/// picture than before makes it soft and hands it on. 30 looks a second while something moves, 8 while nothing does.
+/// <see cref="IScreenBackdrop"/> from the windows that are behind Lunar (ADR-0049, ADR-0051). One thread a watch copies the part, halves it, and only when it
+/// is another picture than before makes it soft and hands it on. 30 looks a second while something moves, 8 while nothing does.
 /// </summary>
-public sealed class ScreenBackdrop(IDiagnosticLog? log = null) : IScreenBackdrop
+/// <param name="leavesOut">The windows that are not behind the glass; null for all of this process.</param>
+public sealed class ScreenBackdrop(IDiagnosticLog? log = null, Func<nint, bool>? leavesOut = null) : IScreenBackdrop
 {
     public IBackdropWatch Watch(Action<BackdropPicture> changed)
     {
         ArgumentNullException.ThrowIfNull(changed);
-        return new BackdropWatch(changed, GdiCopy.Create, log);
+        return new BackdropWatch(changed, () => new WindowsBehind(leavesOut ?? WindowsBehind.IsOwn), log);
     }
 }
 
 /// <summary>Copies a part of the screen; made and used on one thread.</summary>
 internal interface IScreenCopy : IDisposable
 {
-    /// <summary>Fills <paramref name="pixels"/>, width times height; false when Windows does not allow it now, as on a locked PC.</summary>
-    bool Copy(int[] pixels);
+    /// <summary>Fills <paramref name="pixels"/>, width times height of this part; false when Windows does not allow it now, as on a locked PC.</summary>
+    bool Copy(PixelRect area, int[] pixels);
 }
 
 internal sealed class BackdropWatch : IBackdropWatch
@@ -34,7 +34,7 @@ internal sealed class BackdropWatch : IBackdropWatch
     private static readonly TimeSpan BusyFor = TimeSpan.FromMilliseconds(600);
 
     private readonly Action<BackdropPicture> _changed;
-    private readonly Func<PixelRect, IScreenCopy?> _open;
+    private readonly Func<IScreenCopy> _open;
     private readonly IDiagnosticLog? _log;
     private readonly AutoResetEvent _wake = new(false);
     private readonly Lock _gate = new();
@@ -43,7 +43,7 @@ internal sealed class BackdropWatch : IBackdropWatch
     private bool _again;
     private bool _disposed;
 
-    public BackdropWatch(Action<BackdropPicture> changed, Func<PixelRect, IScreenCopy?> open, IDiagnosticLog? log)
+    public BackdropWatch(Action<BackdropPicture> changed, Func<IScreenCopy> open, IDiagnosticLog? log)
     {
         _changed = changed;
         _open = open;
@@ -127,10 +127,9 @@ internal sealed class BackdropWatch : IBackdropWatch
                     continue;
                 }
 
-                if (copy is null || area != now.Area)
+                copy ??= _open();
+                if (area != now.Area)
                 {
-                    copy?.Dispose();
-                    copy = _open(now.Area);
                     area = now.Area;
                     (w, h) = (now.Area.Width / 2, now.Area.Height / 2);
                     full = new int[now.Area.Width * now.Area.Height];
@@ -140,7 +139,7 @@ internal sealed class BackdropWatch : IBackdropWatch
                     again = true;
                 }
 
-                if (copy is not null && copy.Copy(full))
+                if (copy.Copy(now.Area, full))
                 {
                     Looks++;
                     Soften.Halve(full, now.Area.Width, half, w, h);
@@ -233,107 +232,4 @@ internal static class Soften
             }
         }
     }
-}
-
-internal sealed class GdiCopy : IScreenCopy
-{
-    private const uint SrcCopy = 0x00CC0020;
-    private readonly PixelRect _area;
-    private nint _screen;
-    private nint _memory;
-    private nint _bitmap;
-    private nint _before;
-    private nint _bits;
-
-    private GdiCopy(PixelRect area) => _area = area;
-
-    public static IScreenCopy? Create(PixelRect area)
-    {
-        var copy = new GdiCopy(area);
-        if (copy.Open())
-            return copy;
-        copy.Dispose();
-        return null;
-    }
-
-    public bool Copy(int[] pixels)
-    {
-        if (!BitBlt(_memory, 0, 0, _area.Width, _area.Height, _screen, _area.X, _area.Y, SrcCopy))
-            return false;
-        _ = GdiFlush();
-        Marshal.Copy(_bits, pixels, 0, pixels.Length);
-        return true;
-    }
-
-    public void Dispose()
-    {
-        if (_before != 0)
-            SelectObject(_memory, _before);
-        if (_bitmap != 0)
-            DeleteObject(_bitmap);
-        if (_memory != 0)
-            DeleteDC(_memory);
-        if (_screen != 0)
-            _ = ReleaseDC(0, _screen);
-        (_before, _bitmap, _memory, _screen) = (0, 0, 0, 0);
-    }
-
-    private bool Open()
-    {
-        _screen = GetDC(0);
-        _memory = CreateCompatibleDC(_screen);
-        var info = new BitmapInfo { Size = 40, Width = _area.Width, Height = -_area.Height, Planes = 1, Bits = 32 }; // negative: rows from the top
-        _bitmap = CreateDIBSection(_screen, ref info, 0, out _bits, 0, 0);
-        if (_screen == 0 || _memory == 0 || _bitmap == 0 || _bits == 0)
-            return false;
-        _before = SelectObject(_memory, _bitmap);
-        return _before != 0;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct BitmapInfo
-    {
-        public int Size;
-        public int Width;
-        public int Height;
-        public short Planes;
-        public short Bits;
-        public int Compression;
-        public int SizeImage;
-        public int XPelsPerMeter;
-        public int YPelsPerMeter;
-        public int Used;
-        public int Important;
-        public int Colors;
-    }
-
-    [DllImport("user32.dll")]
-    private static extern nint GetDC(nint window);
-
-    [DllImport("user32.dll")]
-    private static extern int ReleaseDC(nint window, nint dc);
-
-    [DllImport("gdi32.dll")]
-    private static extern nint CreateCompatibleDC(nint dc);
-
-    [DllImport("gdi32.dll")]
-    private static extern nint CreateDIBSection(nint dc, ref BitmapInfo info, uint usage, out nint bits, nint section, uint offset);
-
-    [DllImport("gdi32.dll")]
-    private static extern nint SelectObject(nint dc, nint thing);
-
-    [DllImport("gdi32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool BitBlt(nint dc, int x, int y, int width, int height, nint from, int fromX, int fromY, uint how);
-
-    [DllImport("gdi32.dll")]
-    private static extern int GdiFlush();
-
-    [DllImport("gdi32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool DeleteObject(nint thing);
-
-    [DllImport("gdi32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool DeleteDC(nint dc);
 }

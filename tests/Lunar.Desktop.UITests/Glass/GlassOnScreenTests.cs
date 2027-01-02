@@ -47,7 +47,7 @@ public sealed class GlassOnScreenTests
             Rest(200);
             Shoot(stage, window, theme, () =>
             {
-                window.Attach(new GlassBackdrop(new ScreenBackdrop(), window));
+                window.Attach(new GlassBackdrop(Without(window), window));
                 window.SetLook(transparency, solid: false);
                 var width = window.WantedWidth();
                 var dpi = VisualTreeHelper.GetDpi(window);
@@ -85,7 +85,7 @@ public sealed class GlassOnScreenTests
             var window = new Lunar.Desktop.Features.Tray.TrayWindow { DataContext = model };
             Shoot(stage, window, theme, () =>
             {
-                window.Attach(new GlassBackdrop(new ScreenBackdrop(), window));
+                window.Attach(new GlassBackdrop(Without(window), window));
                 window.SetLook(transparency, solid: false);
                 var dpi = VisualTreeHelper.GetDpi(window);
                 window.MoveTo(new PixelRect((int)(320 * dpi.DpiScaleX), (int)(320 * dpi.DpiScaleY), 1, 1), Lunar.Desktop.Features.Tray.TrayLayout.WindowWidth);
@@ -117,7 +117,7 @@ public sealed class GlassOnScreenTests
                 Lunar.Desktop.Features.Tray.TrayPanelWindow window = usage ? new Lunar.Desktop.Features.Tray.UsageWindow { DataContext = load } : new Lunar.Desktop.Features.Tray.TrayWindow { DataContext = model };
                 Shoot(stage, window, theme, () =>
                 {
-                    window.Attach(new GlassBackdrop(new ScreenBackdrop(), window));
+                    window.Attach(new GlassBackdrop(Without(window), window));
                     window.SetLook(60, solid: false);
                     window.SetCorner(corner);
                     var dpi = VisualTreeHelper.GetDpi(window);
@@ -151,7 +151,7 @@ public sealed class GlassOnScreenTests
                 var window = new Lunar.Desktop.Features.Tray.FlyoutWindow { DataContext = model };
                 Shoot(stage, window, theme, () =>
                 {
-                    window.Attach(new GlassBackdrop(new ScreenBackdrop(), window));
+                    window.Attach(new GlassBackdrop(Without(window), window));
                     window.SetLook(60, solid: false);
                     window.SetContent(flyout, below: true);
                     var dpi = VisualTreeHelper.GetDpi(window);
@@ -166,7 +166,6 @@ public sealed class GlassOnScreenTests
     {
         foreach (var dictionary in new[] { $"Themes/Colors.{theme}", "Themes/Typography", "Themes/Spacing", "Themes/Components", "Controls/ControlStyles" })
             window.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri($"/Lunar.Desktop;component/{dictionary}.xaml", UriKind.Relative) });
-        window.SourceInitialized += (_, _) => SetWindowDisplayAffinity(new WindowInteropHelper(window).Handle, 0x11);
         window.Show();
         try
         {
@@ -185,6 +184,13 @@ public sealed class GlassOnScreenTests
         {
             window.Close();
         }
+    }
+
+    /// <summary>What is behind this window, which has a handle already. The stage belongs to this process too, so the process cannot be left out.</summary>
+    internal static ScreenBackdrop Without(Window window)
+    {
+        var own = new WindowInteropHelper(window).Handle;
+        return new ScreenBackdrop(null, other => other == own);
     }
 
     internal static void Rest(int milliseconds)

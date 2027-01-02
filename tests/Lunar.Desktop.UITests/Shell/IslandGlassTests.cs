@@ -283,8 +283,10 @@ public sealed class IslandGlassTests
             foreach (var (ground, plain) in new[] { ("picture", (Brush?)null), ("white", Brushes.White), ("black", Brushes.Black) })
             {
                 using var stage = new GlassOnScreenTests.Stage(498, style == IslandStyle.Notch ? 0 : 70, 540, 390, plain);
-                using var rig = new Rig(backdrop: new ScreenBackdrop());
+                nint own = 0;
+                using var rig = new Rig(backdrop: new ScreenBackdrop(null, other => other == own));
                 var window = new WindowInteropHelper(rig.Window).Handle;
+                own = window;
                 GlassOnScreenTests.SetWindowDisplayAffinity(window, 0x11);
                 rig.UseStyle(style);
                 foreach (var transparency in ground == "picture" ? new[] { 0, 60, 100 } : [0, 100])

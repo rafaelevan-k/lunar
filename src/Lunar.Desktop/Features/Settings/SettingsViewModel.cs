@@ -64,7 +64,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     /// <param name="diagnosticsInUse">Whether verbose diagnostics are on in this run; the saved choice applies from the next start.</param>
     /// <param name="startup">The shared Start with Windows switch; null shows the row as unavailable.</param>
-    /// <param name="capture">Whether Lunar is hidden from screen sharing (ADR-0019); null hides the line (tests only).</param>
+    /// <param name="capture">Whether Windows lets Lunar leave its windows out of screenshots (ADR-0019); null in tests only.</param>
     /// <param name="updates">The update line and its Install now (FE-38); null shows only the switch.</param>
     public SettingsViewModel(
         SettingsService settings,
@@ -109,6 +109,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         ToggleUpdatesCommand = Save(s => s with { Updates = s.Updates with { Check = !s.Updates.Check } }, lifetime);
         ToggleMediaPillCommand = Save(s => s with { Media = s.Media with { ShowInPill = !s.Media.ShowInPill } }, lifetime);
         ToggleHideWhenDuplicatedCommand = Save(s => s with { Privacy = s.Privacy with { HideWhenDuplicated = !s.Privacy.HideWhenDuplicated } }, lifetime);
+        ToggleHideInScreenshotsCommand = Save(s => s with { Privacy = s.Privacy with { HideInScreenshots = !s.Privacy.HideInScreenshots } }, lifetime);
         ToggleIslandCommand = Save(s => s with { Island = s.Island with { Enabled = !s.Island.Enabled } }, lifetime);
         ToggleDockCommand = Save(s => s with { Dock = s.Dock with { Enabled = !s.Dock.Enabled } }, lifetime);
         ToggleDockMagnifyCommand = Save(s => s with { Dock = s.Dock with { Magnify = !s.Dock.Magnify } }, lifetime);
@@ -287,6 +288,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>The island hides itself while the screen is duplicated (ADR-0029). On by default.</summary>
     public bool HideWhenDuplicated => _settings.Current.Privacy.HideWhenDuplicated;
 
+    /// <summary>The island and Lunar's other windows are left out of screenshots, recordings and screen sharing (ADR-0051). On by default.</summary>
+    public bool HideInScreenshots => _settings.Current.Privacy.HideInScreenshots;
+
     /// <summary>The update line and its buttons (FE-38), shared with the pop-up; null in tests that do not need it.</summary>
     public UpdatePromptViewModel? Updates => _updates;
 
@@ -319,18 +323,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>What the Start with Windows row says under its title.</summary>
     public string StartupHint => SettingsText.Startup(StartupAvailable, StartupEnabled);
 
-    /// <summary>
-    /// The read-only screen-sharing line (ADR-0019): Lunar is hidden, or Windows refused and Lunar may be visible. There is no switch; null
-    /// when no guard was given.
-    /// </summary>
-    public string? ScreenSharingText => _capture is null
-        ? null
-        : Strings.Get(_capture.IsRefused ? "Settings.CaptureRefused" : "Settings.CaptureHidden");
-
-    /// <summary>True when Windows refused to hide a Lunar window; the line is then shown as a warning.</summary>
-    public bool ScreenSharingRefused => _capture?.IsRefused == true;
-
-    public bool HasScreenSharingLine => _capture is not null;
+    /// <summary>Windows did not let Lunar leave its windows out, although the user wants it (ADR-0019).</summary>
+    public bool ScreenSharingRefused => HideInScreenshots && _capture?.IsRefused == true;
 
     public IReadOnlyList<SettingsChoice> Themes => _themes;
 
@@ -440,6 +434,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ToggleMediaPillCommand { get; }
 
     public ICommand ToggleHideWhenDuplicatedCommand { get; }
+
+    public ICommand ToggleHideInScreenshotsCommand { get; }
 
     public ICommand OffsetUpCommand { get; }
 
@@ -725,7 +721,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private void Changed()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty)); // every property: the window is small
-        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleIslandCommand, ToggleDockCommand, ToggleDockMagnifyCommand, ToggleTrayCommand, ToggleTrayUsageCommand, ToggleTrayBrowsersCommand, ToggleTraySteamCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleNoticesCommand, ToggleLevelNoticesCommand, ToggleNotificationsCommand, ToggleHideBannersCommand, ToggleNotificationContentCommand, ToggleMusicColorsCommand, ToggleLyricsCommand, ForgetLyricsCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideWhenDuplicatedCommand })
+        foreach (var command in new[] { OffsetUpCommand, OffsetDownCommand, ClearFolderCommand, ConfirmResetCommand, ChooseFolderCommand, ToggleReduceMotionCommand, ToggleAutoCollapseCommand, ToggleIslandCommand, ToggleDockCommand, ToggleDockMagnifyCommand, ToggleTrayCommand, ToggleTrayUsageCommand, ToggleTrayBrowsersCommand, ToggleTraySteamCommand, ToggleActivityCardCommand, ToggleHideInFullscreenCommand, ToggleNoticesCommand, ToggleLevelNoticesCommand, ToggleNotificationsCommand, ToggleHideBannersCommand, ToggleNotificationContentCommand, ToggleMusicColorsCommand, ToggleLyricsCommand, ForgetLyricsCommand, ToggleEyesCommand, ToggleDiagnosticsCommand, ToggleUpdatesCommand, ToggleMediaPillCommand, ToggleHideInScreenshotsCommand, ToggleHideWhenDuplicatedCommand })
             ((AsyncRelayCommand)command).NotifyCanExecuteChanged();
 
         ((RelayCommand)AskResetCommand).NotifyCanExecuteChanged();

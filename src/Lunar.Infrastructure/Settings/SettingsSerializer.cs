@@ -72,7 +72,8 @@ internal static class SettingsSerializer
             Privacy = new PrivacySettings
             {
                 DiagnosticsEnabled = Bool(privacy, "diagnosticsEnabled", defaults.Privacy.DiagnosticsEnabled, ref reset),
-                HideWhenDuplicated = Bool(privacy, "hideWhenDuplicated", defaults.Privacy.HideWhenDuplicated, ref reset)
+                HideWhenDuplicated = Bool(privacy, "hideWhenDuplicated", defaults.Privacy.HideWhenDuplicated, ref reset),
+                HideInScreenshots = Bool(privacy, "hideInScreenshots", defaults.Privacy.HideInScreenshots, ref reset)
             },
             Usage = new UsageSettings { Enabled = Bool(usage, "enabled", defaults.Usage.Enabled, ref reset) },
             Recorder = new RecorderSettings
@@ -169,7 +170,8 @@ internal static class SettingsSerializer
             ["privacy"] = new JsonObject
             {
                 ["diagnosticsEnabled"] = settings.Privacy.DiagnosticsEnabled,
-                ["hideWhenDuplicated"] = settings.Privacy.HideWhenDuplicated
+                ["hideWhenDuplicated"] = settings.Privacy.HideWhenDuplicated,
+                ["hideInScreenshots"] = settings.Privacy.HideInScreenshots
             },
             ["usage"] = new JsonObject { ["enabled"] = settings.Usage.Enabled },
             ["recorder"] = new JsonObject

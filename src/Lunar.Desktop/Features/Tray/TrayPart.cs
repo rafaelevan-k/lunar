@@ -204,7 +204,7 @@ internal sealed class TrayPart : IDisposable
 
     private void Prepare(TrayPanelWindow window)
     {
-        _capture?.Attach(window); // left out of screen copies before it is first shown, or the glass would show itself
+        _capture?.KeepVisible(window); // in screenshots, whatever the user chose for the island (ADR-0051)
         window.Attach(new GlassBackdrop(_backdrop, window));
         window.Glass.SizeChanged += OnPaneSizeChanged;
     }

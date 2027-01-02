@@ -711,7 +711,9 @@ public sealed class IslandLookTests
             file.WriteLine("outline;page;direction;frames;p95Ms;maxMs;within20Percent;over50;verdict");
             foreach (var style in new[] { IslandStyle.Pill, IslandStyle.Notch })
             {
-                using var rig = new Rig(reduceMotion: false, backdrop: glass ? new Lunar.Windows.Capture.ScreenBackdrop() : null);
+                nint own = 0;
+                using var rig = new Rig(reduceMotion: false, backdrop: glass ? new Lunar.Windows.Capture.ScreenBackdrop(null, other => other == own) : null);
+                own = new WindowInteropHelper(rig.Window).Handle;
                 rig.UseStyle(style);
                 if (glass)
                 {

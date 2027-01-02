@@ -132,6 +132,12 @@ public sealed record PrivacySettings
     /// default. In Duplicate mode the island then disappears from the user's own screen too.
     /// </summary>
     public bool HideWhenDuplicated { get; init; } = true;
+
+    /// <summary>
+    /// Leave the island and Lunar's other windows out of screenshots, recordings and screen sharing (ADR-0019, ADR-0051). On by default. The dock and the
+    /// tray are always there.
+    /// </summary>
+    public bool HideInScreenshots { get; init; } = true;
 }
 
 public sealed record UsageSettings

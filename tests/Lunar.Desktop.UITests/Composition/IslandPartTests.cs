@@ -55,7 +55,7 @@ public sealed class IslandPartTests(ITestOutputHelper output)
         var service = shared.GetRequiredService<SettingsService>();
         DockRig.Until(() => service.LoadAsync(CancellationToken.None).IsCompleted);
         using var capture = new CaptureExclusionGuard(shared.GetRequiredService<ICaptureExclusion>());
-        using var glass = new GlassPolicy(shared.GetRequiredService<ISystemThemeSource>(), capture, Post);
+        using var glass = new GlassPolicy(shared.GetRequiredService<ISystemThemeSource>(), Post);
         using var card = new TranslationSettingsViewModel(service, shared.GetRequiredService<Lunar.Application.Abstractions.Translate.ITranslationKeyStore>(),
             shared.GetRequiredService<Lunar.Application.Abstractions.Translate.ITextTranslator>(), shared.GetRequiredService<IGlobalShortcut>(), Post, null);
         using var translate = new TranslateCoordinator(shared.GetRequiredService<Lunar.Application.Translate.ScreenTranslationService>(), shared.GetRequiredService<IGlobalShortcut>(),

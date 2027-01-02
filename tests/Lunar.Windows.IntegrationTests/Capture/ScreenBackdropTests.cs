@@ -12,7 +12,7 @@ public sealed class ScreenBackdropTests
     private readonly ConcurrentQueue<BackdropPicture> _seen = new();
     private readonly Screen _screen = new();
 
-    private BackdropWatch Watch() => new(_seen.Enqueue, area => _screen.Open(area), null);
+    private BackdropWatch Watch() => new(_seen.Enqueue, _screen.Open, null);
 
     [Fact]
     public async Task APictureComesAtOnceAndThenOnlyWhenItChanged()
@@ -104,16 +104,15 @@ public sealed class ScreenBackdropTests
 
         public int Opened => Volatile.Read(ref _open);
 
-        public IScreenCopy Open(PixelRect area)
+        public IScreenCopy Open()
         {
-            _ = area;
             Interlocked.Increment(ref _open);
             return new OneCopy(this);
         }
 
         private sealed class OneCopy(Screen screen) : IScreenCopy
         {
-            public bool Copy(int[] pixels)
+            public bool Copy(PixelRect area, int[] pixels)
             {
                 Array.Fill(pixels, screen.Colour);
                 return !screen.Refuses;

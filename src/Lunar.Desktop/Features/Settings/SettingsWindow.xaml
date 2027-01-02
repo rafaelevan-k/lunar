@@ -605,21 +605,17 @@
           <Button x:Name="HideWhenDuplicatedSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding HideWhenDuplicated}" Command="{Binding ToggleHideWhenDuplicatedCommand}"
                   automation:AutomationProperties.Name="{res:Text Settings.HideWhenDuplicated}" automation:AutomationProperties.HelpText="{res:Text Settings.HideWhenDuplicatedHint}" />
         </c:SettingRow>
+        <!-- ADR-0051: on by default. The dock and the tray are always in them. -->
+        <StackPanel>
+          <c:SettingRow Title="{res:Text Settings.HideInScreenshots}" Hint="{res:Text Settings.HideInScreenshotsHint}">
+            <Button x:Name="HideInScreenshotsSwitch" Style="{DynamicResource Lunar.Style.SwitchButton}" c:SwitchState.IsOn="{Binding HideInScreenshots}" Command="{Binding ToggleHideInScreenshotsCommand}"
+                    automation:AutomationProperties.Name="{res:Text Settings.HideInScreenshots}" automation:AutomationProperties.HelpText="{res:Text Settings.HideInScreenshotsHint}" />
+          </c:SettingRow>
+          <TextBlock x:Name="ScreenSharingLine" Text="{res:Text Settings.CaptureRefused}" Foreground="{DynamicResource Lunar.Brush.Error}" Style="{StaticResource RowNote}" Visibility="{Binding ScreenSharingRefused, Converter={StaticResource BoolToVisible}}" />
+        </StackPanel>
       </c:SettingGroup>
       </Border>
       <TextBlock Text="{res:Text X.SettingsAreSavedOnlyOn}" Style="{StaticResource GroupNote}" />
-      <!-- ADR-0019: always on, so this is a statement, not a switch. A refusal is shown as a warning. -->
-      <TextBlock x:Name="ScreenSharingLine" Text="{Binding ScreenSharingText}" Visibility="{Binding HasScreenSharingLine, Converter={StaticResource BoolToVisible}}">
-        <TextBlock.Style>
-          <Style TargetType="TextBlock" BasedOn="{StaticResource GroupNote}">
-            <Style.Triggers>
-              <DataTrigger Binding="{Binding ScreenSharingRefused}" Value="True">
-                <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.Error}" />
-              </DataTrigger>
-            </Style.Triggers>
-          </Style>
-        </TextBlock.Style>
-      </TextBlock>
       </StackPanel>
 
       <StackPanel x:Name="UpdatesPage" Visibility="Collapsed">

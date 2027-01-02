@@ -188,7 +188,7 @@ internal sealed class DockPart : IDisposable
             return;
         _viewModel = _model();
         _window = new DockWindow { DataContext = _viewModel, Previous = _previous };
-        _capture?.Attach(_window); // left out of screen copies before it is first shown, or the glass would show itself
+        _capture?.KeepVisible(_window); // in screenshots, whatever the user chose for the island (ADR-0051)
         _window.Attach(new GlassBackdrop(_backdrop, _window));
         _viewModel.Places.CollectionChanged += OnPlacesChanged;
         _glass.Changed += ApplyLook;

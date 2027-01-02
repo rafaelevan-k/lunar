@@ -9,13 +9,15 @@ namespace Lunar.Windows.Shell;
 /// <see cref="ICaptureExclusion"/> with <c>SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)</c>, confirmed with
 /// <c>GetWindowDisplayAffinity</c> (ADR-0019). <see cref="Exclude"/> is callable from any thread.
 /// <see cref="ExcludeEveryNewWindow"/> adds an out-of-context WinEvent hook limited to this process, so every top-level
-/// window it creates or shows is excluded too (FE-30). A failure is logged with a fixed event name and its error code only.
+/// window it creates or shows is excluded too (FE-30). Windows that stay visible carry a mark, which goes with the window (ADR-0051).
+/// A failure is logged with a fixed event name and its error code only.
 /// </summary>
 public sealed class WindowsCaptureExclusion : ICaptureExclusion
 {
     /// <summary>Windows 10 version 2004, the first build that knows WDA_EXCLUDEFROMCAPTURE.</summary>
     internal const int FirstSupportedBuild = 19041;
 
+    internal const uint WdaNone = 0;
     internal const uint WdaExcludeFromCapture = 0x00000011;
 
     internal const int ErrorAccessDenied = 5;
@@ -27,6 +29,7 @@ public sealed class WindowsCaptureExclusion : ICaptureExclusion
     private readonly IDiagnosticLog? _log;
     private readonly Lock _gate = new();
     private Watcher? _watcher;
+    private volatile bool _hides = true;
 
     public WindowsCaptureExclusion(IDiagnosticLog? log = null)
         : this(new User32CaptureAffinity(), System.Environment.OSVersion.Version.Build, log)
@@ -59,6 +62,46 @@ public sealed class WindowsCaptureExclusion : ICaptureExclusion
             : Fail(ErrorCode.Unsupported, "Windows did not hide this window from screen sharing.");
     }
 
+    public Result Include(nint windowHandle)
+    {
+        if (windowHandle == 0 || !_native.IsWindow(windowHandle))
+            return Fail(ErrorCode.InvalidInput, "That is not an open window.");
+        _native.Mark(windowHandle); // first: the watcher may hear of the window in a moment
+        return _native.SetAffinity(windowHandle, WdaNone, out var error) ? Result.Success() : FromWin32(error);
+    }
+
+    public Result SetHiding(bool hides)
+    {
+        _hides = hides;
+        var refused = 0;
+        foreach (var window in _native.OwnWindows())
+        {
+            if (_native.IsMarked(window) || _native.SetAffinity(window, hides ? WdaExcludeFromCapture : WdaNone, out var error) || !_native.IsVisible(window))
+                continue;
+            refused = error == 0 ? ErrorAccessDenied : error;
+        }
+
+        return refused == 0 ? Result.Success() : FromWin32(refused);
+    }
+
+    /// <summary>
+    /// Takes every visible window of Lunar out of captures until the result is disposed, whatever the user chose: for a picture of the screen that Lunar
+    /// itself reads. Waits until Windows has drawn the screen without them.
+    /// </summary>
+    internal static IDisposable LeaveOutFor(ICaptureAffinityNative native)
+    {
+        List<nint> hidden = [];
+        foreach (var window in native.OwnWindows())
+        {
+            if (native.IsVisible(window) && native.GetAffinity(window, out var affinity, out _) && affinity == WdaNone && native.SetAffinity(window, WdaExcludeFromCapture, out _))
+                hidden.Add(window);
+        }
+
+        if (hidden.Count > 0)
+            native.WaitUntilDrawn();
+        return new BackAgain(native, hidden);
+    }
+
     public Result<IDisposable> ExcludeEveryNewWindow()
     {
         if (_osBuild < FirstSupportedBuild)
@@ -84,7 +127,7 @@ public sealed class WindowsCaptureExclusion : ICaptureExclusion
     /// <summary>One WinEvent notification. Only a top-level window itself (not a child, not an accessible part) is handled.</summary>
     internal void OnWindowEvent(uint winEvent, nint hwnd, int objectId, int childId)
     {
-        if (hwnd == 0 || objectId != ObjIdWindow || childId != 0 || _native.GetRoot(hwnd) != hwnd)
+        if (!_hides || hwnd == 0 || objectId != ObjIdWindow || childId != 0 || _native.GetRoot(hwnd) != hwnd || _native.IsMarked(hwnd))
             return;
         if (_native.GetAffinity(hwnd, out var current, out _) && current == WdaExcludeFromCapture)
             return;
@@ -105,6 +148,16 @@ public sealed class WindowsCaptureExclusion : ICaptureExclusion
         {
             if (ReferenceEquals(_watcher, watcher))
                 _watcher = null;
+        }
+    }
+
+    private sealed class BackAgain(ICaptureAffinityNative native, List<nint> windows) : IDisposable
+    {
+        public void Dispose()
+        {
+            foreach (var window in windows)
+                native.SetAffinity(window, WdaNone, out _); // one that was closed meanwhile is no matter
+            windows.Clear();
         }
     }
 
@@ -154,6 +207,19 @@ internal interface ICaptureAffinityNative
     /// <summary>GetAncestor(GA_ROOT): the window itself for a top-level window.</summary>
     nint GetRoot(nint hwnd);
 
+    bool IsVisible(nint hwnd);
+
+    /// <summary>This window stays in captures; the mark is gone with the window.</summary>
+    void Mark(nint hwnd);
+
+    bool IsMarked(nint hwnd);
+
+    /// <summary>Every top-level window of this process.</summary>
+    IReadOnlyList<nint> OwnWindows();
+
+    /// <summary>Two frames of the screen.</summary>
+    void WaitUntilDrawn();
+
     /// <summary>An out-of-context WinEvent hook for this process only, delivered on the calling thread; 0 when refused.</summary>
     nint InstallHook(uint firstEvent, uint lastEvent, WinEventCallback callback);
 
@@ -168,10 +234,39 @@ internal sealed class User32CaptureAffinity : ICaptureAffinityNative
 {
     private const uint WinEventOutOfContext = 0;
     private const uint GaRoot = 2;
+    private const string InCaptures = "Lunar.InCaptures";
 
     public bool IsWindow(nint hwnd) => IsWindowNative(hwnd);
 
     public nint GetRoot(nint hwnd) => GetAncestor(hwnd, GaRoot);
+
+    public bool IsVisible(nint hwnd) => IsWindowVisible(hwnd);
+
+    public void Mark(nint hwnd) => MarkWindow(hwnd);
+
+    /// <summary>For windows that <see cref="WindowsCaptureExclusion"/> is not told of.</summary>
+    internal static void MarkWindow(nint hwnd) => SetProp(hwnd, InCaptures, 1);
+
+    public bool IsMarked(nint hwnd) => GetProp(hwnd, InCaptures) != 0;
+
+    public IReadOnlyList<nint> OwnWindows()
+    {
+        List<nint> own = [];
+        EnumWindows((hwnd, data) =>
+        {
+            _ = GetWindowThreadProcessId(hwnd, out var process);
+            if (process == (uint)System.Environment.ProcessId)
+                own.Add(hwnd);
+            return true;
+        }, 0);
+        return own;
+    }
+
+    public void WaitUntilDrawn()
+    {
+        _ = DwmFlush();
+        _ = DwmFlush();
+    }
 
     public nint InstallHook(uint firstEvent, uint lastEvent, WinEventCallback callback) =>
         SetWinEventHook(firstEvent, lastEvent, 0, callback, (uint)System.Environment.ProcessId, 0, WinEventOutOfContext);
@@ -198,6 +293,29 @@ internal sealed class User32CaptureAffinity : ICaptureAffinityNative
 
     [DllImport("user32.dll")]
     private static extern nint GetAncestor(nint hwnd, uint flags);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowVisible(nint hwnd);
+
+    [DllImport("user32.dll", EntryPoint = "SetPropW", CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetProp(nint hwnd, string name, nint value);
+
+    [DllImport("user32.dll", EntryPoint = "GetPropW", CharSet = CharSet.Unicode)]
+    private static extern nint GetProp(nint hwnd, string name);
+
+    private delegate bool NextWindow(nint hwnd, nint data);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool EnumWindows(NextWindow next, nint data);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint hwnd, out uint process);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmFlush();
 
     [DllImport("user32.dll")]
     private static extern nint SetWinEventHook(uint eventMin, uint eventMax, nint module, WinEventCallback callback,

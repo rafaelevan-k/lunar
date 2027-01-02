@@ -3,12 +3,13 @@ using Lunar.Application.Abstractions.Diagnostics;
 using Lunar.Application.Abstractions.Translate;
 using Lunar.Application.Shell.Models;
 using Lunar.Domain.Shared;
+using Lunar.Windows.Shell;
 
 namespace Lunar.Windows.Capture;
 
 /// <summary>
-/// <see cref="IScreenCapture"/> with a GDI copy of the screen (ADR-0028). GDI honours display affinity, so Lunar's windows, which are excluded from
-/// capture (ADR-0019), are not in the picture. The display is the one Windows says holds the foreground window. The pixels go straight into managed
+/// <see cref="IScreenCapture"/> with a GDI copy of the screen (ADR-0028). GDI honours display affinity, so Lunar's windows are not in the picture: those
+/// that the user has in screenshots leave it for the moment of the copy (ADR-0051). The display is the one Windows says holds the foreground window. The pixels go straight into managed
 /// memory; nothing is written to disk and only fixed events are logged.
 /// </summary>
 public sealed class GdiScreenCapture : IScreenCapture
@@ -31,7 +32,11 @@ public sealed class GdiScreenCapture : IScreenCapture
     {
         if (ct.IsCancellationRequested)
             return Task.FromResult(Result.Cancelled<ScreenPicture>());
-        return Task.Run(() => Capture(ActiveDisplay()), ct);
+        return Task.Run(() =>
+        {
+            using (WindowsCaptureExclusion.LeaveOutFor(new User32CaptureAffinity()))
+                return Capture(ActiveDisplay());
+        }, ct);
     }
 
     /// <summary>The bounds of the display holding the foreground window, else the primary display.</summary>

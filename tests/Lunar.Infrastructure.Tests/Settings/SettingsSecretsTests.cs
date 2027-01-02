@@ -72,7 +72,7 @@ public sealed class SettingsSecretsTests
                 "media", "media.lyricsAllowed", "media.preferredSessionId", "media.showInPill", // ADR-0026, ADR-0046: yes/no switches, nothing private
                 "notices", "notices.enabled", "notices.levels", // ADR-0038: two switches; no device name is ever stored
                 "notifications", "notifications.enabled", "notifications.explained", "notifications.hideBanners", "notifications.showContent", // ADR-0045: switches; nothing of a notification is ever stored
-                "privacy", "privacy.diagnosticsEnabled", "privacy.hideWhenDuplicated", // ADR-0029: a yes/no switch, nothing private
+                "privacy", "privacy.diagnosticsEnabled", "privacy.hideInScreenshots", "privacy.hideWhenDuplicated", // ADR-0029, ADR-0051: yes/no switches, nothing private
                 "recorder", "recorder.inputDeviceId", "recorder.outputDirectory",
                 "schemaVersion",
                 // ADR-0028: switches, a language, a shortcut, the service's name and its data-centre region. The key is never in settings.
