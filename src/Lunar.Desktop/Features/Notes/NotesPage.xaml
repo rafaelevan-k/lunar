@@ -127,23 +127,23 @@
                TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisible}}" />
 
     <!-- The list: newest first, virtualized, scrolls vertically; a row opens its note, its bin button (or the Delete key) deletes it. -->
-    <ItemsControl x:Name="NotesList" Grid.Row="2" ItemsSource="{Binding Items}" Focusable="False" IsTabStop="False"
+    <c:PlainItems x:Name="NotesList" Grid.Row="2" ItemsSource="{Binding Items}" Focusable="False" IsTabStop="False"
                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
                   ScrollViewer.CanContentScroll="True" automation:AutomationProperties.Name="{res:Text Nav.Notes}"
                   Visibility="{Binding HasItems, Converter={StaticResource BoolToVisible}}">
-      <ItemsControl.Template>
+      <c:PlainItems.Template>
         <ControlTemplate TargetType="ItemsControl">
           <ScrollViewer Focusable="False" CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <ItemsPresenter />
           </ScrollViewer>
         </ControlTemplate>
-      </ItemsControl.Template>
-      <ItemsControl.ItemsPanel>
+      </c:PlainItems.Template>
+      <c:PlainItems.ItemsPanel>
         <ItemsPanelTemplate>
           <VirtualizingStackPanel />
         </ItemsPanelTemplate>
-      </ItemsControl.ItemsPanel>
-      <ItemsControl.ItemTemplate>
+      </c:PlainItems.ItemsPanel>
+      <c:PlainItems.ItemTemplate>
         <DataTemplate>
           <Grid Margin="0,0,4,4">
             <Grid.ColumnDefinitions>
@@ -165,8 +165,8 @@
                           Margin="4,0,0,0" VerticalAlignment="Center" />
           </Grid>
         </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
+      </c:PlainItems.ItemTemplate>
+    </c:PlainItems>
 
     <!-- The open note: plain text, saved on its own; Escape or Done closes it. -->
     <TextBox x:Name="Editor" Grid.Row="2" Text="{Binding EditorText, UpdateSourceTrigger=PropertyChanged}" MaxLength="{Binding MaxLength, Mode=OneTime}"

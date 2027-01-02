@@ -74,14 +74,14 @@
     </Grid>
 
     <!-- Presets, in minutes; the chosen one is filled. -->
-    <ItemsControl x:Name="Presets" Grid.Row="1" ItemsSource="{Binding Presets}" Focusable="False" IsTabStop="False" HorizontalAlignment="Center" Margin="0,0,0,6"
+    <c:PlainItems x:Name="Presets" Grid.Row="1" ItemsSource="{Binding Presets}" Focusable="False" IsTabStop="False" HorizontalAlignment="Center" Margin="0,0,0,6"
                   Visibility="{Binding CanChooseMinutes, Converter={StaticResource BoolToVisible}}">
-      <ItemsControl.ItemsPanel>
+      <c:PlainItems.ItemsPanel>
         <ItemsPanelTemplate>
           <StackPanel Orientation="Horizontal" />
         </ItemsPanelTemplate>
-      </ItemsControl.ItemsPanel>
-      <ItemsControl.ItemTemplate>
+      </c:PlainItems.ItemsPanel>
+      <c:PlainItems.ItemTemplate>
         <DataTemplate>
           <Button x:Name="PresetButton" Style="{StaticResource PresetButton}" Command="{Binding SelectCommand}" automation:AutomationProperties.Name="{Binding Name}">
             <TextBlock Text="{Binding Text}" />
@@ -94,8 +94,8 @@
             </DataTrigger>
           </DataTemplate.Triggers>
         </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
+      </c:PlainItems.ItemTemplate>
+    </c:PlainItems>
 
     <!-- The time: the length to start with, or what is left. Minus and plus change the length before a session. -->
     <Grid Grid.Row="2" Margin="0,0,0,6">

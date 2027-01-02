@@ -89,8 +89,8 @@
     <!-- The list of microphones, in place of the recorder while it is open. -->
     <ScrollViewer x:Name="InputList" Grid.Row="1" Focusable="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                   Visibility="{Binding IsPickingInput, Converter={StaticResource BoolToVisible}}">
-      <ItemsControl ItemsSource="{Binding Options}" Focusable="False" IsTabStop="False">
-        <ItemsControl.ItemTemplate>
+      <c:PlainItems ItemsSource="{Binding Options}" Focusable="False" IsTabStop="False">
+        <c:PlainItems.ItemTemplate>
           <DataTemplate>
             <Button Style="{StaticResource OptionRow}" Command="{Binding SelectCommand}" Margin="0,0,4,4" automation:AutomationProperties.Name="{Binding Name}">
               <DockPanel LastChildFill="True">
@@ -101,8 +101,8 @@
               </DockPanel>
             </Button>
           </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
+        </c:PlainItems.ItemTemplate>
+      </c:PlainItems>
     </ScrollViewer>
 
     <!-- The recorder. -->

@@ -37,6 +37,7 @@ public sealed class TrayDownloadTests
     [Fact]
     public void SwitchedOffItsWindowAndItsModelAreGoneFromMemoryToo() => RunOnSta(() => // FE-79
     {
+        DockRig.WakeAccessibility();
         using var rig = new TrayRig();
         rig.Start();
         var (window, model) = Remember(rig);

@@ -156,14 +156,14 @@
         </c:SettingRow>
         <StackPanel>
           <c:SettingRow Title="{res:Text Settings.LanguageHeading}">
-            <ItemsControl x:Name="LanguageList" ItemsSource="{Binding Languages}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text Settings.LanguageHeading}">
-              <ItemsControl.ItemTemplate>
+            <c:PlainItems x:Name="LanguageList" ItemsSource="{Binding Languages}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text Settings.LanguageHeading}">
+              <c:PlainItems.ItemTemplate>
                 <DataTemplate>
                   <c:ChoiceButton Style="{DynamicResource Lunar.Style.Segment}" GroupName="Lunar.Settings.Language" Content="{Binding Label}"
                                IsChosen="{Binding IsSelected}" Command="{Binding Command}" automation:AutomationProperties.Name="{Binding Label}" />
                 </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+              </c:PlainItems.ItemTemplate>
+            </c:PlainItems>
           </c:SettingRow>
           <TextBlock x:Name="LanguageRestart" Text="{res:Text Settings.LanguageRestart}" Style="{StaticResource RowNote}" Visibility="{Binding LanguageNeedsRestart, Converter={StaticResource BoolToVisible}}" />
         </StackPanel>
@@ -205,14 +205,14 @@
       <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
       <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
         <c:SettingRow Title="{res:Text X.ShowLunarOn}">
-          <ItemsControl x:Name="MonitorList" ItemsSource="{Binding Monitors}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text X.ShowLunarOn}">
-            <ItemsControl.ItemTemplate>
+          <c:PlainItems x:Name="MonitorList" ItemsSource="{Binding Monitors}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text X.ShowLunarOn}">
+            <c:PlainItems.ItemTemplate>
               <DataTemplate>
                 <c:ChoiceButton Style="{DynamicResource Lunar.Style.Segment}" GroupName="Lunar.Settings.Monitor" Content="{Binding Label}"
                              IsChosen="{Binding IsSelected}" Command="{Binding Command}" automation:AutomationProperties.Name="{Binding Label}" />
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+            </c:PlainItems.ItemTemplate>
+          </c:PlainItems>
         </c:SettingRow>
         <StackPanel>
           <c:SettingRow Title="{res:Text X.DistanceFromTheTopOf}">
@@ -259,13 +259,13 @@
       <!-- ADR-0041: the pages in the user's order. The buttons are the keyboard's way too. -->
       <TextBlock Text="{res:Text Settings.PagesHeading}" Style="{StaticResource SectionTitle}" />
       <Border Style="{DynamicResource Lunar.Style.SoftGroup}" IsEnabled="{Binding IslandOn}">
-        <ItemsControl x:Name="PageList" ItemsSource="{Binding Pages}" Focusable="False" IsTabStop="False" automation:AutomationProperties.Name="{res:Text Settings.PagesHeading}">
-          <ItemsControl.ItemsPanel>
+        <c:PlainItems x:Name="PageList" ItemsSource="{Binding Pages}" Focusable="False" IsTabStop="False" automation:AutomationProperties.Name="{res:Text Settings.PagesHeading}">
+          <c:PlainItems.ItemsPanel>
             <ItemsPanelTemplate>
               <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}" />
             </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
+          </c:PlainItems.ItemsPanel>
+          <c:PlainItems.ItemTemplate>
             <DataTemplate>
               <!-- In reading order, which is also the Tab order. -->
               <Grid Margin="0,8">
@@ -282,8 +282,8 @@
                         c:SwitchState.IsOn="{Binding IsVisible}" Command="{Binding ToggleCommand}" automation:AutomationProperties.Name="{Binding ShowName}" />
               </Grid>
             </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+          </c:PlainItems.ItemTemplate>
+        </c:PlainItems>
       </Border>
       <TextBlock Text="{res:Text Settings.PagesHint}" Style="{StaticResource GroupNote}" />
       </StackPanel>
@@ -327,14 +327,14 @@
                   automation:AutomationProperties.Name="{res:Text Settings.Tray}" automation:AutomationProperties.HelpText="{res:Text Settings.TrayHint}" />
         </c:SettingRow>
         <c:SettingRow Title="{res:Text Settings.TrayCorner}">
-          <ItemsControl x:Name="TrayCornerList" ItemsSource="{Binding TrayCorners}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text Settings.TrayCorner}">
-            <ItemsControl.ItemTemplate>
+          <c:PlainItems x:Name="TrayCornerList" ItemsSource="{Binding TrayCorners}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text Settings.TrayCorner}">
+            <c:PlainItems.ItemTemplate>
               <DataTemplate>
                 <c:ChoiceButton Style="{DynamicResource Lunar.Style.Segment}" GroupName="Lunar.Settings.TrayCorner" Content="{Binding Label}"
                              IsChosen="{Binding IsSelected}" Command="{Binding Command}" automation:AutomationProperties.Name="{Binding Label}" />
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+            </c:PlainItems.ItemTemplate>
+          </c:PlainItems>
         </c:SettingRow>
         <StackPanel>
           <c:SettingRow Title="{res:Text Settings.Transparency}" Hint="{res:Text Settings.TransparencyHint}">
@@ -369,18 +369,18 @@
       <Border Style="{DynamicResource Lunar.Style.SoftGroup}">
       <c:SettingGroup Separator="{DynamicResource Lunar.Brush.Separator}">
         <c:SettingRow Title="{res:Text X.Theme}">
-          <ItemsControl x:Name="ThemeList" ItemsSource="{Binding Themes}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text X.Theme}">
-            <ItemsControl.ItemTemplate>
+          <c:PlainItems x:Name="ThemeList" ItemsSource="{Binding Themes}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text X.Theme}">
+            <c:PlainItems.ItemTemplate>
               <DataTemplate>
                 <c:ChoiceButton Style="{DynamicResource Lunar.Style.Segment}" GroupName="Lunar.Settings.Theme" Content="{Binding Label}"
                              IsChosen="{Binding IsSelected}" Command="{Binding Command}" automation:AutomationProperties.Name="{Binding Label}" />
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+            </c:PlainItems.ItemTemplate>
+          </c:PlainItems>
         </c:SettingRow>
         <c:SettingRow Title="{res:Text Settings.StyleHeading}">
-          <ItemsControl x:Name="IslandStyleList" ItemsSource="{Binding IslandStyles}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text Settings.StyleHeading}">
-            <ItemsControl.ItemTemplate>
+          <c:PlainItems x:Name="IslandStyleList" ItemsSource="{Binding IslandStyles}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text Settings.StyleHeading}">
+            <c:PlainItems.ItemTemplate>
               <DataTemplate>
                 <c:ChoiceButton Style="{DynamicResource Lunar.Style.Segment}" GroupName="Lunar.Settings.IslandStyle" 
                              IsChosen="{Binding IsSelected}" Command="{Binding Command}" automation:AutomationProperties.Name="{Binding Label}">
@@ -401,18 +401,18 @@
                   </DataTrigger>
                 </DataTemplate.Triggers>
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+            </c:PlainItems.ItemTemplate>
+          </c:PlainItems>
         </c:SettingRow>
         <c:SettingRow Title="{res:Text Settings.IslandSurface}" Hint="{res:Text Settings.IslandSurfaceHint}">
-          <ItemsControl x:Name="IslandSurfaceList" ItemsSource="{Binding IslandSurfaces}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text Settings.IslandSurface}">
-            <ItemsControl.ItemTemplate>
+          <c:PlainItems x:Name="IslandSurfaceList" ItemsSource="{Binding IslandSurfaces}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text Settings.IslandSurface}">
+            <c:PlainItems.ItemTemplate>
               <DataTemplate>
                 <c:ChoiceButton Style="{DynamicResource Lunar.Style.Segment}" GroupName="Lunar.Settings.IslandSurface" Content="{Binding Label}"
                              IsChosen="{Binding IsSelected}" Command="{Binding Command}" automation:AutomationProperties.Name="{Binding Label}" />
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+            </c:PlainItems.ItemTemplate>
+          </c:PlainItems>
         </c:SettingRow>
         <StackPanel>
           <c:SettingRow Title="{res:Text Settings.Transparency}" Hint="{res:Text Settings.TransparencyHint}">
@@ -426,14 +426,14 @@
           <TextBlock Text="{res:Text Settings.GlassIsSolid}" Style="{StaticResource RowNote}" Visibility="{Binding IslandGlassIsSolid, Converter={StaticResource BoolToVisible}}" />
         </StackPanel>
         <c:SettingRow Title="{res:Text Settings.EyesHeading}" Hint="{res:Text Settings.EyesHint}">
-          <ItemsControl x:Name="EyesList" ItemsSource="{Binding Eyes}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text Settings.EyesHeading}">
-            <ItemsControl.ItemTemplate>
+          <c:PlainItems x:Name="EyesList" ItemsSource="{Binding Eyes}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text Settings.EyesHeading}">
+            <c:PlainItems.ItemTemplate>
               <DataTemplate>
                 <c:ChoiceButton Style="{DynamicResource Lunar.Style.Segment}" GroupName="Lunar.Settings.Eyes" Content="{Binding Label}"
                              IsChosen="{Binding IsSelected}" Command="{Binding Command}" automation:AutomationProperties.Name="{Binding Label}" />
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+            </c:PlainItems.ItemTemplate>
+          </c:PlainItems>
         </c:SettingRow>
       </c:SettingGroup>
       </Border>
@@ -518,14 +518,14 @@
                   automation:AutomationProperties.Name="{res:Text Translate.SettingsSwitch}" automation:AutomationProperties.HelpText="{res:Text Translate.SettingsHint}" />
         </c:SettingRow>
         <c:SettingRow Title="{res:Text Translate.TargetHeading}">
-          <ItemsControl x:Name="TranslationTargets" ItemsSource="{Binding Targets}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text Translate.TargetHeading}">
-            <ItemsControl.ItemTemplate>
+          <c:PlainItems x:Name="TranslationTargets" ItemsSource="{Binding Targets}" Style="{DynamicResource Lunar.Style.Segments}" automation:AutomationProperties.Name="{res:Text Translate.TargetHeading}">
+            <c:PlainItems.ItemTemplate>
               <DataTemplate>
                 <c:ChoiceButton Style="{DynamicResource Lunar.Style.Segment}" GroupName="Lunar.Settings.TranslateTarget" Content="{Binding Label}"
                              IsChosen="{Binding IsSelected}" Command="{Binding Command}" automation:AutomationProperties.Name="{Binding Label}" />
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+            </c:PlainItems.ItemTemplate>
+          </c:PlainItems>
         </c:SettingRow>
         <StackPanel Margin="0,12">
           <TextBlock Text="{res:Text Translate.KeyHeading}" Style="{DynamicResource Lunar.Text.Body}" />

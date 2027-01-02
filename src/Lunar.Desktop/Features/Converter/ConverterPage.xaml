@@ -140,8 +140,8 @@
 
             <ScrollViewer x:Name="ListScroll" MaxHeight="130" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
                           Visibility="{Binding HasItems, Converter={StaticResource BoolToVisible}}" nav:SwiperView.BlocksSwipe="True">
-              <ItemsControl x:Name="FileList" ItemsSource="{Binding Items}" Focusable="False" Margin="6">
-                <ItemsControl.ItemTemplate>
+              <c:PlainItems x:Name="FileList" ItemsSource="{Binding Items}" Focusable="False" Margin="6">
+                <c:PlainItems.ItemTemplate>
                   <DataTemplate>
                     <Grid Margin="0,2" automation:AutomationProperties.Name="{Binding AutomationName}" ToolTip="{Binding FullPath}">
                       <Grid.ColumnDefinitions>
@@ -171,8 +171,8 @@
                       <c:IconButton Grid.Column="1" Glyph="&#xE711;" Label="{res:Text Conv.RemoveFromList}" Command="{Binding RemoveCommand}" Width="28" Height="28" VerticalAlignment="Top" />
                     </Grid>
                   </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+                </c:PlainItems.ItemTemplate>
+              </c:PlainItems>
             </ScrollViewer>
           </Grid>
         </Border>
@@ -191,8 +191,8 @@
                        automation:AutomationProperties.LiveSetting="Polite" />
           </DockPanel>
           <c:InlineError x:Name="QueueError" Message="{Binding ErrorMessage}" DismissCommand="{Binding DismissErrorCommand}" Margin="0,0,0,6" />
-          <ItemsControl x:Name="JobList" ItemsSource="{Binding Rows}" Focusable="False">
-            <ItemsControl.ItemTemplate>
+          <c:PlainItems x:Name="JobList" ItemsSource="{Binding Rows}" Focusable="False">
+            <c:PlainItems.ItemTemplate>
               <DataTemplate>
                 <Border Margin="0,0,0,6" Padding="10" CornerRadius="14" BorderThickness="1" BorderBrush="{DynamicResource Lunar.Brush.Border}"
                         Background="{DynamicResource Lunar.Brush.Surface}" automation:AutomationProperties.Name="{Binding AutomationName}" ToolTip="{Binding FirstOutputPath}">
@@ -217,8 +217,8 @@
                   </StackPanel>
                 </Border>
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+            </c:PlainItems.ItemTemplate>
+          </c:PlainItems>
         </StackPanel>
 
         </StackPanel>
@@ -241,21 +241,21 @@
           </Border>
           <TextBlock Text="{res:Text X.PickAFormat}" Style="{DynamicResource Lunar.Text.Subtitle}" VerticalAlignment="Center" />
         </StackPanel>
-        <ItemsControl x:Name="FormatList" ItemsSource="{Binding Targets}" Focusable="False" ItemsPanel="{StaticResource WrapPanelTemplate}">
-          <ItemsControl.ItemTemplate>
+        <c:PlainItems x:Name="FormatList" ItemsSource="{Binding Targets}" Focusable="False" ItemsPanel="{StaticResource WrapPanelTemplate}">
+          <c:PlainItems.ItemTemplate>
             <DataTemplate>
               <Button Content="{Binding Label}" Command="{Binding SelectCommand}" Style="{StaticResource FormatButton}" ToolTip="{Binding Note}"
                       automation:AutomationProperties.Name="{Binding AutomationName}" />
             </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <ItemsControl x:Name="NoticeList" ItemsSource="{Binding Options.Notices}" Focusable="False" Margin="0,2,0,0" Visibility="{Binding Options.HasNotices, Converter={StaticResource BoolToVisible}}">
-          <ItemsControl.ItemTemplate>
+          </c:PlainItems.ItemTemplate>
+        </c:PlainItems>
+        <c:PlainItems x:Name="NoticeList" ItemsSource="{Binding Options.Notices}" Focusable="False" Margin="0,2,0,0" Visibility="{Binding Options.HasNotices, Converter={StaticResource BoolToVisible}}">
+          <c:PlainItems.ItemTemplate>
             <DataTemplate>
               <TextBlock Text="{Binding}" Style="{DynamicResource Lunar.Text.Caption}" TextWrapping="Wrap" Margin="0,0,0,4" />
             </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+          </c:PlainItems.ItemTemplate>
+        </c:PlainItems>
 
         </StackPanel>
 
@@ -280,12 +280,12 @@
 
             <StackPanel x:Name="BackgroundBlock" Visibility="{Binding ShowBackground, Converter={StaticResource BoolToVisible}}">
               <TextBlock Text="{res:Text X.BackgroundForTransparentAreas}" Style="{StaticResource OptionLabel}" />
-              <ItemsControl ItemsSource="{Binding Background.Options}" ItemTemplate="{StaticResource ChoiceButton}" ItemsPanel="{StaticResource WrapPanelTemplate}" Focusable="False" />
+              <c:PlainItems ItemsSource="{Binding Background.Options}" ItemTemplate="{StaticResource ChoiceButton}" ItemsPanel="{StaticResource WrapPanelTemplate}" Focusable="False" />
             </StackPanel>
 
             <StackPanel x:Name="PdfBlock" Visibility="{Binding ShowPdf, Converter={StaticResource BoolToVisible}}">
               <TextBlock Text="{res:Text X.ResolutionPixelsPerInch}" Style="{StaticResource OptionLabel}" />
-              <ItemsControl ItemsSource="{Binding Dpi.Options}" ItemTemplate="{StaticResource ChoiceButton}" ItemsPanel="{StaticResource WrapPanelTemplate}" Focusable="False" />
+              <c:PlainItems ItemsSource="{Binding Dpi.Options}" ItemTemplate="{StaticResource ChoiceButton}" ItemsPanel="{StaticResource WrapPanelTemplate}" Focusable="False" />
               <TextBlock Text="{res:Text X.PagesEmptyMeansEveryPage}" Style="{StaticResource OptionLabel}" />
               <TextBox x:Name="PagesBox" Text="{Binding PagesText, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" Style="{DynamicResource Lunar.Style.TextBox}"
                        automation:AutomationProperties.Name="{res:Text X.PagesToConvert}" />
@@ -298,17 +298,17 @@
 
             <StackPanel x:Name="LayoutBlock" Visibility="{Binding ShowLayout, Converter={StaticResource BoolToVisible}}">
               <TextBlock Text="{res:Text X.PageSize}" Style="{StaticResource OptionLabel}" />
-              <ItemsControl ItemsSource="{Binding PageSizes.Options}" ItemTemplate="{StaticResource ChoiceButton}" ItemsPanel="{StaticResource WrapPanelTemplate}" Focusable="False" />
+              <c:PlainItems ItemsSource="{Binding PageSizes.Options}" ItemTemplate="{StaticResource ChoiceButton}" ItemsPanel="{StaticResource WrapPanelTemplate}" Focusable="False" />
               <TextBlock Text="{res:Text X.Margin}" Style="{StaticResource OptionLabel}" />
-              <ItemsControl ItemsSource="{Binding Margins.Options}" ItemTemplate="{StaticResource ChoiceButton}" ItemsPanel="{StaticResource WrapPanelTemplate}" Focusable="False" />
+              <c:PlainItems ItemsSource="{Binding Margins.Options}" ItemTemplate="{StaticResource ChoiceButton}" ItemsPanel="{StaticResource WrapPanelTemplate}" Focusable="False" />
               <TextBlock Text="{res:Text X.PictureOnThePage}" Style="{StaticResource OptionLabel}" />
-              <ItemsControl ItemsSource="{Binding Fits.Options}" ItemTemplate="{StaticResource ChoiceButton}" ItemsPanel="{StaticResource WrapPanelTemplate}" Focusable="False" />
+              <c:PlainItems ItemsSource="{Binding Fits.Options}" ItemTemplate="{StaticResource ChoiceButton}" ItemsPanel="{StaticResource WrapPanelTemplate}" Focusable="False" />
             </StackPanel>
 
             <!-- If a result's name is taken. -->
             <StackPanel x:Name="CollisionBlock">
               <TextBlock Text="{res:Text X.IfAResultSName}" Style="{StaticResource OptionLabel}" />
-              <ItemsControl ItemsSource="{Binding Collisions.Options}" ItemTemplate="{StaticResource ChoiceButton}" ItemsPanel="{StaticResource WrapPanelTemplate}" Focusable="False" />
+              <c:PlainItems ItemsSource="{Binding Collisions.Options}" ItemTemplate="{StaticResource ChoiceButton}" ItemsPanel="{StaticResource WrapPanelTemplate}" Focusable="False" />
               <TextBlock x:Name="OverwriteWarning" Text="{res:Text X.ExistingResultsWithTheSame}"
                          Style="{DynamicResource Lunar.Text.Error}" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="{Binding ShowOverwriteWarning, Converter={StaticResource BoolToVisible}}" />
             </StackPanel>

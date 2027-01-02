@@ -116,6 +116,20 @@ internal sealed class DockRig : IDisposable
         }
     }
 
+    /// <summary>A popup, as any menu is one: on a PC with an accessibility client, that client listens to Lunar from here on.</summary>
+    public static void WakeAccessibility()
+    {
+        var at = new System.Windows.Controls.Button();
+        var window = new Window { Content = at, Width = 200, Height = 100, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false };
+        window.Show();
+        var popup = new System.Windows.Controls.Primitives.Popup { PlacementTarget = at, Child = new System.Windows.Controls.TextBlock { Text = "x" }, IsOpen = true };
+        Pump();
+        Thread.Sleep(300);
+        Pump();
+        popup.IsOpen = false;
+        window.Close();
+    }
+
     /// <summary>Whether it goes away: on a busy PC something that is just ending may still hold it for a moment.</summary>
     public static bool IsGone(WeakReference thing)
     {

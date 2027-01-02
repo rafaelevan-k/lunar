@@ -35,6 +35,8 @@ public sealed class IslandPartTests(ITestOutputHelper output)
         foreach (var source in new[] { "Themes/Colors.Dark.xaml", "Themes/Typography.xaml", "Themes/Spacing.xaml", "Themes/Components.xaml", "Controls/ControlStyles.xaml" })
             app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(source, UriKind.Relative) });
 
+        DockRig.WakeAccessibility();
+
         void Post(Action work)
         {
             if (ui.CheckAccess())
