@@ -1216,6 +1216,11 @@ public sealed partial class SettingsWindowTests
         Pump();
         Assert.Equal((false, true, true), (rig.Service.Current.Tray.Usage, rig.Service.Current.Tray.BrowserDownloads, rig.Service.Current.Tray.SteamDownloads));
         Assert.Equal([false, true], ((SettingsViewModel)rig.Window.DataContext).TrayCorners.Select(c => c.IsSelected));
+        Assert.False(rig.Window.TrayUsageCornerList.IsEnabled); // there is no such panel now
+        ((SettingsViewModel)rig.Window.DataContext).TrayUsageCorners[1].Command.Execute(null);
+        Pump();
+        Assert.Equal(TrayCorner.UpperRight, rig.Service.Current.Tray.UsageCorner);
+        Assert.Equal([false, true], ((SettingsViewModel)rig.Window.DataContext).TrayUsageCorners.Select(c => c.IsSelected));
     });
 
     [Fact]

@@ -36,7 +36,10 @@ public sealed class TrayPartTests
 
         rig.Change(t => t with { Enabled = false });
         Assert.Null(rig.Part.Window);
-        Assert.True(rig.Backdrop.Watches.Single().IsDisposed);
+        Assert.Null(rig.Part.Usage);
+        Assert.Equal(2, rig.Backdrop.Watches.Count);
+        Assert.All(rig.Backdrop.Watches, watch => Assert.True(watch.IsDisposed));
+        Assert.Empty(rig.Happened); // nothing is kept free at the lower edge
         Assert.Equal((0, 0, false, null), (rig.Displays.Listeners, rig.Fullscreen.Listeners, rig.Power.Runs, rig.Minute.Pending));
     });
 
@@ -64,6 +67,87 @@ public sealed class TrayPartTests
         Assert.Equal(display.WorkArea.Y + Px(8), glass.Y, 1.0);
     });
 
+    [Fact]
+    public void TheTwoPanelsStandSideBySideOrInCornersOfTheirOwn() => RunOnSta(() =>
+    {
+        using var rig = new TrayRig();
+        rig.Start();
+        var (icons, usage) = (rig.GlassArea(), rig.GlassArea(rig.Usage));
+        Assert.Equal(icons.X - Px(8), usage.Right, 2.0);
+        Assert.Equal((icons.Y, icons.Bottom), (usage.Y, usage.Bottom));
+
+        rig.Power.Tell(new PowerReading(false, 50)); // one icon more: the usage panel makes room
+        DockRig.Pump();
+        DockRig.Pump();
+        Assert.Equal(rig.GlassArea().X - Px(8), rig.GlassArea(rig.Usage).Right, 2.0);
+
+        var display = rig.Displays.All[0];
+        rig.Change(t => t with { UsageCorner = TrayCorner.UpperRight });
+        usage = rig.GlassArea(rig.Usage);
+        Assert.Equal(display.WorkArea.Right - Px(12), usage.Right, 1.0);
+        Assert.Equal((display.WorkArea.Y + Px(8), Px(36)), (usage.Y, usage.Height));
+        Assert.Equal((true, false), (rig.Usage.IsSlim, rig.Window.IsSlim));
+        Assert.Equal(Px(58), rig.GlassArea().Height, 1.0);
+    });
+
+    [Fact]
+    public void AtTheUpperEdgeWindowsKeepsAStripFreeForAsLongAsAPanelIsThere() => RunOnSta(() =>
+    {
+        using var rig = new TrayRig();
+        rig.Start();
+        var high = Px(48);
+        rig.Change(t => t with { Corner = TrayCorner.UpperRight });
+        DockRig.Until(() => rig.Part.Settled.IsCompleted);
+        Assert.Equal(["ours", "upper strip " + high], rig.Happened); // no part of Lunar may see it without knowing whose it is
+        Assert.Equal(high, rig.Told!.Height);
+        Assert.Equal(Visibility.Visible, rig.Window.SlimClock.Visibility);
+
+        rig.Change(t => t with { UsageCorner = TrayCorner.UpperRight });
+        rig.Fullscreen.Fill(DockRig.Main);
+        DockRig.Pump();
+        rig.Fullscreen.Fill(null);
+        DockRig.Pump();
+        rig.Change(t => t with { Corner = TrayCorner.LowerRight }); // the other one is still there
+        Assert.Equal(2, rig.Happened.Count);
+
+        rig.Change(t => t with { Usage = false });
+        DockRig.Until(() => rig.Part.Settled.IsCompleted);
+        Assert.Equal(["strip back", "nobody's"], rig.Happened.Skip(2));
+
+        rig.Change(t => t with { Corner = TrayCorner.UpperRight });
+        DockRig.Until(() => rig.Part.Settled.IsCompleted);
+        rig.Change(t => t with { Enabled = false });
+        DockRig.Until(() => rig.Part.Settled.IsCompleted);
+        Assert.Null(rig.Strip.Height);
+        Assert.Null(rig.Told);
+    });
+
+    [Fact]
+    public void AWindowThatWindowsPushesAwayComesBack() => RunOnSta(() =>
+    {
+        using var rig = new TrayRig(tray: new TraySettings { Corner = TrayCorner.UpperRight, UsageCorner = TrayCorner.UpperRight });
+        rig.Start();
+        var before = (rig.GlassArea(), rig.GlassArea(rig.Usage));
+        foreach (var window in new TrayPanelWindow[] { rig.Window, rig.Usage })
+            Assert.True(SetWindowPos(new WindowInteropHelper(window).Handle, 0, (int)(window.Left * DockRig.Dpi / 96), 60, 0, 0, 0x0001 | 0x0004 | 0x0010)); // as it does when a strip is kept free
+        Assert.NotEqual(before, (rig.GlassArea(), rig.GlassArea(rig.Usage)));
+        DockRig.Until(() => before == (rig.GlassArea(), rig.GlassArea(rig.Usage)));
+    });
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
+
+    [Fact]
+    public void WithoutAStripThePanelIsThereAllTheSame() => RunOnSta(() =>
+    {
+        using var rig = new TrayRig(tray: new TraySettings { Corner = TrayCorner.UpperRight });
+        rig.Strip.Refuses = true;
+        rig.Start();
+        DockRig.Until(() => rig.Part.Settled.IsCompleted);
+        Assert.Null(rig.Told);
+        Assert.True(rig.Window.IsVisible);
+    });
+
     [Theory]
     [InlineData(96)]
     [InlineData(120)]
@@ -73,7 +157,7 @@ public sealed class TrayPartTests
         var display = new DisplayInfo("a", true, new PixelRect(0, 0, 1920, 1080), new PixelRect(0, 0, 1920, 1080 - (dpi / 2)), dpi, dpi);
         foreach (var corner in Enum.GetValues<TrayCorner>())
         {
-            var window = TrayLayout.Place(display, corner, taskbarAway: false, taskbarSlides: false);
+            var window = TrayLayout.Place(display, corner, 560, 0, taskbarAway: false, taskbarSlides: false);
             var glass = TrayLayout.Glass(display, window, corner, 300, 58);
             Assert.True(glass.X >= 0 && glass.Right <= display.WorkArea.Right && glass.Y >= 0 && glass.Bottom <= display.WorkArea.Bottom);
             Assert.Equal(300 * dpi / 96, glass.Width, 1.0);
@@ -111,15 +195,22 @@ public sealed class TrayPartTests
         rig.Start();
         Assert.True(told > 0);
         var beside = rig.Part.BesideDock;
-        Assert.Equal(rig.Window.Glass.ActualWidth + TrayLayout.Beside, beside);
+        Assert.Equal(rig.Window.Glass.ActualWidth + TrayLayout.Gap + rig.Usage.Glass.ActualWidth + TrayLayout.Beside, beside);
 
         var display = DockRig.Display("a", 96);
-        var dock = (DockLayout.Capacity(display, beside) * 48) + 10;
-        Assert.True((1920 - dock) / 2 > beside + DockLayout.Room - 1); // also when its icons grow
+        var full = (DockLayout.Capacity(display, beside) * 48) + 10 + (2 * DockLayout.Room); // with the room for icons that grow
+        var place = DockLayout.Place(display, full, beside, overTaskbar: false);
+        var edge = display.Bounds.X;
+        Assert.True(place.X >= edge && place.Right <= display.Bounds.Right - beside + 1, $"{place} beside {beside}"); // it went left of the middle
+        Assert.True(place.X - edge < (1920 - place.Width) / 2);
+        Assert.Equal((1920 - 400) / 2, DockLayout.Place(display, 400, beside, overTaskbar: false).X - edge); // a short one stays in the middle
         Assert.True(DockLayout.Capacity(display, beside) < DockLayout.Capacity(display));
 
         rig.Change(t => t with { Corner = TrayCorner.UpperRight });
+        Assert.Equal(rig.Usage.Glass.ActualWidth + TrayLayout.Beside, rig.Part.BesideDock);
+        rig.Change(t => t with { UsageCorner = TrayCorner.UpperRight });
         Assert.Equal(0, rig.Part.BesideDock);
+        rig.Change(t => t with { UsageCorner = TrayCorner.LowerRight });
         rig.Change(t => t with { Corner = TrayCorner.LowerRight });
         rig.Change(t => t with { Enabled = false });
         Assert.Equal(0, rig.Part.BesideDock);

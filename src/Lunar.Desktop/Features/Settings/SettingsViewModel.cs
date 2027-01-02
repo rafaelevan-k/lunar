@@ -45,6 +45,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private readonly SettingLevel _trayTransparency;
     private readonly SettingLevel _islandTransparency;
     private IReadOnlyList<SettingsChoice> _trayCorners = [];
+    private IReadOnlyList<SettingsChoice> _trayUsageCorners = [];
 
     private IReadOnlyList<SettingsChoice> _themes = [];
     private IReadOnlyList<IslandStyleChoice> _islandStyles = [];
@@ -245,6 +246,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>The corners the tray can be in (ADR-0049).</summary>
     public IReadOnlyList<SettingsChoice> TrayCorners => _trayCorners;
+
+    /// <summary>The same for the panel with RAM, CPU and GPU (ADR-0050).</summary>
+    public IReadOnlyList<SettingsChoice> TrayUsageCorners => _trayUsageCorners;
 
     /// <summary>How clear the glass of the tray is, in percent. Saved while the slider moves.</summary>
     public double TrayTransparency
@@ -635,6 +639,11 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
             TrayCornerChoice(Strings.Get("Settings.TrayLowerRight"), TrayCorner.LowerRight, current),
             TrayCornerChoice(Strings.Get("Settings.TrayUpperRight"), TrayCorner.UpperRight, current)
         ];
+        _trayUsageCorners =
+        [
+            UsageCornerChoice(Strings.Get("Settings.TrayLowerRight"), TrayCorner.LowerRight, current),
+            UsageCornerChoice(Strings.Get("Settings.TrayUpperRight"), TrayCorner.UpperRight, current)
+        ];
         _eyes =
         [
             EyesChoice(Strings.Get("Settings.EyesWhileClosed"), EyesVisibility.WhileClosed, current),
@@ -676,6 +685,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     private SettingsChoice TrayCornerChoice(string label, TrayCorner value, LunarSettings current) =>
         new(label, current.Tray.Corner == value, Save(s => s with { Tray = s.Tray with { Corner = value } }, _lifetime.Token));
+
+    private SettingsChoice UsageCornerChoice(string label, TrayCorner value, LunarSettings current) =>
+        new(label, current.Tray.UsageCorner == value, Save(s => s with { Tray = s.Tray with { UsageCorner = value } }, _lifetime.Token));
 
     private SettingsChoice EyesChoice(string label, EyesVisibility value, LunarSettings current) =>
         new(label, current.Appearance.Eyes == value, Save(s => s with { Appearance = s.Appearance with { Eyes = value } }, _lifetime.Token));

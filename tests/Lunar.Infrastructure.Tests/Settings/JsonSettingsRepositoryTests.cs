@@ -814,13 +814,13 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
             Island = Custom().Island with { Enabled = false },
             Appearance = Custom().Appearance with { IslandSurface = IslandSurface.Glass, IslandTransparency = 15 },
             Dock = new DockSettings { Transparency = 35 },
-            Tray = new TraySettings { Enabled = true, Corner = TrayCorner.UpperRight, Transparency = 85, Usage = false, BrowserDownloads = true, SteamDownloads = true }
+            Tray = new TraySettings { Enabled = true, Corner = TrayCorner.UpperRight, UsageCorner = TrayCorner.UpperRight, Transparency = 85, Usage = false, BrowserDownloads = true, SteamDownloads = true }
         };
         var repository = Create();
         Assert.True((await repository.SaveAsync(chosen, Token)).IsSuccess);
         Assert.Equal(chosen, (await repository.LoadAsync(Token)).Value.Settings); // each transparency has its own value
 
-        WriteRaw(MainPath, """{ "schemaVersion": 1, "island": { "enabled": 0 }, "appearance": { "islandSurface": "Wood", "islandTransparency": 900 }, "tray": { "corner": 1, "transparency": -4, "usage": "x" } }""");
+        WriteRaw(MainPath, """{ "schemaVersion": 1, "island": { "enabled": 0 }, "appearance": { "islandSurface": "Wood", "islandTransparency": 900 }, "tray": { "corner": 1, "usageCorner": "Middle", "transparency": -4, "usage": "x" } }""");
         var wrong = await Create().LoadAsync(Token);
         Assert.Equal(SettingsRecovery.ValuesReset, wrong.Value.Recovery);
         Assert.Equal(LunarSettings.Defaults.Tray, wrong.Value.Settings.Tray);

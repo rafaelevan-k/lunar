@@ -76,14 +76,14 @@ public sealed class DockPartTests
     public void ItStandsInTheMiddleOfTheLowerEdgeAtAnyScale(int dpi)
     {
         var display = DockRig.Display(DockRig.Main, dpi);
-        var place = DockLayout.Place(display, 500, overTaskbar: false);
+        var place = DockLayout.Place(display, 500, 0, overTaskbar: false);
 
         Assert.Equal(display.Bounds.Bottom, place.Bottom);
         Assert.InRange(place.X + (place.Width / 2.0) - (display.Bounds.X + (display.Bounds.Width / 2.0)), -1, 1);
         Assert.Equal(Math.Round(500 * dpi / 96.0), place.Width);
         // The glass and the space around it fit into the strip.
         Assert.Equal(Math.Ceiling(70 * dpi / 96.0), DockLayout.StripHeight(display));
-        Assert.Equal(display.WorkArea.Bottom, DockLayout.Place(display, 500, overTaskbar: true).Bottom);
+        Assert.Equal(display.WorkArea.Bottom, DockLayout.Place(display, 500, 0, overTaskbar: true).Bottom);
     }
 
     [Fact]
@@ -249,7 +249,9 @@ public sealed class DockPartTests
         rig.Window.PlaceAgain(); // what its DpiChanged calls; this test run has one scale only
         DockRig.Pump();
 
-        Assert.Equal((left, top, width), (rig.Window.Left, rig.Window.Top, rig.Window.ActualWidth));
+        Assert.Equal(width, rig.Window.ActualWidth);
+        Assert.Equal(left, rig.Window.Left, 0.5); // less than a pixel is no other place
+        Assert.Equal(top, rig.Window.Top, 0.5);
     });
 
     private static double Middle(Window window) => (window.Left + (window.ActualWidth / 2)) * DockRig.Dpi / 96;

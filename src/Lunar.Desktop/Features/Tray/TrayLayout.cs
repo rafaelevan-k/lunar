@@ -7,12 +7,19 @@ namespace Lunar.Desktop.Features.Tray;
 /// <summary>Sizes of the floating tray and where it stands (ADR-0049). Units of the window unless it says pixels. Pure.</summary>
 internal static class TrayLayout
 {
-    /// <summary>The window has room for the widest and highest tray, so it stays where it is while the glass in it gets wider or higher.</summary>
+    /// <summary>The window has room for the widest panel, so it stays where it is while the glass in it gets wider.</summary>
     public const double WindowWidth = 560;
+    public const double UsageWindowWidth = 340;
     public const double WindowHeight = 220;
 
-    /// <summary>As high as the dock, which it stands beside.</summary>
+    /// <summary>At the lower edge a panel is as high as the dock, which it stands beside.</summary>
     public const double RowHeight = DockLayout.PaneHeight;
+
+    /// <summary>At the upper edge it is as high as the closed island (ADR-0050).</summary>
+    public const double SlimHeight = Shell.IslandLayout.IdleHeight;
+
+    /// <summary>Between the two panels in the same corner.</summary>
+    public const double Gap = 8;
 
     /// <summary>Between the glass and the right edge of the display.</summary>
     public const double Beside = 12;
@@ -23,15 +30,26 @@ internal static class TrayLayout
     /// <summary>How high the Windows taskbar is when it slides in; the tray stays above it.</summary>
     private const double Taskbar = 48;
 
-    /// <summary>The window in its corner, in pixels.</summary>
-    /// <param name="taskbarAway">The dock stands in place of the taskbar: the tray stands beside it.</param>
-    /// <param name="taskbarSlides">The user lets the taskbar hide itself: it comes and goes.</param>
-    public static PixelRect Place(DisplayInfo display, TrayCorner corner, bool taskbarAway, bool taskbarSlides)
+    public static double PaneHeight(TrayCorner corner) => corner == TrayCorner.UpperRight ? SlimHeight : RowHeight;
+
+    /// <summary>What is kept free at the upper edge for a panel there, in pixels: windows begin a little below the glass.</summary>
+    public static int UpperStrip(DisplayInfo display)
     {
         ArgumentNullException.ThrowIfNull(display);
-        var width = Pixels(WindowWidth, display.ScaleX);
+        return (int)Math.Ceiling((Edge + SlimHeight + DockLayout.Above) * display.ScaleY);
+    }
+
+    /// <summary>The window in its corner, in pixels.</summary>
+    /// <param name="windowWidth">In units of the window.</param>
+    /// <param name="beside">What the other panel takes at the right of this one, in units of the window.</param>
+    /// <param name="taskbarAway">The dock stands in place of the taskbar: the tray stands beside it.</param>
+    /// <param name="taskbarSlides">The user lets the taskbar hide itself: it comes and goes.</param>
+    public static PixelRect Place(DisplayInfo display, TrayCorner corner, double windowWidth, double beside, bool taskbarAway, bool taskbarSlides)
+    {
+        ArgumentNullException.ThrowIfNull(display);
+        var width = Pixels(windowWidth, display.ScaleX);
         var height = Pixels(WindowHeight, display.ScaleY);
-        var left = display.WorkArea.Right - width;
+        var left = display.WorkArea.Right - width - Pixels(beside, display.ScaleX);
         if (corner == TrayCorner.UpperRight)
             return new PixelRect(left, display.WorkArea.Y, width, height);
         var bottom = taskbarAway ? display.Bounds.Bottom

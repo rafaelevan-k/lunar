@@ -199,7 +199,11 @@ public sealed record TraySettings
     /// <summary>Off by default.</summary>
     public bool Enabled { get; init; }
 
+    /// <summary>Where the panel with the clock, Wi-Fi, the battery and the other icons stands.</summary>
     public TrayCorner Corner { get; init; } = TrayCorner.LowerRight;
+
+    /// <summary>Where the panel with RAM, CPU and GPU stands (ADR-0050).</summary>
+    public TrayCorner UsageCorner { get; init; } = TrayCorner.LowerRight;
 
     /// <summary>How clear the glass is, in percent: 0 is solid, 100 is clear.</summary>
     public int Transparency { get; init; } = SettingsRules.DefaultTransparency;

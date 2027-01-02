@@ -114,6 +114,7 @@ internal static class SettingsSerializer
             {
                 Enabled = Bool(tray, "enabled", defaults.Tray.Enabled, ref reset),
                 Corner = Name(tray, "corner", defaults.Tray.Corner, ref reset),
+                UsageCorner = Name(tray, "usageCorner", defaults.Tray.UsageCorner, ref reset),
                 Transparency = Int(tray, "transparency", defaults.Tray.Transparency, ref reset),
                 Usage = Bool(tray, "usage", defaults.Tray.Usage, ref reset),
                 BrowserDownloads = Bool(tray, "browserDownloads", defaults.Tray.BrowserDownloads, ref reset),
@@ -210,6 +211,7 @@ internal static class SettingsSerializer
             {
                 ["enabled"] = settings.Tray.Enabled,
                 ["corner"] = settings.Tray.Corner.ToString(),
+                ["usageCorner"] = settings.Tray.UsageCorner.ToString(),
                 ["transparency"] = settings.Tray.Transparency,
                 ["usage"] = settings.Tray.Usage,
                 ["browserDownloads"] = settings.Tray.BrowserDownloads,

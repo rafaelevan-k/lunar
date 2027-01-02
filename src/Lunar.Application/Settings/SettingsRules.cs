@@ -84,6 +84,7 @@ public static class SettingsRules
     private static TraySettings NormalizeTray(TraySettings tray) => tray with
     {
         Corner = Enum.IsDefined(tray.Corner) ? tray.Corner : TrayCorner.LowerRight,
+        UsageCorner = Enum.IsDefined(tray.UsageCorner) ? tray.UsageCorner : TrayCorner.LowerRight,
         Transparency = Transparency(tray.Transparency)
     };
 

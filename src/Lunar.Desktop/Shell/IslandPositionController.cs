@@ -29,6 +29,7 @@ public sealed class IslandPositionController : IDisposable
     private readonly IslandViewModel _viewModel;
     private readonly IWindowEnvironment _environment;
     private readonly IDiagnosticLog _log;
+    private readonly PlaceKeeper _keeper;
     private IslandSettings _preference;
     private Lunar.Application.Settings.Models.IslandStyle _style;
     private bool _started;
@@ -51,6 +52,7 @@ public sealed class IslandPositionController : IDisposable
         _environment = environment;
         _log = log;
         _preference = preference;
+        _keeper = new PlaceKeeper(window, Apply);
     }
 
     /// <summary>
@@ -134,10 +136,7 @@ public sealed class IslandPositionController : IDisposable
         var dpi = VisualTreeHelper.GetDpi(_window);
         var (left, top) = ToWindowOrigin(rect, dpi.DpiScaleX, dpi.DpiScaleY);
         left -= IslandLayout.MotionRoom; // the window's transparent room beside the island (ADR-0035)
-        if (_window.Left != left)
-            _window.Left = left;
-        if (_window.Top != top)
-            _window.Top = top;
+        _keeper.MoveTo(left, top);
         Log(DiagnosticLevel.Debug, "island.position.applied", "Apply");
     }
 
@@ -163,6 +162,7 @@ public sealed class IslandPositionController : IDisposable
         if (_disposed)
             return;
         _disposed = true;
+        _keeper.LetGo();
         _environment.DisplaysChanged -= OnDisplaysChanged;
         _window.DpiChanged -= OnWindowDpiChanged;
         _window.ViewContentChanged -= OnLayoutInputChanged;

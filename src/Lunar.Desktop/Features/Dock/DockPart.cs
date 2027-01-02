@@ -307,7 +307,7 @@ internal sealed class DockPart : IDisposable
         var display = Display();
         _viewModel!.Capacity = DockLayout.Capacity(display, _beside);
         var width = _window.WantedWidth();
-        _window.MoveTo(DockLayout.Place(display, width, overTaskbar: !_taskbar.IsAway), width);
+        _window.MoveTo(DockLayout.Place(display, width, _beside, overTaskbar: !_taskbar.IsAway), width);
     }
 
     // Only while the taskbar is away: otherwise the dock stands above it and the strip would be a second one.
@@ -322,7 +322,7 @@ internal sealed class DockPart : IDisposable
             return;
         var handle = new WindowInteropHelper(_window).EnsureHandle();
         _reserved = (display, height);
-        var reserved = await Task.Run(() => _strip.Reserve(handle, display, height));
+        var reserved = await Task.Run(() => _strip.Reserve(handle, display, StripEdge.Lower, height));
         if (reserved.IsFailure)
             _log?.Write(new DiagnosticEvent(DiagnosticLevel.Warning, "dock.strip.failed", nameof(DockPart), "Reserve", reserved.Error!.Code));
     }

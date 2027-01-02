@@ -131,6 +131,7 @@ public static class ServiceRegistration
         services.AddKeyedSingleton<IGlobalShortcut>("dock", (sp, _) => new Lunar.Windows.Shell.WindowsGlobalShortcut(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<IMemoryRelease, Lunar.Windows.Environment.WindowsMemoryRelease>();
         services.AddSingleton<IScreenStrip>(_ => new Lunar.Windows.Shell.WindowsScreenStrip());
+        services.AddKeyedSingleton<IScreenStrip>("tray", (_, _) => new Lunar.Windows.Shell.WindowsScreenStrip()); // at the upper edge (ADR-0050)
 
         // The apps in the dock (ADR-0049). Nothing is followed or read before the dock is turned on.
         services.AddSingleton<IAppWindows>(sp => new Lunar.Windows.Dock.WindowsAppWindows(sp.GetRequiredService<IDiagnosticLog>()));
@@ -242,7 +243,8 @@ public static class ServiceRegistration
         services.AddSingleton<IFilePicker, WindowsFilePicker>();
         services.AddSingleton<IFolderPicker, WindowsFolderPicker>();
         // Shared by the island, the dock and the tray; neither listens while none of them is there (FE-79).
-        services.AddSingleton<IWindowEnvironment>(sp => new Lunar.Application.Shell.SharedWindowEnvironment(() => new MonitorInfoProvider(sp.GetRequiredService<IDiagnosticLog>())));
+        services.AddSingleton(sp => new Lunar.Application.Shell.SharedWindowEnvironment(() => new MonitorInfoProvider(sp.GetRequiredService<IDiagnosticLog>())));
+        services.AddSingleton<IWindowEnvironment>(sp => sp.GetRequiredService<Lunar.Application.Shell.SharedWindowEnvironment>());
         services.AddSingleton<ISystemSettingsLauncher>(sp => new WindowsSettingsLauncher(sp.GetRequiredService<IDiagnosticLog>()));
         // Every Lunar window is hidden from screen sharing, screenshots and recordings, always (ADR-0019, BE-35, FE-30).
         services.AddSingleton<ICaptureExclusion>(sp => new WindowsCaptureExclusion(sp.GetRequiredService<IDiagnosticLog>()));

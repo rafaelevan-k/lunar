@@ -27,11 +27,11 @@ internal static class DockLayout
     public const double WindowHeight = Room + PaneHeight + Below;
 
     /// <summary>The widest the glass gets on this display.</summary>
-    /// <param name="beside">What the tray takes at the right of the same strip. The dock stays in the middle, so it is kept free on both sides.</param>
+    /// <param name="beside">What the tray takes at the right of the same strip. The dock leaves the middle when it has to (ADR-0050).</param>
     public static double MaxPaneWidth(DisplayInfo display, double beside = 0)
     {
         ArgumentNullException.ThrowIfNull(display);
-        return Math.Max(IconSize + (2 * Padding), (display.Bounds.Width / display.ScaleX) - (2 * (Room + beside)));
+        return Math.Max(IconSize + (2 * Padding), (display.Bounds.Width / display.ScaleX) - (2 * Room) - beside);
     }
 
     /// <summary>How many icons fit, Start included.</summary>
@@ -44,14 +44,17 @@ internal static class DockLayout
         return (int)Math.Ceiling((Above + PaneHeight + Below) * display.ScaleY);
     }
 
-    /// <summary>The window in the middle of the lower edge, in pixels.</summary>
+    /// <summary>The window in the middle of the lower edge, or as far left of it as the tray needs, in pixels.</summary>
+    /// <param name="beside">What the tray takes at the right of the same strip, in units of the window.</param>
     /// <param name="overTaskbar">The Windows taskbar did not step aside: the dock stands above it.</param>
-    public static PixelRect Place(DisplayInfo display, double windowWidth, bool overTaskbar)
+    public static PixelRect Place(DisplayInfo display, double windowWidth, double beside, bool overTaskbar)
     {
         ArgumentNullException.ThrowIfNull(display);
         var width = (int)Math.Round(windowWidth * display.ScaleX, MidpointRounding.AwayFromZero);
         var height = (int)Math.Round(WindowHeight * display.ScaleY, MidpointRounding.AwayFromZero);
         var bottom = overTaskbar ? display.WorkArea.Bottom : display.Bounds.Bottom;
-        return new PixelRect(display.Bounds.X + ((display.Bounds.Width - width) / 2), bottom - height, width, height);
+        var middle = display.Bounds.X + ((display.Bounds.Width - width) / 2);
+        var left = Math.Max(display.Bounds.X, Math.Min(middle, display.Bounds.Right - (int)Math.Ceiling(beside * display.ScaleX) - width));
+        return new PixelRect(left, bottom - height, width, height);
     }
 }

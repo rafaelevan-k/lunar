@@ -7,17 +7,15 @@ using Lunar.Desktop.Glass;
 
 namespace Lunar.Desktop.Features.Tray;
 
-/// <summary>The window of the floating tray (ADR-0049, FE-80). Window mechanics only; <see cref="TrayPart"/> says where it stands.</summary>
-public partial class TrayWindow : GlassWindow
+/// <summary>The panel of the floating tray with the clock and the icons (ADR-0049, ADR-0050).</summary>
+public partial class TrayWindow : TrayPanelWindow
 {
     private const double FullCharge = 18;
 
     public TrayWindow()
     {
         InitializeComponent();
-        Width = TrayLayout.WindowWidth;
-        Height = TrayLayout.WindowHeight;
-        Pane.SizeChanged += (_, _) => FollowBehind();
+        Prepare(TrayLayout.WindowWidth);
         DataContextChanged += (_, e) =>
         {
             if (e.OldValue is INotifyPropertyChanged old)
@@ -26,18 +24,19 @@ public partial class TrayWindow : GlassWindow
                 model.PropertyChanged += OnModelChanged;
             ShowCharge();
         };
-        Closed += (_, _) => DataContext = null;
     }
 
     internal override GlassPane Glass => Pane;
 
-    private protected override Rect GlassArea => Pane.ActualWidth > 0 ? Pane.TransformToAncestor(this).TransformBounds(new Rect(Pane.RenderSize)) : Rect.Empty;
+    private protected override FrameworkElement Row => Icons;
 
-    internal void SetCorner(TrayCorner corner)
+    internal override void SetCorner(TrayCorner corner)
     {
+        base.SetCorner(corner);
         var upper = corner == TrayCorner.UpperRight;
-        Pane.VerticalAlignment = upper ? VerticalAlignment.Top : VerticalAlignment.Bottom;
         System.Windows.Controls.DockPanel.SetDock(DownloadBars, upper ? System.Windows.Controls.Dock.Bottom : System.Windows.Controls.Dock.Top); // the clock stays where it is
+        TallClock.Visibility = upper ? Visibility.Collapsed : Visibility.Visible;
+        SlimClock.Visibility = upper ? Visibility.Visible : Visibility.Collapsed;
         ProblemPopup.Placement = upper ? PlacementMode.Bottom : PlacementMode.Top;
         ProblemPopup.VerticalOffset = upper ? 8 : -8;
         Arrow.LayoutTransform = upper ? new ScaleTransform(1, -1) : Transform.Identity; // to where the panel opens

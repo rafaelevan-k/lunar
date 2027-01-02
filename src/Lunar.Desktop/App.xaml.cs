@@ -337,15 +337,19 @@ public partial class App : System.Windows.Application
     {
         var dock = _dock!;
         var taskbar = _services!.GetRequiredService<ITaskbarControl>();
+        var displays = _services!.GetRequiredService<Lunar.Application.Shell.SharedWindowEnvironment>();
         _floatingTray = new Lunar.Desktop.Features.Tray.TrayPart(
             _settingsService!,
             _services!.GetRequiredService<IWindowEnvironment>(),
             _services!.GetRequiredService<IFullscreenMonitor>(),
             _services!.GetRequiredService<IScreenBackdrop>(),
             _glass!,
+            _services!.GetRequiredKeyedService<IScreenStrip>("tray"),
+            strip => displays.UpperStrip = strip,
             () => new Lunar.Desktop.Features.Tray.TrayViewModel(_settingsService!, _services!.GetRequiredService<ILocaleClock>(), _services!.GetRequiredService<IWifiService>(),
-                _services!.GetRequiredKeyedService<IPowerSource>("tray"), _services!.GetRequiredService<IPcLoadSource>(), _services!.GetRequiredService<IDownloadSource>(), _services!.GetRequiredService<IShellPanels>(), _services!.GetRequiredService<ISystemSettingsLauncher>(),
+                _services!.GetRequiredKeyedService<IPowerSource>("tray"), _services!.GetRequiredService<IDownloadSource>(), _services!.GetRequiredService<IShellPanels>(), _services!.GetRequiredService<ISystemSettingsLauncher>(),
                 () => _island?.Current?.OpenSystemPage() == true, toUi, new DispatcherOneShotTimer(), new DispatcherOneShotTimer()),
+            () => new Lunar.Desktop.Features.Tray.UsageViewModel(_services!.GetRequiredService<IPcLoadSource>(), toUi),
             () => (_taskbarHold?.IsHeld == true, taskbar.HidesItself() is { IsSuccess: true, Value: true }),
             _capture,
             toUi,

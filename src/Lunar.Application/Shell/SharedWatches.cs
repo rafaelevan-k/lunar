@@ -12,6 +12,13 @@ public sealed class SharedWindowEnvironment(Func<IWindowEnvironment> create) : I
 {
     private readonly IWindowEnvironment _ask = create();
     private readonly SharedWatch<IWindowEnvironment> _watch = new(create, (source, told) => source.DisplaysChanged += told, source => source.Start());
+    private volatile OwnStrip? _ownStrip;
+
+    /// <summary>
+    /// The strip that Lunar itself keeps free at the upper edge of a display (ADR-0050), or null. Lunar's parts do not see it: for them the work area still
+    /// begins where it did, so the island stays in its place.
+    /// </summary>
+    public OwnStrip? UpperStrip { get => _ownStrip; set => _ownStrip = value; }
 
     public event Action? DisplaysChanged
     {
@@ -24,14 +31,32 @@ public sealed class SharedWindowEnvironment(Func<IWindowEnvironment> create) : I
 
     public Result Start() => _watch.Start();
 
-    public Result<IReadOnlyList<DisplayInfo>> GetDisplays() => _ask.GetDisplays();
+    public Result<IReadOnlyList<DisplayInfo>> GetDisplays()
+    {
+        var displays = _ask.GetDisplays();
+        if (displays.IsFailure || _ownStrip is not { } strip)
+            return displays;
+        return Result.Success<IReadOnlyList<DisplayInfo>>([.. displays.Value.Select(display => WithoutOwnStrip(display, strip))]);
+    }
 
     public void Dispose()
     {
         _watch.Dispose();
         _ask.Dispose();
     }
+
+    // Windows may not have made room yet, or not any more: then there is nothing to take back.
+    private static DisplayInfo WithoutOwnStrip(DisplayInfo display, OwnStrip strip)
+    {
+        var area = display.WorkArea;
+        if (!string.Equals(display.Id, strip.DisplayId, StringComparison.OrdinalIgnoreCase) || area.Y - display.Bounds.Y < strip.Height)
+            return display;
+        return new DisplayInfo(display.Id, display.IsPrimary, display.Bounds, new PixelRect(area.X, area.Y - strip.Height, area.Width, area.Height + strip.Height), display.DpiX, display.DpiY);
+    }
 }
+
+/// <summary>A strip at the upper edge of one display, in physical pixels.</summary>
+public sealed record OwnStrip(string DisplayId, int Height);
 
 /// <summary>Whether an app fills a display, shared like <see cref="SharedWindowEnvironment"/>.</summary>
 public sealed class SharedFullscreenMonitor(Func<IFullscreenMonitor> create) : IFullscreenMonitor

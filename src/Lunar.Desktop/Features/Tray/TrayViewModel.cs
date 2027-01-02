@@ -12,7 +12,7 @@ using Lunar.Desktop.Shell;
 namespace Lunar.Desktop.Features.Tray;
 
 /// <summary>
-/// What the floating tray shows (ADR-0049, FE-73, FE-74, FE-81): the clock, Wi-Fi, the battery, the use of this PC and running downloads, and the way to the
+/// What the floating tray shows (ADR-0049, ADR-0050): the clock, Wi-Fi, the battery and running downloads, and the way to the
 /// tray icons of other apps. Everything runs only between <see cref="Resume"/> and <see cref="Pause"/>. UI thread only.
 /// </summary>
 internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
@@ -23,11 +23,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
     private readonly ILocaleClock _clock;
     private readonly IWifiService _wifi;
     private readonly IPowerSource _power;
-    private readonly IPcLoadSource _load;
     private readonly IDownloadSource _downloads;
-    private readonly TrayLoad _ram = new(Strings.Get("Tray.Ram"), () => Strings.Get("Tray.Memory"));
-    private readonly TrayLoad _cpu = new(Strings.Get("Tray.Cpu"), () => Strings.Get("Tray.Processor"));
-    private readonly TrayLoad _gpu = new(Strings.Get("Tray.Gpu"), () => Strings.Get("Tray.Graphics"));
     private readonly IShellPanels _panels;
     private readonly ISystemSettingsLauncher _windows;
     private readonly Func<bool> _openSystemPage;
@@ -40,20 +36,18 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
     private PowerReading? _battery;
     private DownloadReading _lastDownloads;
     private bool _running;
-    private bool _reading;
     private (bool Browsers, bool Steam) _following;
     private bool _disposed;
 
     /// <param name="openSystemPage">Opens the page of the island with these things; false when there is no such page now.</param>
     /// <param name="power">Used by nobody else: it is started and stopped here.</param>
-    public TrayViewModel(SettingsService settings, ILocaleClock clock, IWifiService wifi, IPowerSource power, IPcLoadSource load, IDownloadSource downloads, IShellPanels panels, ISystemSettingsLauncher windows,
+    public TrayViewModel(SettingsService settings, ILocaleClock clock, IWifiService wifi, IPowerSource power, IDownloadSource downloads, IShellPanels panels, ISystemSettingsLauncher windows,
         Func<bool> openSystemPage, Action<Action> post, IOneShotTimer minute, IOneShotTimer forget)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(wifi);
         ArgumentNullException.ThrowIfNull(power);
-        ArgumentNullException.ThrowIfNull(load);
         ArgumentNullException.ThrowIfNull(downloads);
         ArgumentNullException.ThrowIfNull(panels);
         ArgumentNullException.ThrowIfNull(windows);
@@ -65,7 +59,6 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         _clock = clock;
         _wifi = wifi;
         _power = power;
-        _load = load;
         _downloads = downloads;
         _panels = panels;
         _windows = windows;
@@ -116,15 +109,10 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
 
     public string BatteryName => Strings.Format(IsCharging ? "Tray.BatteryCharging" : "Tray.Battery", BatteryPercent);
 
-    /// <summary>Memory, processor and graphics card.</summary>
-    public IReadOnlyList<TrayLoad> Loads => [_ram, _cpu, _gpu];
-
-    public bool ShowsLoads => _settings.Current.Tray.Usage;
-
     /// <summary>The bars for the browsers and for Steam; each is only there while something is downloaded.</summary>
     public IReadOnlyList<TrayDownload> Downloads { get; } = [new(Strings.Get("Tray.Browsers")), new(Strings.Get("Tray.Steam"))];
 
-    /// <summary>Rings and bars do not move.</summary>
+    /// <summary>Nothing moves.</summary>
     public bool IsStill { get; private set; }
 
     internal void SetStill(bool still)
@@ -154,7 +142,6 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         _ = ReadWifiAsync();
         _power.Changed += OnPower;
         _power.Start(); // a failure is the same as no battery
-        FollowLoad();
         FollowDownloads();
     }
 
@@ -169,37 +156,8 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         _wifiChanges = null;
         _power.Changed -= OnPower;
         _power.Stop();
-        FollowLoad();
         FollowDownloads();
     }
-
-    // Read only while the rings can be seen.
-    private void FollowLoad()
-    {
-        var wanted = _running && ShowsLoads;
-        if (wanted == _reading)
-            return;
-        _reading = wanted;
-        if (wanted)
-        {
-            _load.Changed += OnLoad;
-            _load.Start();
-        }
-        else
-        {
-            _load.Changed -= OnLoad;
-            _load.Stop();
-        }
-    }
-
-    private void OnLoad(PcLoad load) => _post(() =>
-    {
-        if (!_reading)
-            return;
-        _ram.Show(load.Memory);
-        _cpu.Show(load.Processor);
-        _gpu.Show(load.Graphics);
-    });
 
     // Nothing is read for a bar that is turned off.
     private void FollowDownloads()
@@ -238,9 +196,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         {
             if (_disposed)
                 return;
-            FollowLoad();
             FollowDownloads();
-            Changed(nameof(ShowsLoads));
         });
     }
 

@@ -3,6 +3,7 @@ using System.Windows.Threading;
 using Lunar.Application.Abstractions.System;
 using Lunar.Application.Settings;
 using Lunar.Application.Settings.Models;
+using Lunar.Application.Shell;
 using Lunar.Application.Shell.Models;
 using Lunar.Application.Tests.Fakes;
 using Lunar.Desktop.Features.Tray;
@@ -35,6 +36,11 @@ internal sealed class TrayRig : IDisposable
     public bool TaskbarSlides { get; set; }
     public bool HasSystemPage { get; set; }
     public int PagesOpened { get; private set; }
+
+    /// <summary>What happened with the strip at the upper edge, in order.</summary>
+    public List<string> Happened { get; } = [];
+    public DockRig.FakeStrip Strip { get; }
+    public OwnStrip? Told { get; private set; }
     public PixelRect? Island { get; set; }
 
     private readonly Action<Action> _post;
@@ -52,15 +58,25 @@ internal sealed class TrayRig : IDisposable
         };
         Settings = new SettingsService(new SettingsWindowTests.Repository { Stored = LunarSettings.Defaults with { Tray = (tray ?? new TraySettings()) with { Enabled = on } } });
         Settings.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+        Strip = new DockRig.FakeStrip(Happened);
         Glass = new GlassPolicy(Theme, null, _post, () => highContrast);
-        Part = new TrayPart(Settings, Displays, Fullscreen, Backdrop, Glass, NewModel, () => (TaskbarAway, TaskbarSlides), null, _post) { OpenIsland = () => Island };
+        Part = new TrayPart(Settings, Displays, Fullscreen, Backdrop, Glass, Strip, strip =>
+        {
+            Told = strip;
+            Happened.Add(strip is null ? "nobody's" : "ours");
+        }, NewModel, () => new UsageViewModel(Load, _post), () => (TaskbarAway, TaskbarSlides), null, _post)
+        { OpenIsland = () => Island };
     }
 
     public TrayWindow Window => Part.Window ?? throw new InvalidOperationException("The tray is off.");
 
     public TrayViewModel Model => (TrayViewModel)Window.DataContext;
 
-    public TrayViewModel NewModel() => new(Settings, Clock, Wifi, Power, Load, Downloads, Panels, WindowsSettings, () =>
+    public UsageWindow Usage => Part.Usage ?? throw new InvalidOperationException("The usage panel is off.");
+
+    public UsageViewModel UsageModel => (UsageViewModel)Usage.DataContext;
+
+    public TrayViewModel NewModel() => new(Settings, Clock, Wifi, Power, Downloads, Panels, WindowsSettings, () =>
     {
         if (HasSystemPage)
             PagesOpened++;
@@ -81,10 +97,11 @@ internal sealed class TrayRig : IDisposable
     }
 
     /// <summary>The glass on the screen, in pixels.</summary>
-    public PixelRect GlassArea()
+    public PixelRect GlassArea(TrayPanelWindow? panel = null)
     {
-        var from = Window.Glass.PointToScreen(new System.Windows.Point(0, 0));
-        var to = Window.Glass.PointToScreen(new System.Windows.Point(Window.Glass.ActualWidth, Window.Glass.ActualHeight));
+        var glass = (panel ?? Window).Glass;
+        var from = glass.PointToScreen(new System.Windows.Point(0, 0));
+        var to = glass.PointToScreen(new System.Windows.Point(glass.ActualWidth, glass.ActualHeight));
         return new PixelRect((int)Math.Round(from.X), (int)Math.Round(from.Y), (int)Math.Round(to.X - from.X), (int)Math.Round(to.Y - from.Y));
     }
 

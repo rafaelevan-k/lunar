@@ -77,7 +77,7 @@ public sealed class SettingsSecretsTests
                 "schemaVersion",
                 // ADR-0028: switches, a language, a shortcut, the service's name and its data-centre region. The key is never in settings.
                 "translate", "translate.consented", "translate.enabled", "translate.provider", "translate.region", "translate.shortcut", "translate.target",
-                "tray", "tray.browserDownloads", "tray.corner", "tray.enabled", "tray.steamDownloads", "tray.transparency", "tray.usage", // ADR-0049: switches, a corner and a number; nothing of a download
+                "tray", "tray.browserDownloads", "tray.corner", "tray.enabled", "tray.steamDownloads", "tray.transparency", "tray.usage", "tray.usageCorner", // ADR-0049: switches, two corners and a number; nothing of a download
                 "updates", "updates.check", // ADR-0025: a yes/no switch, nothing private
                 "usage", "usage.enabled"
             ],

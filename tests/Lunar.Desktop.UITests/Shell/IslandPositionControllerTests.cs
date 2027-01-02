@@ -112,6 +112,31 @@ public sealed class IslandPositionControllerTests
     });
 
     [Fact]
+    public void AnIslandThatWindowsPushesAwayComesBack() => RunOnSta(() =>
+    {
+        var (window, environment, log) = Create();
+        environment.Displays = [DisplayLikeHost(window, "\\\\.\\DISPLAY1", true, new PixelRect(0, 0, 1920, 1080), new PixelRect(0, 0, 1920, 1040))];
+        using var controller = new IslandPositionController(window, new IslandViewModel(), environment, log, new IslandSettings());
+        controller.Start();
+        window.Show();
+        try
+        {
+            var before = PixelsOf(window);
+            Assert.True(SetWindowPos(new WindowInteropHelper(window).Handle, 0, 300, 60, 0, 0, 0x0001 | 0x0004 | 0x0010));
+            Assert.Equal(60, PixelsOf(window).Top);
+            Pump(window);
+            Assert.Equal((before.Left, before.Top), (PixelsOf(window).Left, PixelsOf(window).Top));
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
+
+    [Fact]
     public void UsesThePreferredDisplayAndItsOffsetEvenWithNegativeCoordinates() => RunOnSta(() =>
     {
         var (window, environment, log) = Create();

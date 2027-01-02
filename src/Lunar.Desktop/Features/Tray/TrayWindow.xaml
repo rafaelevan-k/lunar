@@ -1,4 +1,4 @@
-<glass:GlassWindow x:Class="Lunar.Desktop.Features.Tray.TrayWindow"
+<tray:TrayPanelWindow x:Class="Lunar.Desktop.Features.Tray.TrayWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:c="clr-namespace:Lunar.Desktop.Controls"
@@ -12,13 +12,14 @@
         FontFamily="{DynamicResource Lunar.Font.Family}" FontSize="{DynamicResource Lunar.Font.Size.Body}"
         Foreground="{DynamicResource Lunar.Brush.TextPrimary}"
         automation:AutomationProperties.Name="{res:Text Tray.Title}">
-  <glass:GlassWindow.Resources>
+  <tray:TrayPanelWindow.Resources>
     <BooleanToVisibilityConverter x:Key="BoolToVisible" />
     <!-- Not for the keyboard: the tray never has it. The same things are in the island and in Windows. -->
     <Style x:Key="TrayButton" TargetType="Button">
       <Setter Property="Height" Value="40" />
       <Setter Property="MinWidth" Value="36" />
       <Setter Property="Padding" Value="9,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="Focusable" Value="False" />
       <Setter Property="Foreground" Value="{DynamicResource Lunar.Brush.TextPrimary}" />
       <Setter Property="ToolTipService.InitialShowDelay" Value="400" />
@@ -30,6 +31,12 @@
               <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Grid>
             <ControlTemplate.Triggers>
+              <DataTrigger Binding="{Binding IsSlim, RelativeSource={RelativeSource AncestorType=tray:TrayPanelWindow}}" Value="True">
+                <Setter Property="Height" Value="28" />
+                <Setter Property="MinWidth" Value="32" />
+                <Setter Property="Padding" Value="7,0" />
+                <Setter TargetName="Ground" Property="CornerRadius" Value="9" />
+              </DataTrigger>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Ground" Property="Opacity" Value="0.12" />
               </Trigger>
@@ -90,7 +97,7 @@
         </Setter.Value>
       </Setter>
     </Style>
-  </glass:GlassWindow.Resources>
+  </tray:TrayPanelWindow.Resources>
   <!-- The window is larger than the glass: clicks on its transparent part reach the app behind. -->
   <Grid>
     <glass:GlassPane x:Name="Pane" HasPlate="True" HorizontalAlignment="Right" VerticalAlignment="Bottom" Radius="20" Margin="12,8">
@@ -116,40 +123,12 @@
             </DataTemplate>
           </c:PlainItems.ItemTemplate>
         </c:PlainItems>
-        <StackPanel x:Name="Row" Orientation="Horizontal" Height="58" HorizontalAlignment="Right" Margin="9,0">
+        <StackPanel x:Name="Icons" Orientation="Horizontal" HorizontalAlignment="Right" Margin="9,0">
           <Button x:Name="IconsButton" Style="{StaticResource TrayButton}" Command="{Binding TrayIconsCommand}" ToolTip="{res:Text Tray.Icons}"
                   automation:AutomationProperties.Name="{res:Text Tray.Icons}">
             <Path x:Name="Arrow" Data="M0,6 L6,0 L12,6" Width="12" Height="6" Stroke="{DynamicResource Lunar.Brush.TextPrimary}" StrokeThickness="2"
                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Stretch="None" />
           </Button>
-          <c:PlainItems x:Name="Loads" ItemsSource="{Binding Loads}" Focusable="False" VerticalAlignment="Center" Margin="3,0,4,0"
-                        Visibility="{Binding ShowsLoads, Converter={StaticResource BoolToVisible}}">
-            <c:PlainItems.ItemsPanel>
-              <ItemsPanelTemplate>
-                <StackPanel Orientation="Horizontal" />
-              </ItemsPanelTemplate>
-            </c:PlainItems.ItemsPanel>
-            <c:PlainItems.ItemTemplate>
-              <DataTemplate>
-                <StackPanel Width="36" Margin="3,0" Background="Transparent" ToolTip="{Binding AccessibleName}">
-                  <Grid Width="34" Height="34">
-                    <tray:LoadRing x:Name="Ring" Percent="{Binding Percent}" IsStill="{Binding DataContext.IsStill, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                   RingBrush="{DynamicResource Lunar.Brush.TextPrimary}" automation:AutomationProperties.Name="{Binding AccessibleName}" />
-                    <TextBlock x:Name="Number" Text="{Binding Text}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                  </Grid>
-                  <TextBlock Text="{Binding Name}" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" LineHeight="12" LineStackingStrategy="BlockLineHeight" />
-                </StackPanel>
-                <DataTemplate.Triggers>
-                  <DataTrigger Binding="{Binding IsHigh}" Value="True">
-                    <Setter TargetName="Ring" Property="RingBrush" Value="{DynamicResource Lunar.Brush.Error}" />
-                  </DataTrigger>
-                  <DataTrigger Binding="{Binding Percent}" Value="100">
-                    <Setter TargetName="Number" Property="FontSize" Value="9" />
-                  </DataTrigger>
-                </DataTemplate.Triggers>
-              </DataTemplate>
-            </c:PlainItems.ItemTemplate>
-          </c:PlainItems>
           <Button x:Name="WifiButton" Style="{StaticResource TrayButton}" Command="{Binding WifiCommand}" ToolTip="{Binding WifiName}"
                   Visibility="{Binding HasWifi, Converter={StaticResource BoolToVisible}}" automation:AutomationProperties.Name="{Binding WifiName}">
             <Grid>
@@ -184,10 +163,16 @@
           </Button>
           <Button x:Name="ClockButton" Style="{StaticResource TrayButton}" Command="{Binding ClockCommand}" ToolTip="{Binding ClockName}"
                   automation:AutomationProperties.Name="{Binding ClockName}">
-            <StackPanel>
-              <TextBlock Text="{Binding TimeText}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Right" />
-              <TextBlock Text="{Binding DateText}" FontSize="12" HorizontalAlignment="Right" />
-            </StackPanel>
+            <Grid>
+              <StackPanel x:Name="TallClock">
+                <TextBlock Text="{Binding TimeText}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                <TextBlock Text="{Binding DateText}" FontSize="12" HorizontalAlignment="Right" />
+              </StackPanel>
+              <StackPanel x:Name="SlimClock" Orientation="Horizontal" Visibility="Collapsed">
+                <TextBlock Text="{Binding DateText}" FontSize="13" />
+                <TextBlock Text="{Binding TimeText}" FontSize="13" FontWeight="SemiBold" Margin="8,0,0,0" />
+              </StackPanel>
+            </Grid>
           </Button>
         </StackPanel>
       </DockPanel>
@@ -200,4 +185,4 @@
       </Border>
     </Popup>
   </Grid>
-</glass:GlassWindow>
+</tray:TrayPanelWindow>

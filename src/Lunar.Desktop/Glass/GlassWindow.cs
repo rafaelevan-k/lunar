@@ -15,6 +15,7 @@ public abstract class GlassWindow : Window
     private const int WmMouseActivate = 0x0021;
     private const int NoActivate = 3;
 
+    private readonly PlaceKeeper _keeper;
     private GlassBackdrop? _behind;
     private HwndSource? _source;
     private bool _solid;
@@ -22,6 +23,7 @@ public abstract class GlassWindow : Window
 
     protected GlassWindow()
     {
+        _keeper = new PlaceKeeper(this, PlaceAgainNow);
         SourceInitialized += OnSourceInitialized;
         LocationChanged += (_, _) => FollowBehind();
         SizeChanged += (_, _) => FollowBehind();
@@ -61,20 +63,19 @@ public abstract class GlassWindow : Window
             Width = width;
         var dpi = VisualTreeHelper.GetDpi(this);
         var (left, top) = IslandPositionController.ToWindowOrigin(rect, dpi.DpiScaleX, dpi.DpiScaleY);
-        if (Left != left)
-            Left = left;
-        if (Top != top)
-            Top = top;
+        _keeper.MoveTo(left, top);
         FollowBehind();
     }
 
     // On a display with another scale: what was set before was worked out with the old one, and Windows has moved the window after that.
-    internal void PlaceAgain() => Dispatcher.BeginInvoke(() =>
+    internal void PlaceAgain() => Dispatcher.BeginInvoke(PlaceAgainNow);
+
+    private void PlaceAgainNow()
     {
         if (_source is not null && _place is { } place)
             MoveTo(place.Rect, place.Width);
         FollowBehind();
-    });
+    }
 
     private protected void FollowBehind()
     {
@@ -104,6 +105,7 @@ public abstract class GlassWindow : Window
 
     private void OnClosed(object? sender, EventArgs e)
     {
+        _keeper.LetGo();
         _source?.RemoveHook(OnMessage);
         _source = null;
         Glass.Behind = null;

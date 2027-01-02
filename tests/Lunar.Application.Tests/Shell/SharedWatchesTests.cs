@@ -33,6 +33,28 @@ public sealed class SharedWatchesTests
         Assert.Empty(Listening);
     }
 
+    // ADR-0050: the strip of the tray at the upper edge.
+    [Fact]
+    public void LunarsOwnStripIsNotSeenByItsParts()
+    {
+        var ask = new FakeDisplays();
+        using var shared = new SharedWindowEnvironment(() => ask);
+        DisplayInfo Display(string id, int top) => new(id, false, new PixelRect(0, 0, 1920, 1080), new PixelRect(0, top, 1920, 1000 - top), 120, 120);
+        int[] Tops() => [.. shared.GetDisplays().Value.Select(d => d.WorkArea.Y)];
+
+        ask.All = [Display("A", 60), Display("B", 60)];
+        Assert.Equal([60, 60], Tops());
+        shared.UpperStrip = new OwnStrip("a", 60);
+        Assert.Equal([0, 60], Tops());
+        Assert.Equal(1000, shared.GetDisplays().Value[0].WorkArea.Bottom);
+        ask.All = [Display("A", 0)]; // Windows has not made room yet
+        Assert.Equal([0], Tops());
+        ask.All = [Display("A", 100)]; // another program has a bar there too
+        Assert.Equal([40], Tops());
+        shared.UpperStrip = null;
+        Assert.Equal([100], Tops());
+    }
+
     [Fact]
     public void AllFollowersShareOneListenerThatEndsWithTheLast()
     {
@@ -150,7 +172,9 @@ public sealed class SharedWatchesTests
             return Refuses ? Result.Failure(new OperationError(ErrorCode.IoFailure, "no")) : Result.Success();
         }
 
-        public Result<IReadOnlyList<DisplayInfo>> GetDisplays() => Result.Success<IReadOnlyList<DisplayInfo>>([DisplayInfo.Fallback]);
+        public IReadOnlyList<DisplayInfo> All { get; set; } = [DisplayInfo.Fallback];
+
+        public Result<IReadOnlyList<DisplayInfo>> GetDisplays() => Result.Success(All);
 
         public void Dispose() => IsDisposed = true;
     }

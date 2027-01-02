@@ -11,7 +11,7 @@ using Lunar.Desktop.Shell;
 namespace Lunar.Desktop.Features.Tray;
 
 /// <summary>
-/// The floating tray from its switch to its last trace (ADR-0049, FE-80). It works with and without the dock. While it is off, or an app fills the display,
+/// The floating tray from its switch to its last trace (ADR-0049, ADR-0050): a panel with the clock and the icons, and one with the use of this PC. It works with and without the dock. While it is off, or an app fills the display,
 /// nothing of it runs. UI thread only, except where it says so.
 /// </summary>
 internal sealed class TrayPart : IDisposable
@@ -21,28 +21,40 @@ internal sealed class TrayPart : IDisposable
     private readonly IFullscreenMonitor _fullscreen;
     private readonly IScreenBackdrop _backdrop;
     private readonly GlassPolicy _glass;
+    private readonly IScreenStrip _strip;
+    private readonly Action<OwnStrip?> _tellStrip;
     private readonly Func<TrayViewModel> _model;
+    private readonly Func<UsageViewModel> _usageModel;
     private readonly Func<(bool Away, bool Slides)> _taskbar;
     private readonly CaptureExclusionGuard? _capture;
     private readonly Action<Action> _post;
     private readonly IDiagnosticLog? _log;
     private TrayWindow? _window;
     private TrayViewModel? _viewModel;
+    private UsageWindow? _usage;
+    private UsageViewModel? _usageViewModel;
+    private readonly SemaphoreSlim _stripSteps = new(1, 1);
+    private (string Display, PixelRect Bounds, int Height)? _reserved;
     private bool _covered;
     private bool _started;
     private bool _disposed;
     private double _told;
 
+    /// <param name="strip">Used by nobody else: what is kept free at the upper edge while a panel stands there.</param>
+    /// <param name="tellStrip">Told of that strip, so that the other parts of Lunar do not make room for it.</param>
     /// <param name="taskbar">Whether the Windows taskbar is away for the dock, and whether it hides itself.</param>
     public TrayPart(SettingsService settings, IWindowEnvironment environment, IFullscreenMonitor fullscreen, IScreenBackdrop backdrop, GlassPolicy glass,
-        Func<TrayViewModel> model, Func<(bool Away, bool Slides)> taskbar, CaptureExclusionGuard? capture, Action<Action> post, IDiagnosticLog? log = null)
+        IScreenStrip strip, Action<OwnStrip?> tellStrip, Func<TrayViewModel> model, Func<UsageViewModel> usage, Func<(bool Away, bool Slides)> taskbar, CaptureExclusionGuard? capture, Action<Action> post, IDiagnosticLog? log = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(environment);
         ArgumentNullException.ThrowIfNull(fullscreen);
         ArgumentNullException.ThrowIfNull(backdrop);
         ArgumentNullException.ThrowIfNull(glass);
+        ArgumentNullException.ThrowIfNull(strip);
+        ArgumentNullException.ThrowIfNull(tellStrip);
         ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(usage);
         ArgumentNullException.ThrowIfNull(taskbar);
         ArgumentNullException.ThrowIfNull(post);
         _settings = settings;
@@ -50,21 +62,38 @@ internal sealed class TrayPart : IDisposable
         _fullscreen = fullscreen;
         _backdrop = backdrop;
         _glass = glass;
+        _strip = strip;
+        _tellStrip = tellStrip;
         _model = model;
+        _usageModel = usage;
         _taskbar = taskbar;
         _capture = capture;
         _post = post;
         _log = log;
     }
 
-    /// <summary>The window, or null while the tray is off.</summary>
+    /// <summary>The panel with the clock and the icons, or null while the tray is off.</summary>
     internal TrayWindow? Window => _window;
+
+    /// <summary>The panel with RAM, CPU and GPU, or null while it is not shown.</summary>
+    internal UsageWindow? Usage => _usage;
+
+    /// <summary>The strip has been asked for or given back; for tests.</summary>
+    internal Task Settled { get; private set; } = Task.CompletedTask;
 
     /// <summary>The part of the screen that the open island takes, in pixels; null while it is closed. Call <see cref="Arrange"/> when it changes.</summary>
     internal Func<PixelRect?>? OpenIsland { get; init; }
 
     /// <summary>What the tray takes at the right of the strip of the dock, in units of the window; 0 while it is off or in the other corner.</summary>
-    internal double BesideDock => _window is not null && Corner == TrayCorner.LowerRight ? _window.Glass.ActualWidth + TrayLayout.Beside : 0;
+    internal double BesideDock
+    {
+        get
+        {
+            var widths = new TrayPanelWindow?[] { Corner == TrayCorner.LowerRight ? _window : null, UsageCorner == TrayCorner.LowerRight ? _usage : null }
+                .Where(panel => panel is not null).Select(panel => panel!.Glass.ActualWidth).Where(width => width > 0).ToList();
+            return widths.Count == 0 ? 0 : TrayLayout.Beside + widths.Sum() + ((widths.Count - 1) * TrayLayout.Gap);
+        }
+    }
 
     /// <summary><see cref="BesideDock"/> changed.</summary>
     internal event Action? WidthChanged;
@@ -73,6 +102,8 @@ internal sealed class TrayPart : IDisposable
     internal event Action? Gone;
 
     private TrayCorner Corner => _settings.Current.Tray.Corner;
+
+    private TrayCorner UsageCorner => _settings.Current.Tray.UsageCorner;
 
     /// <summary>Call once.</summary>
     public void Start()
@@ -92,6 +123,9 @@ internal sealed class TrayPart : IDisposable
         _disposed = true;
         _settings.Changed -= OnSettingsChanged;
         TurnOff();
+        _reserved = null;
+        _strip.Release(); // Lunar is closing: not put off
+        _tellStrip(null);
     }
 
     private void Switch()
@@ -116,9 +150,8 @@ internal sealed class TrayPart : IDisposable
     {
         _viewModel = _model();
         _window = new TrayWindow { DataContext = _viewModel };
-        _capture?.Attach(_window); // left out of screen copies before it is first shown, or the glass would show itself
-        _window.Attach(new GlassBackdrop(_backdrop, _window));
-        _window.Glass.SizeChanged += OnPaneSizeChanged;
+        Prepare(_window);
+        ShowOrDropUsage();
         _glass.Changed += ApplyLook;
         _environment.DisplaysChanged += OnDisplaysChanged;
         _environment.Start(); // harmless when it already runs, as below
@@ -136,11 +169,46 @@ internal sealed class TrayPart : IDisposable
         _glass.Changed -= ApplyLook;
         _environment.DisplaysChanged -= OnDisplaysChanged;
         _fullscreen.Changed -= OnFullscreenChanged;
+        DropUsage();
+        FollowStrip(window); // the strip goes before the window it belongs to
         window.Glass.SizeChanged -= OnPaneSizeChanged;
         window.Close();
         _viewModel?.Dispose();
         _viewModel = null;
         TellWidth();
+    }
+
+    private void Prepare(TrayPanelWindow window)
+    {
+        _capture?.Attach(window); // left out of screen copies before it is first shown, or the glass would show itself
+        window.Attach(new GlassBackdrop(_backdrop, window));
+        window.Glass.SizeChanged += OnPaneSizeChanged;
+    }
+
+    private void ShowOrDropUsage()
+    {
+        if (!_settings.Current.Tray.Usage || _window is null)
+        {
+            DropUsage();
+            return;
+        }
+
+        if (_usage is not null)
+            return;
+        _usageViewModel = _usageModel();
+        _usage = new UsageWindow { DataContext = _usageViewModel };
+        Prepare(_usage);
+    }
+
+    private void DropUsage()
+    {
+        if (_usage is not { } usage)
+            return;
+        _usage = null;
+        usage.Glass.SizeChanged -= OnPaneSizeChanged;
+        usage.Close();
+        _usageViewModel?.Dispose();
+        _usageViewModel = null;
     }
 
     /// <summary>Puts the tray where it belongs now, or takes it away while something else has the place. The taskbar, the dock or the island changed.</summary>
@@ -150,38 +218,93 @@ internal sealed class TrayPart : IDisposable
             return;
         _covered = IsCovered(); // it may be another display now
         var display = Display();
-        var (away, slides) = _taskbar();
-        var place = TrayLayout.Place(display, Corner, away, slides);
-        window.SetCorner(Corner);
-        window.MoveTo(place, TrayLayout.WindowWidth);
+        var taskbar = _taskbar();
+        Arrange(window, Corner, beside: 0, display, taskbar, () => _viewModel?.Resume(), () => _viewModel?.Pause());
+        if (_usage is { } usage)
+        {
+            var beside = UsageCorner == Corner && window.Glass.ActualWidth > 0 ? window.Glass.ActualWidth + TrayLayout.Gap : 0;
+            Arrange(usage, UsageCorner, beside, display, taskbar, () => _usageViewModel?.Resume(), () => _usageViewModel?.Pause());
+        }
+
+        FollowStrip(window);
+    }
+
+    private void Arrange(TrayPanelWindow window, TrayCorner corner, double beside, DisplayInfo display, (bool Away, bool Slides) taskbar, Action resume, Action pause)
+    {
+        var place = TrayLayout.Place(display, corner, window.Width, beside, taskbar.Away, taskbar.Slides);
+        window.SetCorner(corner);
+        window.MoveTo(place, window.Width);
         var width = window.Glass.ActualWidth;
         var height = window.Glass.ActualHeight;
-        var taken = width > 0 && OpenIsland?.Invoke() is { } island && TrayLayout.Meet(TrayLayout.Glass(display, place, Corner, width, height), island);
-        var shown = !_covered && !taken;
-        if (shown)
+        var taken = width > 0 && OpenIsland?.Invoke() is { } island && TrayLayout.Meet(TrayLayout.Glass(display, place, corner, width, height), island);
+        if (!_covered && !taken)
         {
-            _viewModel?.Resume();
+            resume();
             window.Show();
         }
         else
         {
             window.Hide();
-            _viewModel?.Pause();
+            pause();
+        }
+    }
+
+    // Kept while an app fills the display too, as the taskbar does: otherwise every window would jump twice.
+    private void FollowStrip(TrayWindow window)
+    {
+        (string, PixelRect, int)? wanted = null;
+        var display = Display();
+        if (_window is not null && (Corner == TrayCorner.UpperRight || (_usage is not null && UsageCorner == TrayCorner.UpperRight)))
+            wanted = (display.Id, display.Bounds, TrayLayout.UpperStrip(display));
+        if (wanted == _reserved)
+            return;
+        _reserved = wanted;
+        Settled = MoveStripAsync(new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle(), display, wanted?.Item3);
+    }
+
+    // One after the other: each waits for Explorer.
+    private async Task MoveStripAsync(nint handle, DisplayInfo display, int? height)
+    {
+        await _stripSteps.WaitAsync();
+        try
+        {
+            if (_disposed)
+                return;
+            if (height is not { } high)
+            {
+                await Task.Run(_strip.Release);
+                if (!_disposed)
+                    _tellStrip(null);
+                return;
+            }
+
+            _tellStrip(new OwnStrip(display.Id, high)); // first, so that no part sees the strip before it knows whose it is
+            var reserved = await Task.Run(() => _strip.Reserve(handle, display, StripEdge.Upper, high));
+            if (reserved.IsSuccess || _disposed)
+                return;
+            _tellStrip(null);
+            _log?.Write(new DiagnosticEvent(DiagnosticLevel.Warning, "tray.strip.failed", nameof(TrayPart), "Reserve", reserved.Error!.Code));
+        }
+        finally
+        {
+            _stripSteps.Release();
         }
     }
 
     private void ApplyLook()
     {
         var settings = _settings.Current;
+        var still = MotionPolicy.InterfaceMotionOff(settings.Appearance, SystemParameters.ClientAreaAnimation);
         _window?.SetLook(settings.Tray.Transparency, _glass.IsSolid);
-        _viewModel?.SetStill(MotionPolicy.InterfaceMotionOff(settings.Appearance, SystemParameters.ClientAreaAnimation));
+        _usage?.SetLook(settings.Tray.Transparency, _glass.IsSolid);
+        _viewModel?.SetStill(still);
+        _usageViewModel?.SetStill(still);
     }
 
     private void OnPaneSizeChanged(object sender, SizeChangedEventArgs e)
     {
         TellWidth();
-        if (e.HeightChanged)
-            _post(Arrange); // a download bar came or went: the open island may be in the way now
+        _post(Arrange); // the other panel stands beside this one, and the open island may be in the way now
     }
 
     private void TellWidth()
@@ -217,8 +340,9 @@ internal sealed class TrayPart : IDisposable
         _post(() =>
         {
             Switch();
+            ShowOrDropUsage();
             ApplyLook();
-            if (e.Previous.Tray.Corner == e.Current.Tray.Corner && e.Previous.Island.PreferredMonitorId == e.Current.Island.PreferredMonitorId)
+            if (_disposed || (e.Previous.Tray with { Transparency = 0 } == e.Current.Tray with { Transparency = 0 } && e.Previous.Island.PreferredMonitorId == e.Current.Island.PreferredMonitorId))
                 return;
             Arrange();
             TellWidth();

@@ -11,6 +11,7 @@ public sealed class WindowsScreenStrip : IScreenStrip
     private const uint Remove = 1;
     private const uint QueryPosition = 2;
     private const uint SetPosition = 3;
+    private const uint UpperEdge = 1;
     private const uint LowerEdge = 3;
     private const uint Callback = 0x8000 + 0x4C; // WM_APP + something; the window lets it pass
 
@@ -18,7 +19,7 @@ public sealed class WindowsScreenStrip : IScreenStrip
     private nint _window;
     private bool _disposed;
 
-    public Result Reserve(nint window, DisplayInfo display, int height)
+    public Result Reserve(nint window, DisplayInfo display, StripEdge edge, int height)
     {
         ArgumentNullException.ThrowIfNull(display);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
@@ -39,10 +40,21 @@ public sealed class WindowsScreenStrip : IScreenStrip
 
             var data = TaskbarNative.NewData();
             data.Window = window;
-            data.Edge = LowerEdge;
-            data.Area = new TaskbarNative.Rect { Left = display.Bounds.X, Right = display.Bounds.Right, Top = display.Bounds.Bottom - height, Bottom = display.Bounds.Bottom };
+            var upper = edge == StripEdge.Upper;
+            data.Edge = upper ? UpperEdge : LowerEdge;
+            data.Area = new TaskbarNative.Rect
+            {
+                Left = display.Bounds.X,
+                Right = display.Bounds.Right,
+                Top = upper ? display.Bounds.Y : display.Bounds.Bottom - height,
+                Bottom = upper ? display.Bounds.Y + height : display.Bounds.Bottom
+            };
             TaskbarNative.SHAppBarMessage(QueryPosition, ref data);
-            data.Area.Top = data.Area.Bottom - height; // Windows moved the lower edge when something else is there already
+            // Windows moved the edge when something else is there already
+            if (upper)
+                data.Area.Bottom = data.Area.Top + height;
+            else
+                data.Area.Top = data.Area.Bottom - height;
             if (TaskbarNative.SHAppBarMessage(SetPosition, ref data) != 0)
                 return Result.Success();
             ReleaseCore();

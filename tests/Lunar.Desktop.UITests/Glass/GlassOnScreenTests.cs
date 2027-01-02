@@ -80,7 +80,6 @@ public sealed class GlassOnScreenTests
             using var model = rig.NewModel();
             model.Resume();
             rig.Power.Tell(new(true, 62));
-            rig.Load.Tell(new(79, 7, 100));
             if (downloads)
                 rig.Downloads.Tell(new(new(2, 34_000_000, 120_000_000, 6_000_000, false, false), new(1, 5_300_000_000, 48_000_000_000, 41_000_000, false, true)));
             var window = new Lunar.Desktop.Features.Tray.TrayWindow { DataContext = model };
@@ -91,6 +90,40 @@ public sealed class GlassOnScreenTests
                 var dpi = VisualTreeHelper.GetDpi(window);
                 window.MoveTo(new PixelRect((int)(320 * dpi.DpiScaleX), (int)(320 * dpi.DpiScaleY), 1, 1), Lunar.Desktop.Features.Tray.TrayLayout.WindowWidth);
             }, () => window.Glass.ShowsGlass, System.IO.Path.Combine(Folder!, $"tray{(downloads ? "-downloads" : "")}-{theme}-{transparency}.png"));
+        });
+    }
+
+    [Theory]
+    [InlineData("Dark", TrayCorner.LowerRight)]
+    [InlineData("Dark", TrayCorner.UpperRight)]
+    [InlineData("Light", TrayCorner.LowerRight)]
+    [InlineData("Light", TrayCorner.UpperRight)]
+    public void Usage(string theme, TrayCorner corner)
+    {
+        if (Folder is null)
+            Assert.Skip("Draws on the real screen; set LUNAR_SHOTS.");
+        RunOnSta(() =>
+        {
+            foreach (var usage in new[] { true, false })
+            {
+                using var stage = new Stage(200, 300, 700, 240);
+                using var rig = new TrayRig(on: false);
+                using var load = new Lunar.Desktop.Features.Tray.UsageViewModel(rig.Load, work => work());
+                using var model = rig.NewModel();
+                load.Resume();
+                model.Resume();
+                rig.Load.Tell(new(79, 7, 100));
+                rig.Power.Tell(new(true, 62));
+                Lunar.Desktop.Features.Tray.TrayPanelWindow window = usage ? new Lunar.Desktop.Features.Tray.UsageWindow { DataContext = load } : new Lunar.Desktop.Features.Tray.TrayWindow { DataContext = model };
+                Shoot(stage, window, theme, () =>
+                {
+                    window.Attach(new GlassBackdrop(new ScreenBackdrop(), window));
+                    window.SetLook(60, solid: false);
+                    window.SetCorner(corner);
+                    var dpi = VisualTreeHelper.GetDpi(window);
+                    window.MoveTo(new PixelRect((int)(320 * dpi.DpiScaleX), (int)(320 * dpi.DpiScaleY), 1, 1), window.Width);
+                }, () => window.Glass.ShowsGlass, System.IO.Path.Combine(Folder!, $"{(usage ? "usage" : "icons")}-{corner}-{theme}.png"));
+            }
         });
     }
 

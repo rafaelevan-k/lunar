@@ -241,11 +241,15 @@ internal sealed class DockRig : IDisposable
 
     internal sealed class FakeStrip(List<string> happened) : IScreenStrip
     {
+        public bool Refuses { get; set; }
+
         public int? Height { get; private set; }
 
-        public Result Reserve(nint window, DisplayInfo display, int height)
+        public Result Reserve(nint window, DisplayInfo display, StripEdge edge, int height)
         {
-            happened.Add("strip " + height);
+            happened.Add((edge == StripEdge.Upper ? "upper strip " : "strip ") + height);
+            if (Refuses)
+                return Result.Failure(new OperationError(ErrorCode.Unsupported, "no"));
             Height = height;
             return Result.Success();
         }
