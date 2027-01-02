@@ -780,4 +780,23 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Settings.TrayUsageCorner" xml:space="preserve"><value>Corner of RAM, CPU and GPU</value></data>
   <data name="Settings.TrayIconsCorner" xml:space="preserve"><value>Corner of the clock and icons</value></data>
   <data name="Settings.TrayUpperHint" xml:space="preserve"><value>At the top, Windows keeps a narrow strip free, so the buttons of a maximized window stay within reach.</value></data>
+  <data name="Tray.Downloads" xml:space="preserve"><value>Downloads</value></data>
+  <data name="Tray.DownloadsIdle" xml:space="preserve"><value>Downloads: nothing is running</value></data>
+  <data name="Tray.DownloadsRunning" xml:space="preserve"><value>Downloads: {0}% there</value></data>
+  <data name="Tray.DownloadsUnknown" xml:space="preserve"><value>Downloads: running</value></data>
+  <data name="Tray.NothingDownloads" xml:space="preserve"><value>Nothing is being downloaded.</value></data>
+  <data name="Tray.VolumeName" xml:space="preserve"><value>Volume: {0}</value></data>
+  <data name="Tray.VolumeTitle" xml:space="preserve"><value>Sound</value></data>
+  <data name="Tray.VolumeSettings" xml:space="preserve"><value>Sound settings</value></data>
+  <data name="Tray.BatteryTitle" xml:space="preserve"><value>Battery</value></data>
+  <data name="Tray.OnBattery" xml:space="preserve"><value>On battery</value></data>
+  <data name="Tray.OnCharger" xml:space="preserve"><value>Plugged in</value></data>
+  <data name="Tray.BatterySettings" xml:space="preserve"><value>Battery settings</value></data>
+  <data name="Tray.ClockSettings" xml:space="preserve"><value>Date and time settings</value></data>
+  <data name="Tray.WifiSettings" xml:space="preserve"><value>Wi-Fi settings</value></data>
+  <data name="Tray.PreviousMonth" xml:space="preserve"><value>Previous month</value></data>
+  <data name="Tray.NextMonth" xml:space="preserve"><value>Next month</value></data>
+  <data name="Tray.Today" xml:space="preserve"><value>Today</value></data>
+  <data name="Tray.TodayIs" xml:space="preserve"><value>Today, {0}</value></data>
+  <data name="Tray.FlyoutTitle" xml:space="preserve"><value>Tray panel</value></data>
 </root>

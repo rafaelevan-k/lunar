@@ -346,9 +346,10 @@ public partial class App : System.Windows.Application
             _glass!,
             _services!.GetRequiredKeyedService<IScreenStrip>("tray"),
             strip => displays.UpperStrip = strip,
+            () => _services!.GetRequiredKeyedService<IPointerClickWatcher>("tray"),
             () => new Lunar.Desktop.Features.Tray.TrayViewModel(_settingsService!, _services!.GetRequiredService<ILocaleClock>(), _services!.GetRequiredService<IWifiService>(),
-                _services!.GetRequiredKeyedService<IPowerSource>("tray"), _services!.GetRequiredService<IDownloadSource>(), _services!.GetRequiredService<IShellPanels>(), _services!.GetRequiredService<ISystemSettingsLauncher>(),
-                () => _island?.Current?.OpenSystemPage() == true, toUi, new DispatcherOneShotTimer(), new DispatcherOneShotTimer()),
+                _services!.GetRequiredKeyedService<IPowerSource>("tray"), TrayControls(toUi), _services!.GetRequiredService<IDownloadSource>(), _services!.GetRequiredService<IShellPanels>(), _services!.GetRequiredService<ISystemSettingsLauncher>(),
+                toUi, new DispatcherOneShotTimer(), new DispatcherOneShotTimer()),
             () => new Lunar.Desktop.Features.Tray.UsageViewModel(_services!.GetRequiredService<IPcLoadSource>(), toUi),
             () => (_taskbarHold?.IsHeld == true, taskbar.HidesItself() is { IsSuccess: true, Value: true }),
             _capture,
@@ -363,6 +364,11 @@ public partial class App : System.Windows.Application
         dock.TaskbarMoved += () => _floatingTray?.Arrange();
         _floatingTray.Start();
     }
+
+    // Its own, so that it works without the island too.
+    private Lunar.Desktop.Features.SystemControls.SystemPageViewModel TrayControls(Action<Action> toUi) => new(
+        _services!.GetRequiredService<IVolumeService>(), _services!.GetRequiredService<IWifiService>(), _services!.GetRequiredService<IBluetoothService>(),
+        _services!.GetRequiredService<ILocaleClock>(), _services!.GetRequiredService<ISystemSettingsLauncher>(), toUi, _log);
 
     // A part was switched off, and what it used is not needed any more.
     private void GiveMemoryBack() => IdleMemory.GiveBack(() => _services?.GetRequiredService<IMemoryRelease>().Release());

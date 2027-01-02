@@ -6,14 +6,15 @@ using Lunar.Application.Abstractions.System;
 using Lunar.Application.Settings;
 using Lunar.Application.System;
 using Lunar.Application.System.Models;
+using Lunar.Desktop.Features.SystemControls;
 using Lunar.Desktop.Resources;
 using Lunar.Desktop.Shell;
 
 namespace Lunar.Desktop.Features.Tray;
 
 /// <summary>
-/// What the floating tray shows (ADR-0049, ADR-0050): the clock, Wi-Fi, the battery and running downloads, and the way to the
-/// tray icons of other apps. Everything runs only between <see cref="Resume"/> and <see cref="Pause"/>. UI thread only.
+/// What the floating tray shows (ADR-0049, ADR-0050): the clock, Wi-Fi, sound, the battery and running downloads,
+/// the panels that open from them, and the way to the tray icons of other apps. Everything runs only between <see cref="Resume"/> and <see cref="Pause"/>. UI thread only.
 /// </summary>
 internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
 {
@@ -26,7 +27,6 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
     private readonly IDownloadSource _downloads;
     private readonly IShellPanels _panels;
     private readonly ISystemSettingsLauncher _windows;
-    private readonly Func<bool> _openSystemPage;
     private readonly Action<Action> _post;
     private readonly IOneShotTimer _minute;
     private readonly IOneShotTimer _forget;
@@ -35,14 +35,15 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
     private WifiState? _wifiState;
     private PowerReading? _battery;
     private DownloadReading _lastDownloads;
+    private DateTime _day;
     private bool _running;
     private (bool Browsers, bool Steam) _following;
     private bool _disposed;
 
-    /// <param name="openSystemPage">Opens the page of the island with these things; false when there is no such page now.</param>
+    /// <param name="controls">Sound, and the switches of Wi-Fi and Bluetooth. Used by nobody else: it is started and disposed here.</param>
     /// <param name="power">Used by nobody else: it is started and stopped here.</param>
-    public TrayViewModel(SettingsService settings, ILocaleClock clock, IWifiService wifi, IPowerSource power, IDownloadSource downloads, IShellPanels panels, ISystemSettingsLauncher windows,
-        Func<bool> openSystemPage, Action<Action> post, IOneShotTimer minute, IOneShotTimer forget)
+    public TrayViewModel(SettingsService settings, ILocaleClock clock, IWifiService wifi, IPowerSource power, SystemPageViewModel controls, IDownloadSource downloads, IShellPanels panels, ISystemSettingsLauncher windows,
+        Action<Action> post, IOneShotTimer minute, IOneShotTimer forget)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(clock);
@@ -51,7 +52,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         ArgumentNullException.ThrowIfNull(downloads);
         ArgumentNullException.ThrowIfNull(panels);
         ArgumentNullException.ThrowIfNull(windows);
-        ArgumentNullException.ThrowIfNull(openSystemPage);
+        ArgumentNullException.ThrowIfNull(controls);
         ArgumentNullException.ThrowIfNull(post);
         ArgumentNullException.ThrowIfNull(minute);
         ArgumentNullException.ThrowIfNull(forget);
@@ -62,24 +63,84 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         _downloads = downloads;
         _panels = panels;
         _windows = windows;
-        _openSystemPage = openSystemPage;
+        Controls = controls;
+        Calendar = new CalendarViewModel(clock);
         _post = post;
         _minute = minute;
         _forget = forget;
-        ClockCommand = new RelayCommand(() => OpenPage(SettingsPage.DateAndTime));
-        WifiCommand = new RelayCommand(() => OpenPage(SettingsPage.Wifi));
-        BatteryCommand = new RelayCommand(() => Ask(ct => _windows.OpenAsync(SettingsPage.Power, ct), Strings.Get("Tray.ProblemSettings")));
-        TrayIconsCommand = new RelayCommand(() => Ask(_panels.ToggleTrayIconsAsync, Strings.Get("Tray.ProblemIcons")));
+        ClockCommand = Opens(TrayFlyout.Calendar);
+        WifiCommand = Opens(TrayFlyout.Wifi);
+        VolumeCommand = Opens(TrayFlyout.Volume);
+        BatteryCommand = Opens(TrayFlyout.Battery);
+        DownloadsCommand = Opens(TrayFlyout.Downloads);
+        ClockSettingsCommand = OpensSettings(SettingsPage.DateAndTime);
+        WifiSettingsCommand = OpensSettings(SettingsPage.Wifi);
+        VolumeSettingsCommand = OpensSettings(SettingsPage.Sound);
+        BatterySettingsCommand = OpensSettings(SettingsPage.Power);
+        TrayIconsCommand = new RelayCommand(() =>
+        {
+            FlyoutUnwanted?.Invoke();
+            Ask(_panels.ToggleTrayIconsAsync, Strings.Get("Tray.ProblemIcons"));
+        });
+        controls.PropertyChanged += OnControls;
+        _ = controls.InitializeAsync(); // never throws
         _settings.Changed += OnSettingsChanged;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    /// <summary>The user wants this panel, or no longer wants it.</summary>
+    public event Action<TrayFlyout>? FlyoutWanted;
+
+    /// <summary>Whatever panel is open is in the way now.</summary>
+    public event Action? FlyoutUnwanted;
+
     public ICommand ClockCommand { get; }
 
     public ICommand WifiCommand { get; }
 
+    public ICommand VolumeCommand { get; }
+
     public ICommand BatteryCommand { get; }
+
+    public ICommand DownloadsCommand { get; }
+
+    public ICommand ClockSettingsCommand { get; }
+
+    public ICommand WifiSettingsCommand { get; }
+
+    public ICommand VolumeSettingsCommand { get; }
+
+    public ICommand BatterySettingsCommand { get; }
+
+    /// <summary>Sound, and the switches of Wi-Fi and Bluetooth, as on the page of the island.</summary>
+    public SystemPageViewModel Controls { get; }
+
+    public CalendarViewModel Calendar { get; }
+
+    /// <summary>The panel that is open.</summary>
+    public TrayFlyout? OpenFlyout { get; private set; }
+
+    internal void ShowOpen(TrayFlyout? flyout)
+    {
+        if (flyout == TrayFlyout.Calendar)
+            Calendar.ShowToday();
+        OpenFlyout = flyout;
+        Changed(nameof(OpenFlyout));
+    }
+
+    public bool HasVolume => Controls.IsVolumeLoaded && Controls.IsVolumeAvailable;
+
+    /// <summary>A speaker with as many waves as it is loud.</summary>
+    public string VolumeGlyph => Controls.IsMuted ? "\uE74F" : Controls.VolumePercent switch
+    {
+        < 1 => "\uE992",
+        < 34 => "\uE993",
+        < 67 => "\uE994",
+        _ => "\uE995"
+    };
+
+    public string VolumeName => Strings.Format("Tray.VolumeName", Controls.VolumeText);
 
     public ICommand TrayIconsCommand { get; }
 
@@ -108,6 +169,28 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
     public string BatteryText => BatteryPercent.ToString(CultureInfo.InvariantCulture) + "%";
 
     public string BatteryName => Strings.Format(IsCharging ? "Tray.BatteryCharging" : "Tray.Battery", BatteryPercent);
+
+    /// <summary>Plugged in or not, in words.</summary>
+    public string BatterySourceText => Strings.Get(IsCharging ? "Tray.OnCharger" : "Tray.OnBattery");
+
+    /// <summary>Downloads are followed at all.</summary>
+    public bool ShowsDownloads => _settings.Current.Tray is { BrowserDownloads: true } or { SteamDownloads: true };
+
+    public bool IsDownloading => _lastDownloads != default;
+
+    /// <summary>How much of everything is there, 0 to 100; null when nothing runs or no size is known.</summary>
+    public double? DownloadPercent
+    {
+        get
+        {
+            var known = new[] { _lastDownloads.Browsers, _lastDownloads.Steam }.Where(progress => progress?.Total > 0).ToList();
+            return known.Count == 0 ? null : Math.Clamp(100.0 * known.Sum(progress => progress!.Done) / known.Sum(progress => progress!.Total!.Value), 0, 100);
+        }
+    }
+
+    public string DownloadsName => !IsDownloading ? Strings.Get("Tray.DownloadsIdle")
+        : DownloadPercent is { } percent ? Strings.Format("Tray.DownloadsRunning", Math.Floor(percent).ToString("0", CultureInfo.InvariantCulture))
+        : Strings.Get("Tray.DownloadsUnknown");
 
     /// <summary>The bars for the browsers and for Steam; each is only there while something is downloaded.</summary>
     public IReadOnlyList<TrayDownload> Downloads { get; } = [new(Strings.Get("Tray.Browsers")), new(Strings.Get("Tray.Steam"))];
@@ -186,6 +269,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         _lastDownloads = reading;
         Downloads[0].Show(reading.Browsers, _clock.Culture);
         Downloads[1].Show(reading.Steam, _clock.Culture);
+        Changed(nameof(ShowsDownloads), nameof(IsDownloading), nameof(DownloadPercent), nameof(DownloadsName));
     }
 
     private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
@@ -197,6 +281,7 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
             if (_disposed)
                 return;
             FollowDownloads();
+            Changed(nameof(ShowsDownloads));
         });
     }
 
@@ -212,6 +297,8 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         _minute.Dispose();
         _forget.Dispose();
         _power.Dispose();
+        Controls.PropertyChanged -= OnControls;
+        Controls.Dispose();
     }
 
     private void Tick()
@@ -222,6 +309,12 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         var culture = _clock.Culture;
         TimeText = ClockFormat.FormatTime(now, culture);
         DateText = ClockFormat.FormatShortDate(now, culture);
+        if (_day != now.Date)
+        {
+            _day = now.Date;
+            Calendar.ShowToday();
+        }
+
         ClockName = Strings.Format("System.ClockLabel", TimeText, ClockFormat.FormatDate(now, culture));
         Changed(nameof(TimeText), nameof(DateText), nameof(ClockName));
         _minute.Schedule(ClockFormat.UntilNextMinute(now) + TimeSpan.FromMilliseconds(20), Tick);
@@ -247,15 +340,22 @@ internal sealed class TrayViewModel : INotifyPropertyChanged, IDisposable
         if (!_running)
             return;
         _battery = reading;
-        Changed(nameof(HasBattery), nameof(IsCharging), nameof(BatteryPercent), nameof(BatteryText), nameof(BatteryName));
+        Changed(nameof(HasBattery), nameof(IsCharging), nameof(BatteryPercent), nameof(BatteryText), nameof(BatteryName), nameof(BatterySourceText));
     });
 
-    // The page of the island when there is one, else the page of Windows.
-    private void OpenPage(SettingsPage page)
+    private void OnControls(object? sender, PropertyChangedEventArgs e)
     {
-        if (!_openSystemPage())
-            Ask(ct => _windows.OpenAsync(page, ct), Strings.Get("Tray.ProblemSettings"));
+        if (e.PropertyName is nameof(SystemPageViewModel.VolumeText) or nameof(SystemPageViewModel.IsVolumeAvailable) or nameof(SystemPageViewModel.IsVolumeLoaded))
+            Changed(nameof(HasVolume), nameof(VolumeGlyph), nameof(VolumeName));
     }
+
+    private RelayCommand Opens(TrayFlyout flyout) => new(() => FlyoutWanted?.Invoke(flyout));
+
+    private RelayCommand OpensSettings(SettingsPage page) => new(() =>
+    {
+        FlyoutUnwanted?.Invoke();
+        Ask(ct => _windows.OpenAsync(page, ct), Strings.Get("Tray.ProblemSettings"));
+    });
 
     private void Ask(Func<CancellationToken, Task<Domain.Shared.Result>> ask, string problem)
     {

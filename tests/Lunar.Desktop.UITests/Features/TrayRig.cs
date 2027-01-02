@@ -6,6 +6,7 @@ using Lunar.Application.Settings.Models;
 using Lunar.Application.Shell;
 using Lunar.Application.Shell.Models;
 using Lunar.Application.Tests.Fakes;
+using Lunar.Desktop.Features.SystemControls;
 using Lunar.Desktop.Features.Tray;
 using Lunar.Desktop.Glass;
 using Lunar.Desktop.UITests.Themes;
@@ -34,8 +35,9 @@ internal sealed class TrayRig : IDisposable
     public TrayPart Part { get; }
     public bool TaskbarAway { get; set; }
     public bool TaskbarSlides { get; set; }
-    public bool HasSystemPage { get; set; }
-    public int PagesOpened { get; private set; }
+    public FakeVolumeService Volume { get; } = new();
+    public FakeBluetoothService Bluetooth { get; } = new();
+    public FakeClicks Clicks { get; } = new();
 
     /// <summary>What happened with the strip at the upper edge, in order.</summary>
     public List<string> Happened { get; } = [];
@@ -64,7 +66,7 @@ internal sealed class TrayRig : IDisposable
         {
             Told = strip;
             Happened.Add(strip is null ? "nobody's" : "ours");
-        }, NewModel, () => new UsageViewModel(Load, _post), () => (TaskbarAway, TaskbarSlides), null, _post)
+        }, () => Clicks, NewModel, () => new UsageViewModel(Load, _post), () => (TaskbarAway, TaskbarSlides), null, _post)
         { OpenIsland = () => Island };
     }
 
@@ -76,12 +78,17 @@ internal sealed class TrayRig : IDisposable
 
     public UsageViewModel UsageModel => (UsageViewModel)Usage.DataContext;
 
-    public TrayViewModel NewModel() => new(Settings, Clock, Wifi, Power, Downloads, Panels, WindowsSettings, () =>
+    public TrayViewModel NewModel() => new(Settings, Clock, Wifi, Power, new SystemPageViewModel(Volume, Wifi, Bluetooth, Clock, WindowsSettings, _post), Downloads, Panels, WindowsSettings,
+        _post, Minute, Forget);
+
+    public FlyoutWindow Flyout => Part.Flyout ?? throw new InvalidOperationException("No panel is open.");
+
+    /// <summary>A click with the mouse somewhere on the screen, as the watcher tells it.</summary>
+    public void ClickAt(int x, int y, bool onLunar = false)
     {
-        if (HasSystemPage)
-            PagesOpened++;
-        return HasSystemPage;
-    }, _post, Minute, Forget);
+        Clicks.Tell(new PointerClick(new PixelPoint(x, y), new PixelPoint(x, y), onLunar, 4, 4));
+        DockRig.Pump();
+    }
 
     public void Start()
     {
@@ -183,6 +190,29 @@ internal sealed class TrayRig : IDisposable
         public void Pause() => Followed = null;
 
         public void Dispose() => Followed = null;
+    }
+
+    internal sealed class FakeClicks : Lunar.Application.Abstractions.Shell.IPointerClickWatcher
+    {
+        public bool Runs { get; private set; }
+
+        public event Action<PointerClick>? Clicked;
+
+        public void Tell(PointerClick click)
+        {
+            if (Runs)
+                Clicked?.Invoke(click);
+        }
+
+        public Result Start()
+        {
+            Runs = true;
+            return Result.Success();
+        }
+
+        public void Stop() => Runs = false;
+
+        public void Dispose() => Runs = false;
     }
 
     internal sealed class FakeWindowsSettings : ISystemSettingsLauncher

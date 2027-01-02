@@ -30,6 +30,25 @@ internal static class TrayLayout
     /// <summary>How high the Windows taskbar is when it slides in; the tray stays above it.</summary>
     private const double Taskbar = 48;
 
+    /// <summary>A panel that opens from an icon is as wide as this without the margins of its glass, and the window has room for the highest.</summary>
+    public const double FlyoutWidth = 300;
+    public const double FlyoutWindowWidth = FlyoutWidth + (2 * SideEdge);
+    public const double FlyoutWindowHeight = 560;
+    private const double SideEdge = 12;
+
+    /// <summary>The window of such a panel, in pixels: in the middle of its icon as far as the display allows, next to the tray.</summary>
+    /// <param name="panel">The glass of the tray, in pixels.</param>
+    public static PixelRect Flyout(DisplayInfo display, PixelRect panel, PixelRect icon, bool below)
+    {
+        ArgumentNullException.ThrowIfNull(display);
+        ArgumentNullException.ThrowIfNull(panel);
+        ArgumentNullException.ThrowIfNull(icon);
+        var width = Pixels(FlyoutWindowWidth, display.ScaleX);
+        var height = Pixels(FlyoutWindowHeight, display.ScaleY);
+        var left = Math.Clamp(icon.X + ((icon.Width - width) / 2), display.Bounds.X, Math.Max(display.Bounds.X, display.Bounds.Right - width));
+        return new PixelRect(left, below ? panel.Bottom : panel.Y - height, width, height);
+    }
+
     public static double PaneHeight(TrayCorner corner) => corner == TrayCorner.UpperRight ? SlimHeight : RowHeight;
 
     /// <summary>What is kept free at the upper edge for a panel there, in pixels: windows begin a little below the glass.</summary>

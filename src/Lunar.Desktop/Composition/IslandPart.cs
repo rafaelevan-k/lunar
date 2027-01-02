@@ -388,16 +388,6 @@ internal sealed class IslandPart : IIslandRun
     /// <summary>The shortcut: opens it, or closes it again.</summary>
     internal void Toggle() => _opener.Toggle();
 
-    /// <summary>False when the page is not there: the user took it out of the island, or the island must not be shown.</summary>
-    internal bool OpenSystemPage()
-    {
-        if (!_navigation.Pages.Contains(IslandPage.System) || _visibility.Has(HideReason.Duplicated))
-            return false;
-        _navigation.GoTo(IslandPage.System);
-        _opener.Open();
-        return true;
-    }
-
     /// <summary>The part of the screen that the open island takes, in pixels; null while it is closed or hidden.</summary>
     internal PixelRect? OpenArea()
     {

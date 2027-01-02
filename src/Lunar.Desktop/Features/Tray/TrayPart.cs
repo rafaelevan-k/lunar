@@ -23,6 +23,7 @@ internal sealed class TrayPart : IDisposable
     private readonly GlassPolicy _glass;
     private readonly IScreenStrip _strip;
     private readonly Action<OwnStrip?> _tellStrip;
+    private readonly Func<IPointerClickWatcher> _clicks;
     private readonly Func<TrayViewModel> _model;
     private readonly Func<UsageViewModel> _usageModel;
     private readonly Func<(bool Away, bool Slides)> _taskbar;
@@ -31,6 +32,7 @@ internal sealed class TrayPart : IDisposable
     private readonly IDiagnosticLog? _log;
     private TrayWindow? _window;
     private TrayViewModel? _viewModel;
+    private TrayFlyouts? _flyouts;
     private UsageWindow? _usage;
     private UsageViewModel? _usageViewModel;
     private readonly SemaphoreSlim _stripSteps = new(1, 1);
@@ -42,9 +44,10 @@ internal sealed class TrayPart : IDisposable
 
     /// <param name="strip">Used by nobody else: what is kept free at the upper edge while a panel stands there.</param>
     /// <param name="tellStrip">Told of that strip, so that the other parts of Lunar do not make room for it.</param>
+    /// <param name="clicks">Makes one for the panels that open from the icons.</param>
     /// <param name="taskbar">Whether the Windows taskbar is away for the dock, and whether it hides itself.</param>
     public TrayPart(SettingsService settings, IWindowEnvironment environment, IFullscreenMonitor fullscreen, IScreenBackdrop backdrop, GlassPolicy glass,
-        IScreenStrip strip, Action<OwnStrip?> tellStrip, Func<TrayViewModel> model, Func<UsageViewModel> usage, Func<(bool Away, bool Slides)> taskbar, CaptureExclusionGuard? capture, Action<Action> post, IDiagnosticLog? log = null)
+        IScreenStrip strip, Action<OwnStrip?> tellStrip, Func<IPointerClickWatcher> clicks, Func<TrayViewModel> model, Func<UsageViewModel> usage, Func<(bool Away, bool Slides)> taskbar, CaptureExclusionGuard? capture, Action<Action> post, IDiagnosticLog? log = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(environment);
@@ -53,6 +56,7 @@ internal sealed class TrayPart : IDisposable
         ArgumentNullException.ThrowIfNull(glass);
         ArgumentNullException.ThrowIfNull(strip);
         ArgumentNullException.ThrowIfNull(tellStrip);
+        ArgumentNullException.ThrowIfNull(clicks);
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(usage);
         ArgumentNullException.ThrowIfNull(taskbar);
@@ -64,6 +68,7 @@ internal sealed class TrayPart : IDisposable
         _glass = glass;
         _strip = strip;
         _tellStrip = tellStrip;
+        _clicks = clicks;
         _model = model;
         _usageModel = usage;
         _taskbar = taskbar;
@@ -77,6 +82,9 @@ internal sealed class TrayPart : IDisposable
 
     /// <summary>The panel with RAM, CPU and GPU, or null while it is not shown.</summary>
     internal UsageWindow? Usage => _usage;
+
+    /// <summary>The panel that is open from an icon, or null.</summary>
+    internal FlyoutWindow? Flyout => _flyouts?.Window;
 
     /// <summary>The strip has been asked for or given back; for tests.</summary>
     internal Task Settled { get; private set; } = Task.CompletedTask;
@@ -151,6 +159,9 @@ internal sealed class TrayPart : IDisposable
         _viewModel = _model();
         _window = new TrayWindow { DataContext = _viewModel };
         Prepare(_window);
+        _flyouts = new TrayFlyouts(_clicks(), _backdrop, _capture, _post);
+        _viewModel.FlyoutWanted += ToggleFlyout;
+        _viewModel.FlyoutUnwanted += _flyouts.Close;
         ShowOrDropUsage();
         _glass.Changed += ApplyLook;
         _environment.DisplaysChanged += OnDisplaysChanged;
@@ -169,6 +180,8 @@ internal sealed class TrayPart : IDisposable
         _glass.Changed -= ApplyLook;
         _environment.DisplaysChanged -= OnDisplaysChanged;
         _fullscreen.Changed -= OnFullscreenChanged;
+        _flyouts?.Dispose();
+        _flyouts = null;
         DropUsage();
         FollowStrip(window); // the strip goes before the window it belongs to
         window.Glass.SizeChanged -= OnPaneSizeChanged;
@@ -176,6 +189,14 @@ internal sealed class TrayPart : IDisposable
         _viewModel?.Dispose();
         _viewModel = null;
         TellWidth();
+    }
+
+    private void ToggleFlyout(TrayFlyout flyout)
+    {
+        if (_window is not { IsVisible: true } window || _viewModel is not { } model || _flyouts is not { } flyouts)
+            return;
+        flyouts.Toggle(flyout, model, () => TrayFlyouts.On(window.Glass), TrayFlyouts.On(window.IconOf(flyout)), Corner == TrayCorner.UpperRight, Display(),
+            _settings.Current.Tray.Transparency, _glass.IsSolid);
     }
 
     private void Prepare(TrayPanelWindow window)
@@ -226,6 +247,8 @@ internal sealed class TrayPart : IDisposable
             Arrange(usage, UsageCorner, beside, display, taskbar, () => _usageViewModel?.Resume(), () => _usageViewModel?.Pause());
         }
 
+        if (!window.IsVisible)
+            _flyouts?.Close();
         FollowStrip(window);
     }
 
@@ -297,6 +320,7 @@ internal sealed class TrayPart : IDisposable
         var still = MotionPolicy.InterfaceMotionOff(settings.Appearance, SystemParameters.ClientAreaAnimation);
         _window?.SetLook(settings.Tray.Transparency, _glass.IsSolid);
         _usage?.SetLook(settings.Tray.Transparency, _glass.IsSolid);
+        _flyouts?.SetLook(settings.Tray.Transparency, _glass.IsSolid);
         _viewModel?.SetStill(still);
         _usageViewModel?.SetStill(still);
     }
@@ -344,6 +368,7 @@ internal sealed class TrayPart : IDisposable
             ApplyLook();
             if (_disposed || (e.Previous.Tray with { Transparency = 0 } == e.Current.Tray with { Transparency = 0 } && e.Previous.Island.PreferredMonitorId == e.Current.Island.PreferredMonitorId))
                 return;
+            _flyouts?.Close(); // its icon goes elsewhere
             Arrange();
             TellWidth();
         });

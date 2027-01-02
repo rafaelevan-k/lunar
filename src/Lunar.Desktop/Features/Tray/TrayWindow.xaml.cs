@@ -34,13 +34,22 @@ public partial class TrayWindow : TrayPanelWindow
     {
         base.SetCorner(corner);
         var upper = corner == TrayCorner.UpperRight;
-        System.Windows.Controls.DockPanel.SetDock(DownloadBars, upper ? System.Windows.Controls.Dock.Bottom : System.Windows.Controls.Dock.Top); // the clock stays where it is
         TallClock.Visibility = upper ? Visibility.Collapsed : Visibility.Visible;
         SlimClock.Visibility = upper ? Visibility.Visible : Visibility.Collapsed;
         ProblemPopup.Placement = upper ? PlacementMode.Bottom : PlacementMode.Top;
         ProblemPopup.VerticalOffset = upper ? 8 : -8;
         Arrow.LayoutTransform = upper ? new ScaleTransform(1, -1) : Transform.Identity; // to where the panel opens
     }
+
+    /// <summary>The icon that a panel opens from.</summary>
+    internal FrameworkElement IconOf(TrayFlyout flyout) => flyout switch
+    {
+        TrayFlyout.Downloads => DownloadsButton,
+        TrayFlyout.Wifi => WifiButton,
+        TrayFlyout.Volume => VolumeButton,
+        TrayFlyout.Battery => BatteryButton,
+        _ => ClockButton
+    };
 
     private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
     {

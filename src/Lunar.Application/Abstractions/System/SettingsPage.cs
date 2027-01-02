@@ -17,5 +17,8 @@ public enum SettingsPage
     Focus,
 
     /// <summary>Windows Settings &gt; System &gt; Power &amp; battery, behind the battery in the tray (ADR-0049).</summary>
-    Power
+    Power,
+
+    /// <summary>Windows Settings &gt; System &gt; Sound, behind the volume in the tray (ADR-0050).</summary>
+    Sound
 }

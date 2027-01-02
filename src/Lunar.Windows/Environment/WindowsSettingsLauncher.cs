@@ -35,6 +35,7 @@ public sealed class WindowsSettingsLauncher : ISystemSettingsLauncher
         SettingsPage.Microphone => "ms-settings:privacy-microphone",
         SettingsPage.Focus => "ms-settings:notifications",
         SettingsPage.Power => "ms-settings:powersleep",
+        SettingsPage.Sound => "ms-settings:sound",
         _ => null
     };
 

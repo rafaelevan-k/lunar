@@ -280,26 +280,6 @@ public sealed class TrayPartTests
     });
 
     [Fact]
-    public void AClickOpensThePageOfTheIslandOrTheOneOfWindows() => RunOnSta(() =>
-    {
-        using var rig = new TrayRig { HasSystemPage = true };
-        rig.Start();
-        rig.Model.WifiCommand.Execute(null);
-        rig.Model.ClockCommand.Execute(null);
-        Assert.Equal(2, rig.PagesOpened);
-        Assert.Empty(rig.WindowsSettings.Opened);
-
-        rig.HasSystemPage = false;
-        foreach (var command in new[] { rig.Model.WifiCommand, rig.Model.ClockCommand, rig.Model.BatteryCommand })
-        {
-            command.Execute(null);
-            DockRig.Until(() => rig.Model.Settled.IsCompleted);
-        }
-
-        Assert.Equal([SettingsPage.Wifi, SettingsPage.DateAndTime, SettingsPage.Power], rig.WindowsSettings.Opened);
-    });
-
-    [Fact]
     public void TheIconsOfOtherAppsAreOneClickAwayAndAFailureIsSaid() => RunOnSta(() =>
     {
         using var rig = new TrayRig();

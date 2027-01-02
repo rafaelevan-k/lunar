@@ -780,4 +780,23 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Settings.TrayUsageCorner" xml:space="preserve"><value>Pojok RAM, CPU, dan GPU</value></data>
   <data name="Settings.TrayIconsCorner" xml:space="preserve"><value>Pojok jam dan ikon</value></data>
   <data name="Settings.TrayUpperHint" xml:space="preserve"><value>Di atas, Windows mengosongkan baris tipis, sehingga tombol jendela yang dimaksimalkan tetap bisa dijangkau.</value></data>
+  <data name="Tray.Downloads" xml:space="preserve"><value>Unduhan</value></data>
+  <data name="Tray.DownloadsIdle" xml:space="preserve"><value>Unduhan: tidak ada yang berjalan</value></data>
+  <data name="Tray.DownloadsRunning" xml:space="preserve"><value>Unduhan: {0}% selesai</value></data>
+  <data name="Tray.DownloadsUnknown" xml:space="preserve"><value>Unduhan: sedang berjalan</value></data>
+  <data name="Tray.NothingDownloads" xml:space="preserve"><value>Tidak ada yang sedang diunduh.</value></data>
+  <data name="Tray.VolumeName" xml:space="preserve"><value>Volume: {0}</value></data>
+  <data name="Tray.VolumeTitle" xml:space="preserve"><value>Suara</value></data>
+  <data name="Tray.VolumeSettings" xml:space="preserve"><value>Pengaturan suara</value></data>
+  <data name="Tray.BatteryTitle" xml:space="preserve"><value>Baterai</value></data>
+  <data name="Tray.OnBattery" xml:space="preserve"><value>Memakai baterai</value></data>
+  <data name="Tray.OnCharger" xml:space="preserve"><value>Tersambung ke pengisi daya</value></data>
+  <data name="Tray.BatterySettings" xml:space="preserve"><value>Pengaturan baterai</value></data>
+  <data name="Tray.ClockSettings" xml:space="preserve"><value>Pengaturan tanggal dan waktu</value></data>
+  <data name="Tray.WifiSettings" xml:space="preserve"><value>Pengaturan Wi-Fi</value></data>
+  <data name="Tray.PreviousMonth" xml:space="preserve"><value>Bulan sebelumnya</value></data>
+  <data name="Tray.NextMonth" xml:space="preserve"><value>Bulan berikutnya</value></data>
+  <data name="Tray.Today" xml:space="preserve"><value>Hari ini</value></data>
+  <data name="Tray.TodayIs" xml:space="preserve"><value>Hari ini, {0}</value></data>
+  <data name="Tray.FlyoutTitle" xml:space="preserve"><value>Panel tray</value></data>
 </root>

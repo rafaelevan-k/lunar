@@ -257,6 +257,7 @@ public static class ServiceRegistration
         // ADR-0030: clicks elsewhere close the open island. Nothing listens until the island is open.
         services.AddSingleton<IPointerClickWatcher>(sp => new Lunar.Windows.Shell.WindowsPointerClickWatcher(sp.GetRequiredService<IDiagnosticLog>()));
         // Short notices (ADR-0038, BE-60): the charger, the battery and Bluetooth devices. Nothing listens until notices are on.
+        services.AddKeyedTransient<IPointerClickWatcher>("tray", (sp, _) => new Lunar.Windows.Shell.WindowsPointerClickWatcher(sp.GetRequiredService<IDiagnosticLog>())); // only while a panel of the tray is open
         services.AddKeyedTransient<IPowerSource>("tray", (sp, _) => new Lunar.Windows.Power.WindowsPowerSource(sp.GetRequiredService<IDiagnosticLog>())); // the tray starts and stops its own
         services.AddSingleton<IPowerSource>(sp => new Lunar.Windows.Power.WindowsPowerSource(sp.GetRequiredService<IDiagnosticLog>()));
         services.AddSingleton<IBluetoothConnections>(sp => new WindowsBluetoothConnections(sp.GetRequiredService<IDiagnosticLog>()));
