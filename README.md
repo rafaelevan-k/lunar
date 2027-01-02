@@ -77,6 +77,8 @@ Already in this repository, not in the download yet:
 - **Your island:** choose when the eyes show, put the pages in your order and hide the ones you do not use.
 - **A dock** in place of the Windows taskbar: Start, the apps you keep and the apps that are open, on glass. Turn it off
   and the taskbar is back.
+- **The dock steps aside** for a maximized window and comes back when the pointer rests at the lower edge.
+- **The dock and the tray are in your screenshots**, and a switch lets the island be there too.
 - **A tray** in two glass panels, each in the lower or upper right corner: one with downloads, Bluetooth, Wi-Fi, volume,
   battery and the clock, one with rings for RAM, CPU and GPU. Each icon opens a small panel of its own, such as the Wi-Fi
   networks in reach, the connected Bluetooth devices with their battery, a calendar, or downloads in the browser and in

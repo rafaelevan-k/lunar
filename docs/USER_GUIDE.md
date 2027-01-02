@@ -10,7 +10,7 @@ Lunar is a small "island" at the top of your screen, with a pair of eyes. Click 
 
 It can also show a **dock** in place of the Windows taskbar and a small **tray** in a corner of the screen (see 8b and 8c). Both are off until you turn them on.
 
-Lunar stays out of screen sharing, screenshots and recordings: you see it, the people you share your screen with do not (see 2).
+The island stays out of screen sharing, screenshots and recordings: you see it, the people you share your screen with do not (see 2). The dock and the tray are part of the picture, like the Windows taskbar.
 
 It works on your PC only. It has no account and no telemetry. Once a day it asks GitHub whether a newer Lunar was released, and it never installs one unless you choose **Install now** (see 1).
 
@@ -137,13 +137,15 @@ Switching applies at once. If the island is open it closes first. A recording or
 
 ### Hidden from screen sharing
 
-Every Lunar window stays on **your** screen but is left out of screen sharing (Teams, Zoom, Meet in a browser), screenshots (Snipping Tool, Print Screen) and screen recordings. This covers the island open or closed on every page, the Settings window, the reset notice, tooltips, the tray menu and Lunar's dialogs. It is always on and cannot be turned off.
+The island stays on **your** screen but is left out of screen sharing (Teams, Zoom, Meet in a browser), screenshots (Snipping Tool, Print Screen) and screen recordings. This covers the island open or closed on every page, the Settings window, the reset notice, the tray menu and Lunar's dialogs. It is on by default; **Settings → Privacy → Hide the island in screenshots and recordings** turns it off.
+
+**The dock and the tray are always in the picture**, as the Windows taskbar is. So are their menus, the small texts under the pointer and the panels that open from them. They can show titles of windows and names of Wi-Fi networks and Bluetooth devices, so close them before you share your screen if nobody should read those.
 
 Good to know:
-- You cannot take a screenshot of Lunar yourself either. To report a problem, describe it or take a photo with your phone.
+- While it is on, you cannot take a screenshot of the island yourself either. Turn it off for a moment when you need one.
 - It keeps Lunar out of images that Windows' capture features make. A phone camera, or a tool built to ignore this Windows setting, can still see it.
 - The tray icon belongs to the Windows taskbar, so it stays visible in a shared screen.
-- **Settings → Privacy** shows whether Windows allowed it. If Windows refused, it says that Lunar may be visible.
+- If Windows refuses to hide it, **Settings → Privacy** says that Lunar may be visible.
 
 ### Projectors and second displays (Duplicate mode)
 
@@ -320,12 +322,13 @@ Good to know:
 
 **Settings → Dock → Show the dock** puts a floating glass dock at the lower edge of the screen in place of the Windows taskbar. It is off by default.
 
-- It shows Start, the apps you keep in it and the apps that are open. A dot marks an open app. The first time, it keeps the apps that are on the Windows taskbar at that moment; take out what you do not want.
+- It shows Start, the apps you keep in it and the apps that are open. A dot below the icon marks an open app, a longer line the one in front. The first time, it keeps the apps that are on the Windows taskbar at that moment; take out what you do not want.
 - A click opens an app or brings it forward. The right mouse button offers a new window, keeping or removing the app, moving it and closing its windows.
 - Drag an icon to change the order. **Icons grow under the pointer** can be turned off.
 - **Ctrl + Alt + D** moves the keyboard to the dock. Choose with the arrow keys and leave with **Esc**.
 - **Transparency of the dock** sets how clear the glass is.
-- The dock hides while an app fills its display.
+- **A maximized window gets all of the lower edge.** The dock slides away while a window is maximized, or reaches the lower edge in a split screen. Rest the pointer at the very bottom of the screen and the dock comes back; it goes again when the pointer leaves. Tray panels in the lower corner go and come with it. **Ctrl + Alt + D** brings it too.
+- **In a game or another full-screen app** the dock and the tray stay away completely, also when the pointer touches the edge.
 
 **The Windows taskbar** comes back when you turn the dock off or close Lunar, also after Lunar was ended by force. If you had set it to hide automatically, it stays that way.
 
@@ -338,7 +341,7 @@ Good to know:
 - **Status:** the icons of other apps, downloads, Bluetooth, Wi-Fi, volume, battery and the clock.
 - **RAM, CPU and GPU:** three rings with the percentage in use, read every two seconds.
 
-In the upper corner Windows keeps a strip free for the panels, so the buttons of maximized windows stay below them.
+In the upper corner Windows keeps a strip free for the panels, so the buttons of maximized windows stay below them. In the lower corner they hide behind a maximized window together with the dock.
 
 **A click on an icon opens its own small panel.** A second click on the icon, or a click anywhere else, closes it.
 
@@ -366,7 +369,7 @@ Open it from the tray icon → **Settings**. Choose a category at the left, with
 | Notices | **Show Windows notifications in the island**, **Only in Lunar, not in the corner too** and **Show what a notification says** (all on by default, see 2). **Short notices in the island** (on by default) and **Also for volume and brightness** (off by default, see 2) |
 | File converter | The default folder for converted files |
 | Screen translation | On or off; translate into the other language (English ↔ Indonesian), English, Indonesian or Japanese; your Azure Translator key (Save, Test, Remove) and region; the shortcut (see 8a) |
-| Privacy | **Look up lyrics online** (off until you allow it) and **Remove saved lyrics**, which also removes the times you moved (see 4). **Detailed diagnostics**: more detail in the local log files (applies the next time Lunar starts). A line says whether Lunar is hidden from screen sharing (always on, no switch). **Hide Lunar while the screen is duplicated** (on by default, see 2) |
+| Privacy | **Look up lyrics online** (off until you allow it) and **Remove saved lyrics**, which also removes the times you moved (see 4). **Detailed diagnostics**: more detail in the local log files (applies the next time Lunar starts). **Hide the island in screenshots and recordings** (on by default; the dock and the tray are always visible there, see 2). **Hide Lunar while the screen is duplicated** (on by default, see 2) |
 | Updates | **Check for updates** (on by default): once a day Lunar asks GitHub for the newest release. The line below says which version you have, or offers **Install now** when a newer one is out |
 
 Settings are saved only on this PC, in `%LocalAppData%\Lunar\settings.json`. If that file is damaged, Lunar uses the last good copy or the defaults and tells you so.
@@ -374,10 +377,10 @@ Settings are saved only on this PC, in `%LocalAppData%\Lunar\settings.json`. If 
 ## 10. Privacy in short
 
 - No telemetry, and none of your files are uploaded. Conversions run on your PC.
-- Notes and recordings stay on this PC and are never logged or sent anywhere. Lunar windows are kept out of screen sharing and screenshots.
+- Notes and recordings stay on this PC and are never logged or sent anywhere. The island is kept out of screen sharing and screenshots unless you turn that off; the dock and the tray are not.
 - Network use: the daily update check (GitHub sees your IP address and that Lunar asked; you can turn it off), the update download when you choose **Install now**, the Usage page only after you turn it on, and screen translation only when you ask, with your own key, after you allowed it (only the text is sent to Microsoft, never a picture), and lyrics only after you allowed it (only the title and the artist are sent to LRCLIB).
 - Notifications are shown from memory and never saved, logged or sent.
-- For its glass Lunar reads the strip of the screen behind the island, dock or tray. The strip stays in memory for a moment and is never saved, logged or sent. Names and addresses of downloads are never shown or kept.
+- For its glass Lunar reads what the windows behind the island, dock or tray show in that strip. The strip stays in memory for a moment and is never saved, logged or sent. Names and addresses of downloads are never shown or kept.
 - The music bars read only the level of what is playing, never the microphone, and keep nothing.
 - Local logs (`%LocalAppData%\Lunar\Logs`, at most about 7 MB) record what happened, never what you were doing. They never contain file names, file contents, note text, passwords, Wi-Fi names or what you play.
 - The full notice is `PRIVACY.md` in the program folder (`%LocalAppData%\Programs\Lunar`), next to this guide.
@@ -391,7 +394,7 @@ Settings are saved only on this PC, in `%LocalAppData%\Lunar\settings.json`. If 
 - **Wi-Fi and Bluetooth switches** depend on Windows and your device's driver. Where they are not allowed, Lunar sends you to Windows Settings.
 - **Seeking** depends on the media app.
 - **External monitor brightness** depends on the monitor (DDC/CI) and was not tested on a real external monitor.
-- **Screenshots of Lunar are not possible**, by design (see 2). Whether Windows Magnifier shows Lunar was not checked.
+- **Screenshots of the island are not possible** while **Hide the island in screenshots and recordings** is on (see 2). Whether Windows Magnifier shows Lunar was not checked.
 - **Not yet checked on real hardware:**
   - a second monitor, also with a different scaling, for the island, the dock and the tray;
   - the dock after Windows Explorer restarts;

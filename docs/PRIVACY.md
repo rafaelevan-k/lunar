@@ -13,11 +13,11 @@ This notice describes what Lunar 1.x does with your data, and it is installed ne
 - Lunar writes a small local log of **what happened**, never **what you were doing**.
 - Diagnostics (extra detail) are **off** unless you turn them on.
 - Your **notes** and **recordings** stay on this PC and are never logged or sent anywhere.
-- Every Lunar window is **kept out of screen sharing, screenshots and recordings**, always.
-- To close when you click elsewhere and to hide in full-screen apps, Lunar notices **that** a click happened and **how large** the window in front is. It never reads which app it is, and never your keyboard.
+- The island and Lunar's other windows are **kept out of screen sharing, screenshots and recordings** unless you turn that off. **The dock and the tray are visible there**, like the Windows taskbar.
+- To close when you click elsewhere and to hide in full-screen apps, Lunar notices **that** a click happened and **how large** a window is and whether it reaches the lower edge. It never reads which app it is, and never your keyboard.
 - **Short notices** show the charge of your battery and the **name of a Bluetooth device** for a few seconds when it connects. The name is never saved, logged or sent. Turn notices off in Settings and nothing is listened to.
 - **Windows notifications** are read on this PC so the island can show them. What they say is held in memory until it was shown, and is never saved, logged or sent.
-- **Glass** on the island, the dock or the tray shows what is behind it. For that Lunar reads **only that strip of the screen**, in memory, and never saves, logs or sends it. All glass is off until you choose it.
+- **Glass** on the island, the dock or the tray shows what is behind it. For that Lunar reads **only what the windows behind it show in that strip**, in memory, and never saves, logs or sends it. All glass is off until you choose it.
 - A projector in Duplicate mode is a display, not a capture: by default the island **hides itself while the screen is duplicated** (ADR-0029).
 
 ## What is logged
@@ -65,7 +65,11 @@ The Notes page (ADR-0020) stores your notes in `%LocalAppData%\Lunar\notes.json`
 
 ## Hidden from screen sharing
 
-Lunar asks Windows to leave every one of its windows out of screen capture (ADR-0019): the island, the Settings window, the reset notice, tooltips, the tray menu and Lunar's dialogs. You still see them; screen sharing, screenshots and recordings that use Windows' capture features do not. This is always on. It is a privacy convenience, not a security boundary: a phone camera, or software built to ignore this Windows setting, can still see Lunar, and the tray icon (part of the Windows taskbar) stays visible. If Windows refuses, **Settings → Privacy** says that Lunar may be visible, and the log records only an error code.
+Lunar asks Windows to leave the island out of screen capture (ADR-0019), and with it the Settings window, the reset notice, the tray menu and Lunar's dialogs. You still see them; screen sharing, screenshots and recordings that use Windows' capture features do not. It is on by default; **Settings → Privacy → Hide the island in screenshots and recordings** turns it off (ADR-0051).
+
+**The dock and the tray are not hidden.** They appear in screen sharing, screenshots and recordings with their menus, the small texts under the pointer and the panels that open from them. Those can show titles of your windows and names of Wi-Fi networks and Bluetooth devices.
+
+Hiding is a privacy convenience, not a security boundary: a phone camera, or software built to ignore this Windows setting, can still see Lunar, and the tray icon (part of the Windows taskbar) stays visible. If Windows refuses, **Settings → Privacy** says that Lunar may be visible, and the log records only an error code.
 
 ## Projectors in Duplicate mode (ADR-0029)
 
@@ -73,7 +77,7 @@ A projector or monitor on a cable is a display, not a capture, so the setting ab
 
 ## Glass on the island (ADR-0049)
 
-The island is black until you choose **Glass** in **Settings → Appearance → Island material**. Then Lunar reads the strip of the screen behind the island while it is shown. The picture stays in memory for a moment, is never saved, logged or sent, and nothing in it is recognised. With Windows' **Transparency effects** off, or in High Contrast, the glass is solid and the screen is not read for it.
+The island is black until you choose **Glass** in **Settings → Appearance → Island material**. Then Lunar reads what the windows behind the island show in that strip, while the island is shown. The picture stays in memory for a moment, is never saved, logged or sent, and nothing in it is recognised. With Windows' **Transparency effects** off, or in High Contrast, the glass is solid and the screen is not read for it.
 
 ## Switching parts off
 
@@ -83,7 +87,7 @@ The island is black until you choose **Glass** in **Settings → Appearance → 
 
 The dock is off until you turn it on in **Settings → Dock**, and nothing below happens while it is off.
 
-- **Glass.** To show a soft picture of what is behind it, Lunar reads the strip of the screen behind the dock while the dock is shown. The picture stays in memory for a moment, is never saved, logged or sent, and nothing in it is recognised. Turn off **Transparency effects** in Windows to get a solid dock; then the screen is not read for it at all.
+- **Glass.** To show a soft picture of what is behind it, Lunar reads what the windows behind the dock show in that strip, while the dock is shown. The picture stays in memory for a moment, is never saved, logged or sent, and nothing in it is recognised. Turn off **Transparency effects** in Windows to get a solid dock; then the screen is not read for it at all.
 - **Apps.** Lunar asks Windows which windows are open and which app they belong to, to draw them in the dock. Window titles stay in memory. Only the apps you pin are saved, in your settings on this PC. No app and no title is logged.
 - **The Windows taskbar** is hidden while the dock is on and comes back when you turn the dock off or close Lunar. To repair an unexpected stop, a small marker, `%LocalAppData%\Lunar\taskbar.marker`, holds only the number Windows gave to the running Lunar and whether the taskbar was set to hide automatically.
 
@@ -91,7 +95,7 @@ The dock is off until you turn it on in **Settings → Dock**, and nothing below
 
 The tray is off until you turn it on in **Settings → Tray**, and nothing below happens while it is off or hidden.
 
-- **Glass.** The same as for the dock: the strip of the screen behind the tray is read while the tray is shown, and never saved, logged or sent.
+- **Glass.** The same as for the dock: what the windows behind the tray show in that strip is read while the tray is shown, and never saved, logged or sent.
 - **Clock, volume and battery.** Shown as Windows tells them.
 - **Wi-Fi networks.** The names of networks in reach are read only while you have the Wi-Fi panel open, and are forgotten when you close it. They are shown there and never saved, logged or sent. Because networks tell where a PC is, Windows lists them only for apps with location access; Lunar uses it for this list and nothing else. Lunar never asks for, sees or stores a Wi-Fi password: a saved network is joined by Windows, and a new one in Windows' own list.
 - **Bluetooth devices.** While the tray is shown, Windows tells Lunar which paired devices are connected, what kind they are and how full their battery is. Names are shown in the tray and never saved, logged or sent. Lunar does not search for devices, pair or connect them.
