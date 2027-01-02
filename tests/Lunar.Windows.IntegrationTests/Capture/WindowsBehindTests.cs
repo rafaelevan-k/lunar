@@ -42,7 +42,8 @@ public sealed class WindowsBehindTests(ITestOutputHelper output)
 
                 Assert.True(OnItsThread(() => behind.Copy(area, seen), behind));
 
-                Assert.InRange(Same(seen, expected), 0.995, 1);
+                var same = Same(seen, expected);
+                Assert.True(same >= 0.995, $"{same:P1} is right, {seen.Count(pixel => (pixel & 0xFFFFFF) == 0) / (double)seen.Length:P1} is black, {System.Environment.OSVersion.Version}, {stage.ActualWidth} x {stage.ActualHeight}");
             }
             finally
             {

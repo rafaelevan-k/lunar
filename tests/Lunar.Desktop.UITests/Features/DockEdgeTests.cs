@@ -252,7 +252,8 @@ public sealed class DockEdgeTests
             var display = displays.GetDisplays().Value.Single(d => d.IsPrimary).Bounds;
             var before = System.Windows.Forms.Cursor.Position;
             using var app = Script("$f.WindowState = 'Maximized'", "$f.WindowState = 'Normal'; $f.FormBorderStyle = 'None'; $f.Bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds",
-                "$f.FormBorderStyle = 'Sizable'; $f.WindowState = 'Maximized'");
+                "$f.FormBorderStyle = 'Sizable'; $f.WindowState = 'Maximized'",
+                "$f.WindowState = 'Normal'; $f.SetBounds(200, 200, 500, 300)");
             try
             {
                 var middle = new System.Drawing.Point(display.X + (display.Width / 2), display.Y + (display.Height / 2));
@@ -290,6 +291,21 @@ public sealed class DockEdgeTests
                 System.Windows.Forms.Cursor.Position = middle;
                 Wait(1100);
                 Assert.False(part.Window!.IsVisible);
+                var away = Use(15);
+                Step(app, "4");
+                Wait(1000);
+                var others = watch.IsLowerEdgeTaken(displays.GetDisplays().Value.Single(d => d.IsPrimary).Id).Value;
+                if (others) // somebody else's window is maximized on this PC: only the pointer keeps the dock there, which costs a little more
+                {
+                    Edge(display);
+                    Wait(900);
+                }
+
+                Assert.True(part.Window!.IsVisible, "an ordinary window is open");
+                var there = Use(15);
+                TestContext.Current.TestOutputHelper?.WriteLine($"at rest, of the whole processor: away {away:P3}, there {there:P3}{(others ? ", under the pointer" : "")}");
+                Assert.InRange(away, 0, 0.01);
+                Assert.InRange(there, 0, 0.01);
             }
             finally
             {
@@ -310,6 +326,21 @@ public sealed class DockEdgeTests
                 DockRig.Pump();
                 Thread.Sleep(5);
             }
+        }
+
+        // As the app does it: the thread sleeps until there is something to do.
+        static double Use(int seconds)
+        {
+            using var process = System.Diagnostics.Process.GetCurrentProcess();
+            var before = process.TotalProcessorTime;
+            var frame = new System.Windows.Threading.DispatcherFrame();
+            var end = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
+            end.Tick += (_, _) => frame.Continue = false;
+            end.Start();
+            System.Windows.Threading.Dispatcher.PushFrame(frame);
+            end.Stop();
+            process.Refresh();
+            return (process.TotalProcessorTime - before).TotalSeconds / seconds / Environment.ProcessorCount;
         }
 
         static void Step(System.Diagnostics.Process app, string step)

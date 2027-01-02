@@ -144,7 +144,7 @@ internal sealed class WindowsBehind : IScreenCopy
         return found;
     }
 
-    // What can be seen of it, and the whole with its invisible frame: a thumbnail shows only the first, but counts from the corner of the second.
+    // What can be seen of it, and the whole with its invisible frame.
     private static bool TryPlace(nint window, out PixelRect place, out PixelRect whole)
     {
         place = whole = new PixelRect(0, 0, 0, 0);
@@ -165,13 +165,13 @@ internal sealed class WindowsBehind : IScreenCopy
 
     private void Draw(Source source)
     {
-        var (left, top) = (Math.Max(source.Place.X, _area.X), Math.Max(source.Place.Y, _area.Y));
-        var (right, bottom) = (Math.Min(source.Place.Right, _area.Right), Math.Min(source.Place.Bottom, _area.Bottom));
+        // All of the window at its place; what is outside the area is cut off. Asking for a part of it instead is not safe: whether Windows counts that part
+        // from the corner of the window or of what can be seen is not the same in every version. Its size tells which of the two the thumbnail is.
+        var place = DwmQueryThumbnailSourceSize(source.Thumbnail, out var size) == 0 && (size.Width, size.Height) == (source.Place.Width, source.Place.Height) ? source.Place : source.Whole;
         var how = new ThumbnailProperties
         {
-            Flags = 1 | 2 | 4 | 8, // both parts, how solid, visible
-            To = new NativeMethods.Rect { Left = left - _area.X, Top = top - _area.Y, Right = right - _area.X, Bottom = bottom - _area.Y },
-            From = new NativeMethods.Rect { Left = left - source.Whole.X, Top = top - source.Whole.Y, Right = right - source.Whole.X, Bottom = bottom - source.Whole.Y },
+            Flags = 1 | 4 | 8, // the place, how solid, visible
+            To = new NativeMethods.Rect { Left = place.X - _area.X, Top = place.Y - _area.Y, Right = place.Right - _area.X, Bottom = place.Bottom - _area.Y },
             Opacity = 255,
             Visible = 1
         };
@@ -214,6 +214,13 @@ internal sealed class WindowsBehind : IScreenCopy
     }
 
     [StructLayout(LayoutKind.Sequential)]
+    private struct SourceSize
+    {
+        public int Width;
+        public int Height;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
     private struct BitmapInfo
     {
         public int Size;
@@ -238,6 +245,9 @@ internal sealed class WindowsBehind : IScreenCopy
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmUpdateThumbnailProperties(nint thumbnail, ref ThumbnailProperties how);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmQueryThumbnailSourceSize(nint thumbnail, out SourceSize size);
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmFlush();
