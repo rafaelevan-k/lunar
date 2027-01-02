@@ -75,6 +75,12 @@ Already in this repository, not in the download yet:
 - **Short notices** when the charger or a Bluetooth device connects, the battery is low or a conversion is done.
 - **Drop a file on the closed island** to convert it.
 - **Your island:** choose when the eyes show, put the pages in your order and hide the ones you do not use.
+- **A dock** in place of the Windows taskbar: Start, the apps you keep and the apps that are open, on glass. Turn it off
+  and the taskbar is back.
+- **A tray** in the lower or upper right corner: clock, Wi-Fi, battery, rings for RAM, CPU and GPU, and bars for
+  downloads in the browser and in Steam, with their speed in MB/s.
+- **Glass** for the Pill, the Notch, the dock and the tray, each as transparent as you like.
+- **Only what you want:** the island, the dock and the tray each have a switch, and what is off uses nothing.
 - **New Settings** in clear groups, with a live picture of your island, and shortcuts you set by pressing them.
 - **A short introduction** the first time Lunar starts.
 - **Windows notifications in the island**, WhatsApp included. They drop in one by one, and Windows' own banners are paused meanwhile.
@@ -122,6 +128,7 @@ Disturb, the voice recorder and the automatic update check (1.0.6).
     once. The title and the artist go to LRCLIB (lrclib.net). What was found is kept on your PC, so a song is asked for
     only once.
 - Notifications are read on your PC to show them in the island. They are never stored, logged or sent.
+- Glass reads only the strip of the screen behind it, in memory, and keeps nothing.
 - No account and no telemetry. The local log records what happened, never what you were doing.
 - Lunar opens your microphone only when you press Record, and Windows shows its own microphone indicator.
   Please tell people before you record them. The music bars read only the level of what is playing, never the
@@ -145,6 +152,7 @@ to the app.
   needs Windows' Japanese language for reading. It is machine translation and can be wrong.
 - The Usage page uses an Anthropic address that isn't officially documented, so it may stop working. Lunar is not
   affiliated with Anthropic.
+- Microsoft offers no official way to replace the taskbar, so a Windows update may change how the dock works.
 - Lunar has been tested on Windows 11 with a single monitor.
 
 ---
@@ -164,7 +172,7 @@ A modular monolith with dependencies pointing inward:
 src/
   Lunar.Domain          pure business rules, no UI / OS / I/O
   Lunar.Application     use cases, models and ports (interfaces); depends only on Domain
-  Lunar.Windows         Windows adapters: display, audio (incl. playback levels), microphone, network, Bluetooth, media, local lyrics, PDF, notifications, Do Not Disturb, screen capture, OCR, shortcut, installer hand-off
+  Lunar.Windows         Windows adapters: display, audio (incl. playback levels), microphone, network, Bluetooth, media, local lyrics, PDF, notifications, Do Not Disturb, screen capture, OCR, shortcut, taskbar, open apps, PC load, downloads, installer hand-off
   Lunar.Conversion      file conversion providers, planner, queue and output transaction
   Lunar.Infrastructure  settings, logging, notes, recordings, Start with Windows, usage source, update feed, translator, lyrics lookup and cache
   Lunar.Desktop         WPF views, view models, themes and the composition root (the executable)

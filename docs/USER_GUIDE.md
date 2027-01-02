@@ -8,6 +8,8 @@ Lunar is a small "island" at the top of your screen, with a pair of eyes. Click 
 - notes and a voice recorder;
 - optionally, your Claude usage limits.
 
+It can also show a **dock** in place of the Windows taskbar and a small **tray** in a corner of the screen (see 8b and 8c). Both are off until you turn them on.
+
 Lunar stays out of screen sharing, screenshots and recordings: you see it, the people you share your screen with do not (see 2).
 
 It works on your PC only. It has no account and no telemetry. Once a day it asks GitHub whether a newer Lunar was released, and it never installs one unless you choose **Install now** (see 1).
@@ -46,6 +48,8 @@ The first time Lunar starts on a PC, a small window introduces it in three steps
 | **← / →**, or the arrows and dots at the sides and bottom | Moves between the pages: **System**, **Media**, **Pomodoro**, **File converter**, **Notes**, **Usage** |
 | Drag a page sideways with the mouse | Moves to the next or previous page (dragging a slider never changes the page) |
 | Tray icon → **Exit** | Closes Lunar completely |
+
+**Only the dock or the tray?** **Settings → Island → Show the island** turns the island off. It is then gone with everything it does: its shortcut, media, recorder, focus timer, converter and notifications. Notes and a running recording are saved first; a running conversion stops. Lunar then uses less memory and processor time. The Lunar icon in the notification area stays, so you can always open Settings or exit.
 
 While closed, the eyes blink and look around. You can turn that off (see Settings).
 
@@ -125,7 +129,9 @@ Order when several run: recording, then translation, then the focus session, the
   - Open, it is a wide panel hanging from the edge, with the pages as small tabs along its top instead of arrows and dots.
   - Music makes the closed Notch a little wider: the picture at one end, the bars at the other.
 
-Both styles are pure black in the dark and the light theme. The light theme changes Lunar's other windows, such as Settings. In Windows High Contrast the island uses your Windows colours.
+**Settings → Appearance → Island material** makes either style **glass** instead of black: what is behind the island shows through, softly. A slider sets how transparent it is. Glass turns solid by itself when Windows' transparency effects are off or High Contrast is on.
+
+With the black material both styles are pure black in the dark and the light theme. The light theme changes Lunar's other windows, such as Settings. In Windows High Contrast the island uses your Windows colours.
 
 Switching applies at once. If the island is open it closes first. A recording or focus session keeps running. In Notch the distance-from-top setting does not apply, and it comes back when you switch to Pill.
 
@@ -310,6 +316,31 @@ Good to know:
 - It is machine translation and can be wrong.
 - If another app already uses Ctrl+Alt+T, Settings says so; click the shortcut field and press other keys, such as `Ctrl+Alt+Y`.
 
+## 8b. The dock
+
+**Settings → Dock → Show the dock** puts a floating glass dock at the lower edge of the screen in place of the Windows taskbar. It is off by default.
+
+- It shows Start, the apps you keep in it and the apps that are open. A dot marks an open app. The first time, it keeps the apps that are on the Windows taskbar at that moment; take out what you do not want.
+- A click opens an app or brings it forward. The right mouse button offers a new window, keeping or removing the app, moving it and closing its windows.
+- Drag an icon to change the order. **Icons grow under the pointer** can be turned off.
+- **Ctrl + Alt + D** moves the keyboard to the dock. Choose with the arrow keys and leave with **Esc**.
+- **Transparency of the dock** sets how clear the glass is.
+- The dock hides while an app fills its display.
+
+**The Windows taskbar** comes back when you turn the dock off or close Lunar, also after Lunar was ended by force. If you had set it to hide automatically, it stays that way.
+
+**With several displays** the dock stands on the display that Lunar is shown on (**Settings → Island**). On the others the Windows taskbar hides itself and comes when the pointer touches its edge.
+
+## 8c. The tray
+
+**Settings → Tray → Show the tray** puts a small glass panel in the lower or upper right corner, with or without the dock. It is off by default and has its own transparency.
+
+- **Clock, Wi-Fi and battery.** The arrow opens the icons of other apps, which stay in Windows' own list.
+- **RAM, CPU and GPU:** three rings with the percentage in use, read every two seconds.
+- **Downloads in the browser** and **Download in Steam:** a bar for each, with how much is done, the total size and the speed in megabytes per second (MB/s). Each has its own switch and is off by default. A bar is shown only while something downloads.
+  - The browser bar works with Chrome, Edge and other Chromium browsers, not with Firefox. Several downloads are added up.
+  - Steam notes its speed only once a minute, so the amount in between is worked out.
+
 ## 9. Settings
 
 Open it from the tray icon → **Settings**. Choose a category at the left, with the mouse or the arrow keys. Changes apply at once, except where noted. At the top of **Appearance** a small picture shows the island, closed and open, as you change it; what it plays is made up.
@@ -317,8 +348,10 @@ Open it from the tray icon → **Settings**. Choose a category at the left, with
 | Category | Choices |
 |---|---|
 | General | **Start with Windows** (the same switch as in the tray menu). **Show the introduction** (see 2). **Language**: Match Windows, English or Bahasa Indonesia (applies the next time Lunar starts). **Reset all settings**: everything goes back to its default, which also turns the Usage page off |
-| Island | Which display shows Lunar, and the distance from the top of the screen. **Close the island when I click somewhere else**, **Show a small card when I click a running activity** and **Hide the island in full-screen apps** (all on by default). The shortcut that opens the island, and the order of the pages (see 2) |
-| Appearance | Theme: Match Windows, Dark or Light. **Island style**: Pill or Notch. **When to show the eyes**: while closed, always or never. **Reduce motion**: no slides, fades or confetti; Windows' own animation setting is always respected. **Animated eyes**. **Show music in the collapsed island** and **Colour the open island like the music** |
+| Island | Whether the island is shown at all. Which display shows Lunar, and the distance from the top of the screen. **Close the island when I click somewhere else**, **Show a small card when I click a running activity** and **Hide the island in full-screen apps** (all on by default). The shortcut that opens the island, and the order of the pages (see 2) |
+| Appearance | Theme: Match Windows, Dark or Light. **Island style**: Pill or Notch. **Island material**: black or glass, with its transparency. **When to show the eyes**: while closed, always or never. **Reduce motion**: no slides, fades or confetti; Windows' own animation setting is always respected. **Animated eyes**. **Show music in the collapsed island** and **Colour the open island like the music** |
+| Dock | **Show the dock**, its transparency and **Icons grow under the pointer** (see 8b) |
+| Tray | **Show the tray**, its corner and transparency, **RAM, CPU and GPU**, **Downloads in the browser** and **Download in Steam** (see 8c) |
 | Notices | **Show Windows notifications in the island**, **Only in Lunar, not in the corner too** and **Show what a notification says** (all on by default, see 2). **Short notices in the island** (on by default) and **Also for volume and brightness** (off by default, see 2) |
 | File converter | The default folder for converted files |
 | Screen translation | On or off; translate into the other language (English ↔ Indonesian), English, Indonesian or Japanese; your Azure Translator key (Save, Test, Remove) and region; the shortcut (see 8a) |
@@ -333,6 +366,7 @@ Settings are saved only on this PC, in `%LocalAppData%\Lunar\settings.json`. If 
 - Notes and recordings stay on this PC and are never logged or sent anywhere. Lunar windows are kept out of screen sharing and screenshots.
 - Network use: the daily update check (GitHub sees your IP address and that Lunar asked; you can turn it off), the update download when you choose **Install now**, the Usage page only after you turn it on, and screen translation only when you ask, with your own key, after you allowed it (only the text is sent to Microsoft, never a picture), and lyrics only after you allowed it (only the title and the artist are sent to LRCLIB).
 - Notifications are shown from memory and never saved, logged or sent.
+- For its glass Lunar reads the strip of the screen behind the island, dock or tray. The strip stays in memory for a moment and is never saved, logged or sent. Names and addresses of downloads are never shown or kept.
 - The music bars read only the level of what is playing, never the microphone, and keep nothing.
 - Local logs (`%LocalAppData%\Lunar\Logs`, at most about 7 MB) record what happened, never what you were doing. They never contain file names, file contents, note text, passwords, Wi-Fi names or what you play.
 - The full notice is `PRIVACY.md` in the program folder (`%LocalAppData%\Programs\Lunar`), next to this guide.
@@ -348,12 +382,15 @@ Settings are saved only on this PC, in `%LocalAppData%\Lunar\settings.json`. If 
 - **External monitor brightness** depends on the monitor (DDC/CI) and was not tested on a real external monitor.
 - **Screenshots of Lunar are not possible**, by design (see 2). Whether Windows Magnifier shows Lunar was not checked.
 - **Not yet checked on real hardware:**
-  - a second monitor with a different scaling;
+  - a second monitor, also with a different scaling, for the island, the dock and the tray;
+  - the dock after Windows Explorer restarts;
   - Narrator (the screen reader) reading every control;
   - hiding over full-screen games, videos and slide shows on a real screen;
   - Remote Desktop;
   - hiding in Duplicate mode with a real projector, a docking station or a DisplayLink adapter.
 - **Screen translation** needs your own free Azure Translator key and an internet connection, and depends on Microsoft's free allowance. It was not yet checked with a real key.
+- **Dock:** it does not show the number of unread messages, and files cannot be dropped on its icons. An app that runs as administrator may not come forward; use Alt + Tab. Microsoft offers no official way to replace the taskbar, so a Windows update may change how well it steps aside.
+- **Downloads:** Firefox is not supported, and the Steam bar was not checked with a live download.
 - **Music bars** follow everything Windows plays on the default speakers, including notification sounds.
 - **Languages:** English and Bahasa Indonesia.
 
@@ -362,6 +399,7 @@ Settings are saved only on this PC, in `%LocalAppData%\Lunar\settings.json`. If 
 | Problem | Try |
 |---|---|
 | The island is not visible | An app may be full screen, or the screen duplicated: point at the tray icon, it says so. Use the tray icon → **Open**. Check **Settings → Island**. Exit and start Lunar again |
+| The Windows taskbar is missing | Turn off **Settings → Dock → Show the dock**, or exit Lunar. If Lunar stopped unexpectedly, start it once: it puts the taskbar back |
 | The tray icon is hidden | Click the **^** arrow in the notification area. You can drag Lunar's icon out of it |
 | A switch says Windows refused the change | Use the **Open Settings** button it offers, or change it in Windows Settings |
 | A conversion was refused | Read the reason shown next to the file: limits, file type, damaged file or a password needed |
