@@ -23,15 +23,15 @@
           <ControlTemplate TargetType="Button">
             <Grid>
               <!-- Every point of the glass belongs to an icon, the gaps too. -->
-              <Border Background="Transparent" Margin="0,-9" />
+              <Border Background="Transparent" Margin="0,-6,0,-12" />
               <Grid x:Name="Grower" Width="40" dock:DockRowPanel.Grows="True">
               <Border x:Name="Ground" CornerRadius="11" Background="{DynamicResource Lunar.Brush.TextPrimary}" Opacity="0" />
               <Border x:Name="RingOut" Margin="-3" CornerRadius="14" BorderThickness="1" BorderBrush="{DynamicResource Lunar.Brush.Background}" Visibility="Collapsed" />
               <Border x:Name="Ring" Margin="-2" CornerRadius="13" BorderThickness="2" BorderBrush="{DynamicResource Lunar.Brush.Focus}" Visibility="Collapsed" />
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Grid>
-              <!-- A dot for an open app, a dash for the one in front. Its edge keeps it visible on any glass; it stays as it is when the icon grows. -->
-              <Border x:Name="Mark" Width="6" Height="6" CornerRadius="3" Margin="0,0,0,-8" HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False"
+              <!-- In the space below the icon (ADR-0051): a dot for an open app, a dash for the one in front. Its edge keeps it visible on any glass; it stays as it is when the icon grows. -->
+              <Border x:Name="Mark" Width="8" Height="8" CornerRadius="4" Margin="0,0,0,-10" HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False"
                       Background="{DynamicResource Lunar.Brush.TextPrimary}" BorderBrush="{DynamicResource Lunar.Brush.Background}" BorderThickness="1" Visibility="Collapsed" />
             </Grid>
             <ControlTemplate.Triggers>
@@ -45,7 +45,7 @@
                 <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
               </DataTrigger>
               <DataTrigger Binding="{Binding IsActive}" Value="True">
-                <Setter TargetName="Mark" Property="Width" Value="16" />
+                <Setter TargetName="Mark" Property="Width" Value="20" />
               </DataTrigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
                 <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
@@ -168,7 +168,7 @@
   <!-- The window is larger than the glass: clicks on its transparent part reach the app behind. -->
   <Grid>
     <glass:GlassPane x:Name="Pane" HorizontalAlignment="Center" VerticalAlignment="Bottom" Height="58" Radius="20" Margin="0,0,0,8">
-      <c:PlainItems x:Name="Row" ItemsSource="{Binding Places}" Margin="5,9" Focusable="False" KeyboardNavigation.DirectionalNavigation="Cycle"
+      <c:PlainItems x:Name="Row" ItemsSource="{Binding Places}" Margin="5,6,5,12" Focusable="False" KeyboardNavigation.DirectionalNavigation="Cycle"
                     KeyboardNavigation.TabNavigation="Once">
         <c:PlainItems.ItemsPanel>
           <ItemsPanelTemplate>
@@ -177,7 +177,7 @@
         </c:PlainItems.ItemsPanel>
         <c:PlainItems.ItemTemplate>
           <DataTemplate>
-            <Button Style="{StaticResource DockButton}" Command="{Binding ClickCommand}" Content="{Binding}" ToolTip="{Binding Name}" ToolTipService.Placement="Top" ToolTipService.VerticalOffset="-22" ToolTipService.InitialShowDelay="250"
+            <Button Style="{StaticResource DockButton}" Command="{Binding ClickCommand}" Content="{Binding}" ToolTip="{Binding Name}" ToolTipService.Placement="Top" ToolTipService.VerticalOffset="-19" ToolTipService.InitialShowDelay="250"
                     automation:AutomationProperties.Name="{Binding AccessibleName}" />
           </DataTemplate>
         </c:PlainItems.ItemTemplate>

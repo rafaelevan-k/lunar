@@ -8,8 +8,12 @@ internal static class DockLayout
     public const double IconSize = 40;
     public const double IconGap = 8;
 
-    /// <summary>Between the edge of the glass and the icons.</summary>
+    /// <summary>Between the glass and the icons at the left and the right.</summary>
     public const double Padding = 9;
+
+    /// <summary>Between the glass and the icons above and below them. Below is the mark of an open app.</summary>
+    public const double Head = 6;
+    public const double Foot = 12;
     public const double Radius = 20;
 
     /// <summary>Between the glass and the lower edge of the display.</summary>
@@ -21,7 +25,7 @@ internal static class DockLayout
     /// <summary>Transparent, above the glass and beside it, for what grows out of it.</summary>
     public const double Room = 40;
 
-    public const double PaneHeight = IconSize + (2 * Padding);
+    public const double PaneHeight = Head + IconSize + Foot;
 
     /// <summary>The height of the window.</summary>
     public const double WindowHeight = Room + PaneHeight + Below;
@@ -37,7 +41,7 @@ internal static class DockLayout
     /// <summary>How many icons fit, Start included.</summary>
     public static int Capacity(DisplayInfo display, double beside = 0) => Math.Max(2, (int)((MaxPaneWidth(display, beside) - (2 * Padding) + IconGap) / (IconSize + IconGap)));
 
-    /// <summary>How much of the display is kept free for the dock, in pixels.</summary>
+    /// <summary>How much of the display at its lower edge belongs to the dock, in pixels.</summary>
     public static int StripHeight(DisplayInfo display)
     {
         ArgumentNullException.ThrowIfNull(display);

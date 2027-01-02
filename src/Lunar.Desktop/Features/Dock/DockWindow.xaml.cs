@@ -362,7 +362,7 @@ public partial class DockWindow : GlassWindow
     }
 
     private static CustomPopupPlacement[] Above(Size popup, Size target, Point offset) =>
-        [new CustomPopupPlacement(new Point((target.Width - popup.Width) / 2, -popup.Height - (DockLayout.Padding + DockLayout.Above)), PopupPrimaryAxis.Horizontal)];
+        [new CustomPopupPlacement(new Point((target.Width - popup.Width) / 2, -popup.Height - (DockLayout.Head + DockLayout.Above)), PopupPrimaryAxis.Horizontal)];
 
     private void OnClosed(object? sender, EventArgs e)
     {
