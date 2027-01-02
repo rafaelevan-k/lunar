@@ -1,3 +1,4 @@
+using Lunar.Application.Shell.Models;
 using Lunar.Domain.Shared;
 
 namespace Lunar.Application.Abstractions.Shell;
@@ -12,10 +13,12 @@ public interface ITaskbarControl : IDisposable
     Result<bool> HidesItself();
 
     /// <summary>
-    /// Lets the taskbar slide away on every display and keeps it away. Takes about a second. Success only when it is really gone; after a failure the
-    /// caller puts it back.
+    /// Lets the taskbar slide away and keeps it away on one display. On every other display it only hides itself, which Windows knows for all of them at
+    /// once: there it still comes when the pointer touches its edge, so no display is left without its apps. Call again when the display is another one or
+    /// has another size. Takes about a second. Success only when it is really gone; after a failure the caller puts it back.
     /// </summary>
-    Task<Result> StepAsideAsync(CancellationToken ct);
+    /// <param name="display">The bounds of the display where something else takes its place, in pixels.</param>
+    Task<Result> StepAsideAsync(PixelRect display, CancellationToken ct);
 
     /// <summary>
     /// Shows the taskbar again, set to hide itself or not, and waits until it stays: a third of a second, two at most. Callable from any thread, but not

@@ -66,8 +66,8 @@ internal sealed class DockRig : IDisposable
     public static int Dpi { get; } = (int)Math.Round(System.Windows.Media.VisualTreeHelper.GetDpi(new System.Windows.Media.DrawingVisual()).PixelsPerInchX);
 
     /// <summary>A display far left of the real ones, so nothing is seen.</summary>
-    public static DisplayInfo Display(string id, int? dpi = null, int width = 1920, int height = 1080) =>
-        new(id, true, new PixelRect(-20000, 0, width, height), new PixelRect(-20000, 0, width, height - 48), dpi ?? Dpi, dpi ?? Dpi);
+    public static DisplayInfo Display(string id, int? dpi = null, int width = 1920, int height = 1080, int x = -20000, bool main = true) =>
+        new(id, main, new PixelRect(x, 0, width, height), new PixelRect(x, 0, width, height - 48), dpi ?? Dpi, dpi ?? Dpi);
 
     public void Start()
     {
@@ -130,7 +130,7 @@ internal sealed class DockRig : IDisposable
         window.Close();
     }
 
-    /// <summary>Whether it goes away: on a busy PC something that is just ending may still hold it for a moment.</summary>
+    /// <summary>Whether it goes away: something that is just ending may still hold it for a moment.</summary>
     public static bool IsGone(WeakReference thing)
     {
         var end = Environment.TickCount64 + 5000;
@@ -213,10 +213,22 @@ internal sealed class DockRig : IDisposable
 
         public event Action? Lost;
 
-        public Task SetAwayAsync(bool away)
+        /// <summary>The display that it is kept away from.</summary>
+        public PixelRect? From { get; private set; }
+
+        public Task StepAsideAsync(PixelRect display)
         {
-            happened.Add(away ? "taskbar away" : "taskbar back");
-            IsAway = away && !Refuses;
+            if (IsAway && display == From)
+                return Task.CompletedTask; // as the real one
+            happened.Add("taskbar away");
+            (From, IsAway) = (display, !Refuses);
+            return Task.CompletedTask;
+        }
+
+        public Task ComeBackAsync()
+        {
+            happened.Add("taskbar back");
+            (From, IsAway) = (null, false);
             return Task.CompletedTask;
         }
 

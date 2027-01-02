@@ -298,6 +298,7 @@
                   automation:AutomationProperties.Name="{res:Text Settings.Dock}" automation:AutomationProperties.HelpText="{res:Text Settings.DockHint}" />
         </c:SettingRow>
         <TextBlock Text="{res:Text Settings.DockKeyboard}" Style="{StaticResource RowNote}" />
+        <TextBlock x:Name="DockDisplaysNote" Text="{res:Text Settings.DockDisplays}" Style="{StaticResource RowNote}" Visibility="{Binding HasSeveralDisplays, Converter={StaticResource BoolToVisible}}" />
         </StackPanel>
         <StackPanel>
           <c:SettingRow Title="{res:Text Settings.Transparency}" Hint="{res:Text Settings.TransparencyHint}">

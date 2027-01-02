@@ -776,4 +776,5 @@ Pilih Tidak untuk menyimpannya jika nanti memasang ulang.</value></data>
   <data name="Settings.ShowIsland" xml:space="preserve"><value>Tampilkan island</value></data>
   <data name="Settings.ShowIslandHint" xml:space="preserve"><value>Mati: tidak ada island, media, rekaman, timer fokus, konverter, atau notifikasi Lunar, dan memori yang dipakai berkurang. Rekaman disimpan dulu; konversi berhenti.</value></data>
   <data name="Tray.IslandOff" xml:space="preserve"><value>Lunar: island dimatikan</value></data>
+  <data name="Settings.DockDisplays" xml:space="preserve"><value>Dengan beberapa layar, dock berdiri di layar tempat Lunar ditampilkan, yang kamu pilih di halaman Island. Di layar lain, taskbar Windows bersembunyi dan muncul saat penunjuk menyentuh tepinya.</value></data>
 </root>

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Lunar.Application.Shell.Models;
 using Lunar.Domain.Shared;
 using Lunar.Windows.Shell;
 using Xunit;
@@ -7,15 +8,18 @@ namespace Lunar.Windows.IntegrationTests.Shell;
 
 public sealed class WindowsTaskbarControlTests
 {
+    private static readonly PixelRect Main = new(0, 0, 1920, 1080);
+    private static readonly PixelRect Second = new(1920, 0, 1280, 720);
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task ItSlidesAwayFirstAndIsHiddenAfterThat()
     {
-        var native = new FakeNative(2);
+        var native = new FakeNative(2) { SecondIsOnMain = true };
         using var control = new WindowsTaskbarControl(native);
 
-        Assert.True((await control.StepAsideAsync(Ct)).IsSuccess);
+        Assert.True((await control.StepAsideAsync(Main, Ct)).IsSuccess);
         Assert.Equal(["hides True", "hide 1", "hide 2"], native.Calls);
         Assert.True(control.HidesItself().Value);
 
@@ -25,11 +29,27 @@ public sealed class WindowsTaskbarControlTests
     }
 
     [Fact]
+    public async Task OnEveryOtherDisplayItOnlyHidesItself() // FE-77
+    {
+        var native = new FakeNative(2);
+        using var control = new WindowsTaskbarControl(native);
+
+        Assert.True((await control.StepAsideAsync(Main, Ct)).IsSuccess);
+        Assert.Equal((false, true, true), (native.IsShown(1), native.IsShown(2), native.HidesItself()));
+
+        Assert.True((await control.StepAsideAsync(Second, Ct)).IsSuccess); // the dock went there
+        Assert.Equal((true, false), (native.IsShown(1), native.IsShown(2)));
+
+        Assert.True((await control.StepAsideAsync(new PixelRect(3200, 0, 800, 600), Ct)).IsSuccess); // a display without a taskbar
+        Assert.Equal((true, true), (native.IsShown(1), native.IsShown(2)));
+    }
+
+    [Fact]
     public async Task ExplorerShowingItOnceMoreIsNotTheEnd()
     {
         var native = new FakeNative(1) { ShowsAgain = 1 };
         using var control = new WindowsTaskbarControl(native);
-        Assert.True((await control.StepAsideAsync(Ct)).IsSuccess);
+        Assert.True((await control.StepAsideAsync(Main, Ct)).IsSuccess);
         Assert.False(native.IsShown(1));
     }
 
@@ -38,7 +58,7 @@ public sealed class WindowsTaskbarControlTests
     {
         var native = new FakeNative(1) { ShowsAgain = int.MaxValue };
         using var control = new WindowsTaskbarControl(native);
-        Assert.Equal(ErrorCode.Unsupported, (await control.StepAsideAsync(Ct)).Error!.Code);
+        Assert.Equal(ErrorCode.Unsupported, (await control.StepAsideAsync(Main, Ct)).Error!.Code);
     }
 
     [Fact]
@@ -55,7 +75,7 @@ public sealed class WindowsTaskbarControlTests
     {
         using var control = new WindowsTaskbarControl(new FakeNative(0));
         Assert.Equal(ErrorCode.DeviceUnavailable, control.HidesItself().Error!.Code);
-        Assert.Equal(ErrorCode.DeviceUnavailable, (await control.StepAsideAsync(Ct)).Error!.Code);
+        Assert.Equal(ErrorCode.DeviceUnavailable, (await control.StepAsideAsync(Main, Ct)).Error!.Code);
         Assert.Equal(ErrorCode.DeviceUnavailable, control.PutBack(false).Error!.Code);
     }
 
@@ -92,7 +112,7 @@ public sealed class WindowsTaskbarControlTests
         var clock = Stopwatch.StartNew();
         try
         {
-            Assert.True((await control.StepAsideAsync(Ct)).IsSuccess);
+            Assert.True((await control.StepAsideAsync(native.DisplayOf(native.Bars()[0]), Ct)).IsSuccess);
             TestContext.Current.SendDiagnosticMessage($"away after {clock.ElapsedMilliseconds} ms");
             Assert.All(native.Bars(), bar => Assert.False(native.IsShown(bar)));
             Assert.True(control.Watch().IsSuccess);
@@ -130,6 +150,9 @@ public sealed class WindowsTaskbarControlTests
         public List<string> Calls { get; } = [];
         public int ShowsAgain { get; set; }
         public bool HidesOnceMoreAfterTheChange { get; set; }
+        public bool SecondIsOnMain { get; set; }
+
+        public PixelRect DisplayOf(nint bar) => bar == 1 || SecondIsOnMain ? Main : Second;
 
         public IReadOnlyList<nint> Bars() => [.. Enumerable.Range(1, count).Select(i => (nint)i)];
 

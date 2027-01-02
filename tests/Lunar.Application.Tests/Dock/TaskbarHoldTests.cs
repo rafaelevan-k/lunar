@@ -1,6 +1,7 @@
 using Lunar.Application.Abstractions.Shell;
 using Lunar.Application.Abstractions.System;
 using Lunar.Application.Dock;
+using Lunar.Application.Shell.Models;
 using Lunar.Domain.Shared;
 using Xunit;
 
@@ -9,6 +10,8 @@ namespace Lunar.Application.Tests.Dock;
 // BE-74: the Windows taskbar always comes back as the user had it.
 public sealed class TaskbarHoldTests : IDisposable
 {
+    private static readonly PixelRect Main = new(0, 0, 1920, 1080);
+    private static readonly PixelRect Second = new(1920, 0, 1280, 720);
     private readonly List<string> _calls = [];
     private readonly FakeTaskbar _taskbar;
     private readonly FakeMarker _marker;
@@ -32,13 +35,13 @@ public sealed class TaskbarHoldTests : IDisposable
     {
         _taskbar.Hides = before;
 
-        await _hold.SetEnabledAsync(true);
+        await _hold.HoldAsync(Main);
         Assert.True(_hold.IsHeld);
         Assert.True(_taskbar.Away);
         Assert.Equal(marker, _marker.Token);
         Assert.Equal(["save", "guard", "aside", "watch"], _calls); // the repair is ready before anything changes
 
-        await _hold.SetEnabledAsync(false);
+        await _hold.LetGoAsync();
         Assert.False(_hold.IsHeld);
         Assert.False(_taskbar.Away);
         Assert.Equal(before, _taskbar.Hides);
@@ -49,9 +52,9 @@ public sealed class TaskbarHoldTests : IDisposable
     [Fact]
     public async Task ClosingPutsItBackAndHoldsNothingAgain()
     {
-        await _hold.SetEnabledAsync(true);
+        await _hold.HoldAsync(Main);
         await _hold.ShutdownAsync();
-        await _hold.SetEnabledAsync(true);
+        await _hold.HoldAsync(Main);
 
         Assert.False(_taskbar.Away);
         Assert.Null(_marker.Token);
@@ -61,11 +64,40 @@ public sealed class TaskbarHoldTests : IDisposable
     [Fact]
     public async Task AskingTwiceDoesItOnce()
     {
-        await _hold.SetEnabledAsync(false);
+        await _hold.LetGoAsync();
         Assert.Empty(_calls);
-        await _hold.SetEnabledAsync(true);
-        await _hold.SetEnabledAsync(true);
+        await _hold.HoldAsync(Main);
+        await _hold.HoldAsync(Main);
         Assert.Single(_calls, "aside");
+    }
+
+    [Fact]
+    public async Task ItFollowsTheDockToAnotherDisplay() // FE-77
+    {
+        await _hold.HoldAsync(Main);
+        await _hold.HoldAsync(Second);
+        Assert.Equal(Second, _taskbar.From);
+        Assert.Equal(["save", "guard", "aside", "watch", "aside"], _calls); // what the user had is remembered once
+
+        _taskbar.Renew(); // as Windows does when the displays change
+        await Until(() => _calls.Count(c => c == "aside") == 3);
+        Assert.Equal(Second, _taskbar.From);
+
+        await _hold.LetGoAsync();
+        Assert.False(_taskbar.Away);
+        Assert.False(_taskbar.Hides);
+    }
+
+    [Fact]
+    public async Task ATaskbarThatStaysOnTheOtherDisplayIsPutBackAndTold()
+    {
+        var lost = 0;
+        _hold.Lost += () => lost++;
+        await _hold.HoldAsync(Main);
+        _taskbar.Refuses = true;
+        await _hold.HoldAsync(Second);
+        Assert.Equal((1, false, false), (lost, _hold.IsHeld, _taskbar.Hides));
+        Assert.Null(_marker.Token);
     }
 
     [Fact]
@@ -73,7 +105,7 @@ public sealed class TaskbarHoldTests : IDisposable
     {
         _taskbar.Refuses = true;
 
-        await _hold.SetEnabledAsync(true);
+        await _hold.HoldAsync(Main);
 
         Assert.False(_hold.IsHeld);
         Assert.False(_taskbar.Away);
@@ -86,7 +118,7 @@ public sealed class TaskbarHoldTests : IDisposable
     public async Task WithoutAMarkerNothingIsTouched()
     {
         _marker.Fails = true;
-        await _hold.SetEnabledAsync(true);
+        await _hold.HoldAsync(Main);
         Assert.False(_hold.IsHeld);
         Assert.DoesNotContain("aside", _calls);
     }
@@ -95,29 +127,29 @@ public sealed class TaskbarHoldTests : IDisposable
     public async Task WithoutAGuardItStillWorks()
     {
         _guard.Fails = true;
-        await _hold.SetEnabledAsync(true);
+        await _hold.HoldAsync(Main);
         Assert.True(_hold.IsHeld);
     }
 
     [Fact]
     public async Task ANewTaskbarStepsAsideTooAndTheFirstChoiceStillComesBack()
     {
-        await _hold.SetEnabledAsync(true);
+        await _hold.HoldAsync(Main);
         _taskbar.Renew();
         await Until(() => _calls.Count(c => c == "aside") == 2);
         Assert.True(_taskbar.Away);
 
-        await _hold.SetEnabledAsync(false);
+        await _hold.LetGoAsync();
         Assert.False(_taskbar.Hides);
         _taskbar.Renew();
-        await _hold.SetEnabledAsync(false); // after whatever the event started
+        await _hold.LetGoAsync(); // after whatever the event started
         Assert.Equal(2, _calls.Count(c => c == "aside"));
     }
 
     [Fact]
     public async Task ANewTaskbarThatStaysIsPutBackWhole()
     {
-        await _hold.SetEnabledAsync(true);
+        await _hold.HoldAsync(Main);
         _taskbar.Refuses = true;
         _taskbar.Renew();
         await Until(() => !_hold.IsHeld);
@@ -145,15 +177,15 @@ public sealed class TaskbarHoldTests : IDisposable
     [Fact]
     public async Task AFailedRestoreIsRememberedAndNeverMistakenForTheUsersChoice()
     {
-        await _hold.SetEnabledAsync(true);
+        await _hold.HoldAsync(Main);
         _taskbar.Missing = true; // Explorer is not running at this moment
-        await _hold.SetEnabledAsync(false);
+        await _hold.LetGoAsync();
         Assert.Equal("42;0", _marker.Token);
         Assert.True(_guard.Runs);
 
         _taskbar.Missing = false;
-        await _hold.SetEnabledAsync(true);
-        await _hold.SetEnabledAsync(false);
+        await _hold.HoldAsync(Main);
+        await _hold.LetGoAsync();
         Assert.False(_taskbar.Hides);
         Assert.Null(_marker.Token);
     }
@@ -189,9 +221,12 @@ public sealed class TaskbarHoldTests : IDisposable
 
         public Result<bool> HidesItself() => Result.Success(Hides);
 
-        public Task<Result> StepAsideAsync(CancellationToken ct)
+        public PixelRect? From { get; private set; }
+
+        public Task<Result> StepAsideAsync(PixelRect display, CancellationToken ct)
         {
             calls.Add("aside");
+            From = display;
             Hides = true;
             Away = !Refuses;
             return Task.FromResult(Refuses ? Result.Failure(new OperationError(ErrorCode.Unsupported, "no")) : Result.Success());

@@ -776,4 +776,5 @@ Choose No to keep them for a later reinstall.</value></data>
   <data name="Settings.ShowIsland" xml:space="preserve"><value>Show the island</value></data>
   <data name="Settings.ShowIslandHint" xml:space="preserve"><value>Off: no island, no media, recording, focus timer, converter or notifications of Lunar, and less memory in use. A recording is saved first; a conversion stops.</value></data>
   <data name="Tray.IslandOff" xml:space="preserve"><value>Lunar: the island is switched off</value></data>
+  <data name="Settings.DockDisplays" xml:space="preserve"><value>With several displays the dock stands on the one that Lunar is shown on, which you choose under Island. On the others the Windows taskbar hides itself and comes when the pointer touches its edge.</value></data>
 </root>

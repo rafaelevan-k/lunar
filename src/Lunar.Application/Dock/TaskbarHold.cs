@@ -2,6 +2,7 @@ using System.Globalization;
 using Lunar.Application.Abstractions.Diagnostics;
 using Lunar.Application.Abstractions.Shell;
 using Lunar.Application.Abstractions.System;
+using Lunar.Application.Shell.Models;
 using Lunar.Domain.Shared;
 
 namespace Lunar.Application.Dock;
@@ -28,6 +29,7 @@ public sealed class TaskbarHold : IDisposable
     private volatile bool _closed;
     private volatile bool _held;
     private bool _before; // under the gate
+    private PixelRect _display = new(0, 0, 0, 0); // under the gate
     private readonly Queue<long> _returns = []; // under the gate
     internal const int MaxReturns = 12;
     private const long ReturnsWithin = 30_000;
@@ -78,7 +80,7 @@ public sealed class TaskbarHold : IDisposable
         return cleared.IsFailure ? Result.Failure<bool>(cleared.Error!) : Result.Success(true);
     }
 
-    /// <summary>Call once at start-up, before <see cref="SetEnabledAsync"/>.</summary>
+    /// <summary>Call once at start-up, before <see cref="HoldAsync"/>.</summary>
     public async Task RecoverAsync() => await RunAsync("Recover", async () =>
     {
         if (_held)
@@ -90,14 +92,27 @@ public sealed class TaskbarHold : IDisposable
             Log(DiagnosticLevel.Information, "taskbar.recovered", "Recover");
     }).ConfigureAwait(false);
 
-    /// <summary>Lets the taskbar step aside, or puts it back. Harmless when nothing changes. Read <see cref="IsHeld"/> afterwards.</summary>
-    public async Task SetEnabledAsync(bool enabled) => await RunAsync("SetEnabled", async () =>
+    /// <summary>Lets the taskbar step aside for a dock on this display. Harmless when nothing changes. Read <see cref="IsHeld"/> afterwards.</summary>
+    /// <param name="display">The bounds of the display, in pixels; when the dock goes to another one, call again.</param>
+    public async Task HoldAsync(PixelRect display)
     {
-        if (_closed || enabled == _held)
-            return;
-        if (enabled)
-            await TakeAsync().ConfigureAwait(false);
-        else
+        ArgumentNullException.ThrowIfNull(display);
+        await RunAsync("Hold", async () =>
+        {
+            if (_closed || (_held && _display == display))
+                return;
+            _display = display;
+            if (_held)
+                await AgainAsync("Move", await _taskbar.StepAsideAsync(display, CancellationToken.None).ConfigureAwait(false)).ConfigureAwait(false);
+            else
+                await TakeAsync().ConfigureAwait(false);
+        }).ConfigureAwait(false);
+    }
+
+    /// <summary>Puts the taskbar back. Harmless when it is not held.</summary>
+    public async Task LetGoAsync() => await RunAsync("LetGo", async () =>
+    {
+        if (_held && !_closed)
             await PutBackAsync().ConfigureAwait(false);
     }).ConfigureAwait(false);
 
@@ -148,7 +163,7 @@ public sealed class TaskbarHold : IDisposable
 
         _held = true;
         StartGuard();
-        var aside = await _taskbar.StepAsideAsync(CancellationToken.None).ConfigureAwait(false);
+        var aside = await _taskbar.StepAsideAsync(_display, CancellationToken.None).ConfigureAwait(false);
         if (aside.IsFailure)
         {
             Log(DiagnosticLevel.Warning, "taskbar.hold.failed", "Hold", aside.Error!.Code);
@@ -194,16 +209,19 @@ public sealed class TaskbarHold : IDisposable
         if (!_held || _closed)
             return;
         StartGuard();
-        var aside = IsTooOften()
+        await AgainAsync("Renewed", IsTooOften()
             ? Result.Failure(new OperationError(ErrorCode.Unsupported, "Windows keeps showing its taskbar."))
-            : await _taskbar.StepAsideAsync(CancellationToken.None).ConfigureAwait(false);
-        if (aside.IsFailure)
-        {
-            Log(DiagnosticLevel.Warning, "taskbar.hold.failed", "Renewed", aside.Error!.Code);
-            await PutBackAsync().ConfigureAwait(false);
-            Lost?.Invoke();
-        }
+            : await _taskbar.StepAsideAsync(_display, CancellationToken.None).ConfigureAwait(false)).ConfigureAwait(false);
     });
+
+    private async Task AgainAsync(string operation, Result aside)
+    {
+        if (aside.IsSuccess)
+            return;
+        Log(DiagnosticLevel.Warning, "taskbar.hold.failed", operation, aside.Error!.Code);
+        await PutBackAsync().ConfigureAwait(false);
+        Lost?.Invoke();
+    }
 
     // Never a fight with Windows without an end: after many returns in a short time the taskbar stays.
     private bool IsTooOften()

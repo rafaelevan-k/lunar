@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Interop;
 using System.Windows.Media;
+using Lunar.Application.Settings.Models;
+using Lunar.Application.Shell.Models;
 using Lunar.Desktop.Features.Dock;
 using Lunar.Desktop.Shell;
 using Xunit;
@@ -50,6 +52,7 @@ public sealed class DockPartTests
     [Fact]
     public void SwitchedOffItsWindowAndItsRowAreGoneFromMemoryToo() => RunOnSta(() => // FE-79
     {
+        DockRig.WakeAccessibility();
         using var rig = new DockRig();
         rig.Start();
         rig.Open(new Lunar.Application.Dock.AppWindow(1, "a", "", false, false));
@@ -138,11 +141,118 @@ public sealed class DockPartTests
 
         rig.Displays.All = [DockRig.Display(DockRig.Main, null, 1280, 720)];
         rig.Displays.Raise();
-        DockRig.Until(() => rig.Happened.Count > 0);
-        Assert.Equal([Strip], rig.Happened);
+        DockRig.Until(() => rig.Happened.Count >= 2);
+        Assert.Equal(["taskbar away", Strip], rig.Happened); // the taskbar has another place too
         Assert.Equal(720, Bottom(rig.Window), 1.0);
         Assert.Equal(-20000 + 640, (rig.Window.Left + (rig.Window.ActualWidth / 2)) * DockRig.Dpi / 96, 1.0);
     });
+
+    // FE-77: the dock stands on one display; on the others the Windows taskbar stays within reach.
+    private const string Second = "second";
+
+    private static DisplayInfo SecondDisplay(int? dpi = null) => DockRig.Display(Second, dpi, 1280, 720, x: -18080, main: false);
+
+    private static LunarSettings On(LunarSettings settings, string? display) => settings with { Island = settings.Island with { PreferredMonitorId = display } };
+
+    [Fact]
+    public void ItStandsOnTheDisplayOfLunarAndOnlyThereTheTaskbarIsKeptAway() => RunOnSta(() =>
+    {
+        using var rig = new DockRig(settings: On(LunarSettings.Defaults, Second));
+        rig.Displays.All = [DockRig.Display(DockRig.Main), SecondDisplay()];
+        rig.Start();
+        DockRig.Until(() => rig.Strip.Height is not null);
+
+        Assert.Equal(SecondDisplay().Bounds, rig.Taskbar.From);
+        Assert.Equal(720, Bottom(rig.Window), 1.0);
+        Assert.Equal(-18080 + 640, Middle(rig.Window), 1.0);
+
+        rig.Happened.Clear();
+        rig.Change(s => On(s, null));
+        DockRig.Until(() => rig.Happened.Count == 2);
+        Assert.Equal(["taskbar away", Strip], rig.Happened);
+        Assert.Equal(DockRig.Display(DockRig.Main).Bounds, rig.Taskbar.From);
+        Assert.Equal(-20000 + 960, Middle(rig.Window), 1.0);
+    });
+
+    [Fact]
+    public void RemovingItsDisplayBringsItToTheMainOneAndConnectingItAgainBringsItBack() => RunOnSta(() =>
+    {
+        using var rig = new DockRig(settings: On(LunarSettings.Defaults, Second));
+        var main = DockRig.Display(DockRig.Main);
+        rig.Displays.All = [main, SecondDisplay()];
+        rig.Start();
+        DockRig.Until(() => rig.Strip.Height is not null);
+
+        for (var round = 0; round < 3; round++)
+        {
+            rig.Happened.Clear();
+            rig.Displays.All = [main];
+            rig.Displays.Raise();
+            rig.Displays.Raise(); // Windows says it more than once
+            DockRig.Until(() => rig.Happened.Count >= 2);
+            DockRig.Pump();
+            Assert.Equal(["taskbar away", Strip], rig.Happened);
+            Assert.Equal(main.Bounds, rig.Taskbar.From);
+            Assert.Equal(-20000 + 960, Middle(rig.Window), 1.0);
+            Assert.True(rig.Window.IsVisible);
+
+            rig.Happened.Clear();
+            rig.Displays.All = [main, SecondDisplay()];
+            rig.Displays.Raise();
+            DockRig.Until(() => rig.Happened.Count >= 2);
+            Assert.Equal(SecondDisplay().Bounds, rig.Taskbar.From);
+            Assert.Equal(-18080 + 640, Middle(rig.Window), 1.0);
+        }
+    });
+
+    [Fact]
+    public void ATaskbarThatStaysOnTheNewDisplayIsNotCovered() => RunOnSta(() =>
+    {
+        using var rig = new DockRig();
+        rig.Displays.All = [DockRig.Display(DockRig.Main), SecondDisplay()];
+        rig.Start();
+        DockRig.Until(() => rig.Strip.Height is not null);
+
+        rig.Taskbar.Refuses = true;
+        rig.Change(s => On(s, Second));
+        DockRig.Until(() => !rig.Taskbar.IsAway);
+        DockRig.Pump();
+        Assert.Equal(720 - 48, Bottom(rig.Window), 1.0);
+    });
+
+    [Fact]
+    public void OnlyAnAppThatFillsTheDisplayOfTheDockHidesItAlsoAfterAMove() => RunOnSta(() =>
+    {
+        using var rig = new DockRig();
+        rig.Displays.All = [DockRig.Display(DockRig.Main), SecondDisplay()];
+        rig.Start();
+        rig.Fullscreen.Fill(Second);
+        Assert.True(rig.Window.IsVisible);
+
+        rig.Change(s => On(s, Second));
+        DockRig.Until(() => !rig.Window.IsVisible);
+        rig.Change(s => On(s, null));
+        DockRig.Until(() => rig.Window.IsVisible);
+    });
+
+    [Fact]
+    public void OnADisplayWithAnotherScaleItIsPlacedAgainOnceWindowsHasMovedIt() => RunOnSta(() =>
+    {
+        using var rig = new DockRig();
+        rig.Start();
+        DockRig.Until(() => rig.Strip.Height is not null);
+        var (left, top, width) = (rig.Window.Left, rig.Window.Top, rig.Window.ActualWidth);
+
+        // What Windows does when a window comes to such a display: it moves and sizes the window itself.
+        rig.Window.Left = left + 300;
+        rig.Window.Top = top - 90;
+        rig.Window.PlaceAgain(); // what its DpiChanged calls; this test run has one scale only
+        DockRig.Pump();
+
+        Assert.Equal((left, top, width), (rig.Window.Left, rig.Window.Top, rig.Window.ActualWidth));
+    });
+
+    private static double Middle(Window window) => (window.Left + (window.ActualWidth / 2)) * DockRig.Dpi / 96;
 
     [Fact]
     public void TheGlassFollowsTheSliderAndIsSolidWhenWindowsSaysSo() => RunOnSta(() =>

@@ -125,7 +125,6 @@ internal sealed class TrayPart : IDisposable
         _fullscreen.Changed += OnFullscreenChanged;
         _fullscreen.Start(); // harmless when it already runs; a failure is logged by the adapter
         ApplyLook();
-        _covered = IsCovered();
         Arrange();
     }
 
@@ -149,6 +148,7 @@ internal sealed class TrayPart : IDisposable
     {
         if (_window is not { } window)
             return;
+        _covered = IsCovered(); // it may be another display now
         var display = Display();
         var (away, slides) = _taskbar();
         var place = TrayLayout.Place(display, Corner, away, slides);
@@ -204,10 +204,8 @@ internal sealed class TrayPart : IDisposable
 
     private void OnFullscreenChanged() => _post(() =>
     {
-        if (_window is null || IsCovered() is var covered && covered == _covered)
-            return;
-        _covered = covered;
-        Arrange();
+        if (_window is not null && IsCovered() != _covered)
+            Arrange();
     });
 
     private void OnDisplaysChanged() => _post(Arrange);

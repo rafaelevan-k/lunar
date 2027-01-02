@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Lunar.Application.Abstractions.Diagnostics;
 using Lunar.Application.Abstractions.Shell;
+using Lunar.Application.Shell.Models;
 using Lunar.Domain.Shared;
 using Lunar.Windows.Interop;
 
@@ -9,7 +10,8 @@ namespace Lunar.Windows.Shell;
 
 /// <summary>
 /// <see cref="ITaskbarControl"/> (ADR-0049, proven in BE-69): <c>SHAppBarMessage</c> lets the taskbar hide itself, and once it has slid away its
-/// windows are hidden too, or it would slide in over the dock. In the other order Explorer shows it again.
+/// window is hidden too, or it would slide in over the dock. In the other order Explorer shows it again. Hiding itself is one choice for all displays, so
+/// on the others the taskbar stays within reach at its edge (FE-77).
 /// </summary>
 public sealed class WindowsTaskbarControl : ITaskbarControl
 {
@@ -26,6 +28,7 @@ public sealed class WindowsTaskbarControl : ITaskbarControl
     private readonly IDiagnosticLog? _log;
     private readonly Lock _gate = new();
     private Listener? _listener;
+    private volatile PixelRect? _display; // where it is kept away
     private bool _disposed;
 
     public WindowsTaskbarControl(IDiagnosticLog? log = null)
@@ -48,8 +51,10 @@ public sealed class WindowsTaskbarControl : ITaskbarControl
         ? Result.Failure<bool>(NoTaskbar())
         : Result.Success(_native.HidesItself());
 
-    public async Task<Result> StepAsideAsync(CancellationToken ct)
+    public async Task<Result> StepAsideAsync(PixelRect display, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(display);
+        _display = display;
         try
         {
             for (var attempt = 0; attempt < Attempts; attempt++)
@@ -58,12 +63,18 @@ public sealed class WindowsTaskbarControl : ITaskbarControl
                     return Result.Failure(NoTaskbar());
                 _native.SetHidesItself(true);
                 var clock = Stopwatch.StartNew();
-                while (clock.Elapsed < SlideTimeout && _native.Bars().Any(bar => _native.VisibleThickness(bar) > SliverPx))
+                while (clock.Elapsed < SlideTimeout && Kept().Any(bar => _native.VisibleThickness(bar) > SliverPx))
                     await Task.Delay(Poll, ct).ConfigureAwait(false);
                 foreach (var bar in _native.Bars())
-                    _native.Show(bar, false);
+                {
+                    if (IsKept(bar))
+                        _native.Show(bar, false);
+                    else if (!_native.IsShown(bar))
+                        _native.Show(bar, true); // the dock was there before
+                }
+
                 await Task.Delay(Settle, ct).ConfigureAwait(false);
-                if (_native.HidesItself() && _native.Bars() is { Count: > 0 } bars && bars.All(bar => !_native.IsShown(bar)))
+                if (_native.HidesItself() && _native.Bars().Count > 0 && Kept().All(bar => !_native.IsShown(bar)))
                     return Result.Success();
             }
         }
@@ -74,6 +85,11 @@ public sealed class WindowsTaskbarControl : ITaskbarControl
 
         return Result.Failure(new OperationError(ErrorCode.Unsupported, "The Windows taskbar did not step aside."));
     }
+
+    // A display may have no taskbar at all: then there is nothing to keep away.
+    private IEnumerable<nint> Kept() => _native.Bars().Where(IsKept);
+
+    private bool IsKept(nint bar) => _native.DisplayOf(bar) == _display;
 
     public Result PutBack(bool hidesItself)
     {
@@ -228,7 +244,7 @@ public sealed class WindowsTaskbarControl : ITaskbarControl
         // On the thread of this window. A burst is one event, after a moment of quiet.
         private void OnShown(nint hook, uint happened, nint window, int thing, int child, uint thread, uint time)
         {
-            if (thing == 0 && !_closed && _owner._native.Bars().Contains(window))
+            if (thing == 0 && !_closed && _owner.Kept().Contains(window))
                 TaskbarNative.SetTimer(Window, 1, (uint)QuietTime.TotalMilliseconds, 0);
         }
 
@@ -241,7 +257,7 @@ public sealed class WindowsTaskbarControl : ITaskbarControl
                     return IntPtr.Zero;
                 case WmTimer:
                     TaskbarNative.KillTimer(hwnd, 1);
-                    if (!_closed && _owner._native.Bars().Any(_owner._native.IsShown))
+                    if (!_closed && _owner.Kept().Any(_owner._native.IsShown))
                         _owner.Publish();
                     return IntPtr.Zero;
                 case NativeMethods.WM_DESTROY:
@@ -267,6 +283,9 @@ internal interface ITaskbarNative
     void SetHidesItself(bool value);
 
     bool IsShown(nint bar);
+
+    /// <summary>The bounds of the display that a taskbar belongs to, also while it is hidden or has slid away.</summary>
+    PixelRect DisplayOf(nint bar);
 
     void Show(nint bar, bool shown);
 
@@ -312,11 +331,30 @@ internal sealed class User32Taskbar : ITaskbarNative
 
     public void Show(nint bar, bool shown) => TaskbarNative.ShowWindow(bar, shown ? ShownNotActivated : Hidden);
 
+    public PixelRect DisplayOf(nint bar)
+    {
+        var display = AreaOf(bar);
+        return new PixelRect(display.Left, display.Top, display.Right - display.Left, display.Bottom - display.Top);
+    }
+
+    // One that has slid down lies for the most part on a display below, if there is one: its upper edge tells where it belongs.
+    private static TaskbarNative.Rect AreaOf(nint bar)
+    {
+        if (TaskbarNative.GetWindowRect(bar, out var area) && area.Right - area.Left > area.Bottom - area.Top)
+        {
+            var display = TaskbarNative.MonitorAreaAt((area.Left + area.Right) / 2, area.Top);
+            if (area.Bottom >= display.Bottom && area.Top < display.Bottom)
+                return display;
+        }
+
+        return TaskbarNative.MonitorArea(bar);
+    }
+
     public int VisibleThickness(nint bar)
     {
         if (!IsShown(bar) || !TaskbarNative.GetWindowRect(bar, out var area))
             return 0;
-        var display = TaskbarNative.MonitorArea(bar);
+        var display = AreaOf(bar);
         var width = Math.Min(area.Right, display.Right) - Math.Max(area.Left, display.Left);
         var height = Math.Min(area.Bottom, display.Bottom) - Math.Max(area.Top, display.Top);
         return Math.Max(0, Math.Min(width, height));
@@ -351,12 +389,24 @@ internal static class TaskbarNative
         public uint Flags;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Point
+    {
+        public int X, Y;
+    }
+
     internal static AppBarData NewData() => new() { Size = (uint)Marshal.SizeOf<AppBarData>() };
 
     internal static Rect MonitorArea(nint window)
     {
         var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
         return GetMonitorInfo(MonitorFromWindow(window, 2), ref info) ? info.Monitor : default;
+    }
+
+    internal static Rect MonitorAreaAt(int x, int y)
+    {
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        return GetMonitorInfo(MonitorFromPoint(new Point { X = x, Y = y }, 2), ref info) ? info.Monitor : default;
     }
 
     internal delegate void WinEventCallback(nint hook, uint happened, nint window, int thing, int child, uint thread, uint time);
@@ -404,6 +454,9 @@ internal static class TaskbarNative
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool GetWindowRect(nint window, out Rect area);
+
+    [DllImport("user32.dll")]
+    private static extern nint MonitorFromPoint(Point point, uint flags);
 
     [DllImport("user32.dll")]
     private static extern nint MonitorFromWindow(nint window, uint flags);

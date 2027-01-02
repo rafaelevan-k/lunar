@@ -163,6 +163,17 @@ public sealed class ThemeTokenTests
             new[] { "XS", "S", "M", "L", "XL" }.Select(name => spacing["Lunar.Space." + name]));
     }
 
+    // WPF's own list keeps its window in memory once an accessibility client listens (see PlainItems).
+    [Fact]
+    public void ListsInViewsLetTheirWindowGo()
+    {
+        var offenders = Directory.EnumerateFiles(DesktopDirectory, "*.xaml", SearchOption.AllDirectories)
+            .Where(file => !file.Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj" or "Spike"))
+            .Where(file => XDocument.Load(file).Descendants().Any(element => element.Name.LocalName == "ItemsControl"))
+            .Select(Path.GetFileName);
+        Assert.Empty(offenders);
+    }
+
     [Fact]
     public void ViewXamlUsesTokensInsteadOfLiteralColors()
     {

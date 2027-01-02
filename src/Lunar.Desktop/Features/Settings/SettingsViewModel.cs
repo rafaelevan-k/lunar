@@ -374,6 +374,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     public IReadOnlyList<SettingsChoice> Monitors => _monitors;
 
+    /// <summary>More than one display is connected; the first choice is "the main one".</summary>
+    public bool HasSeveralDisplays => _monitors.Count > 2;
+
     public int TopOffset => _settings.Current.Island.TopOffsetDip;
 
     public string TopOffsetText => SettingsText.Offset(TopOffset);

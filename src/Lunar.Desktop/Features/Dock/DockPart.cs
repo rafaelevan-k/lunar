@@ -19,7 +19,10 @@ internal interface ITaskbarAway
     /// <summary>True once it is away.</summary>
     bool IsAway { get; }
 
-    Task SetAwayAsync(bool away);
+    /// <summary>Away from this display; on the others it only hides itself and still comes at its edge. Call again when the dock moved.</summary>
+    Task StepAsideAsync(PixelRect display);
+
+    Task ComeBackAsync();
 
     /// <summary>It came back although nobody asked for it. Raised on any thread.</summary>
     event Action? Lost;
@@ -29,7 +32,9 @@ internal sealed class TaskbarAway(TaskbarHold hold) : ITaskbarAway
 {
     public bool IsAway => hold.IsHeld;
 
-    public Task SetAwayAsync(bool away) => hold.SetEnabledAsync(away);
+    public Task StepAsideAsync(PixelRect display) => hold.HoldAsync(display);
+
+    public Task ComeBackAsync() => hold.LetGoAsync();
 
     public event Action? Lost
     {
@@ -41,6 +46,7 @@ internal sealed class TaskbarAway(TaskbarHold hold) : ITaskbarAway
 /// <summary>
 /// The dock from its switch to its last trace (ADR-0049, FE-71): while it is on there is a window, the Windows taskbar is away and its strip is reserved;
 /// while it is off there is nothing. It follows the setting, the displays and an app that fills the display. UI thread only, except where it says so.
+/// With several displays it stands on the one that Lunar is shown on; on the others the Windows taskbar hides itself and comes at its edge (FE-77).
 /// </summary>
 internal sealed class DockPart : IDisposable
 {
@@ -203,11 +209,29 @@ internal sealed class DockPart : IDisposable
         if (_disposed || _window is null)
             return;
 
-        await Task.Run(() => _taskbar.SetAwayAsync(true));
+        var display = Display().Bounds;
+        await Task.Run(() => _taskbar.StepAsideAsync(display));
         if (_disposed || _window is null)
             return;
         TaskbarMoved?.Invoke();
+        await FollowAsync(); // the displays may have changed meanwhile
+    }
+
+    // The dock stands on another display, or the same one has another size: the taskbar steps aside there, and only then is its strip free.
+    private async Task FollowAsync()
+    {
+        if (_window is null)
+            return;
         Place();
+        LookWhatCovers();
+        if (!_taskbar.IsAway)
+            return;
+        var display = Display().Bounds;
+        await Task.Run(() => _taskbar.StepAsideAsync(display));
+        if (_disposed || _window is null)
+            return;
+        if (!_taskbar.IsAway)
+            Place(); // it stayed there: above it
         await ReserveAsync();
     }
 
@@ -232,7 +256,7 @@ internal sealed class DockPart : IDisposable
         await Task.Run(async () =>
         {
             _strip.Release();
-            await _taskbar.SetAwayAsync(false);
+            await _taskbar.ComeBackAsync();
         });
         if (!_disposed)
             TaskbarMoved?.Invoke();
@@ -313,7 +337,9 @@ internal sealed class DockPart : IDisposable
 
     private bool IsCovered() => _fullscreen.IsFullscreen(Display().Id) is { IsSuccess: true, Value: true };
 
-    private void OnFullscreenChanged() => _post(() =>
+    private void OnFullscreenChanged() => _post(LookWhatCovers);
+
+    private void LookWhatCovers()
     {
         if (_window is null || IsCovered() is var covered && covered == _covered)
             return;
@@ -326,7 +352,7 @@ internal sealed class DockPart : IDisposable
 
         _window.Show();
         ApplyLook(); // it may not have been laid out before
-    });
+    }
 
     // The dock then stands above the taskbar, without a strip of its own.
     private void OnTaskbarLost() => _post(() =>
@@ -339,13 +365,7 @@ internal sealed class DockPart : IDisposable
         Place();
     });
 
-    private void OnDisplaysChanged() => _post(() =>
-    {
-        if (_window is null)
-            return;
-        Place();
-        _ = ReserveAsync();
-    });
+    private void OnDisplaysChanged() => _post(() => _ = FollowAsync());
 
     private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
     {
@@ -360,8 +380,7 @@ internal sealed class DockPart : IDisposable
             ApplyLook();
             if (e.Previous.Island.PreferredMonitorId != e.Current.Island.PreferredMonitorId)
             {
-                Place();
-                _ = ReserveAsync();
+                _ = FollowAsync();
             }
         });
     }

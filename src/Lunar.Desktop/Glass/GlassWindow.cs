@@ -18,6 +18,7 @@ public abstract class GlassWindow : Window
     private GlassBackdrop? _behind;
     private HwndSource? _source;
     private bool _solid;
+    private (PixelRect Rect, double Width)? _place;
 
     protected GlassWindow()
     {
@@ -25,7 +26,7 @@ public abstract class GlassWindow : Window
         LocationChanged += (_, _) => FollowBehind();
         SizeChanged += (_, _) => FollowBehind();
         IsVisibleChanged += (_, _) => FollowBehind();
-        DpiChanged += (_, _) => FollowBehind();
+        DpiChanged += (_, _) => PlaceAgain();
         Closed += OnClosed;
     }
 
@@ -55,6 +56,7 @@ public abstract class GlassWindow : Window
     /// <param name="width">The same width in units of the window.</param>
     internal void MoveTo(PixelRect rect, double width)
     {
+        _place = (rect, width);
         if (Width != width)
             Width = width;
         var dpi = VisualTreeHelper.GetDpi(this);
@@ -65,6 +67,14 @@ public abstract class GlassWindow : Window
             Top = top;
         FollowBehind();
     }
+
+    // On a display with another scale: what was set before was worked out with the old one, and Windows has moved the window after that.
+    internal void PlaceAgain() => Dispatcher.BeginInvoke(() =>
+    {
+        if (_source is not null && _place is { } place)
+            MoveTo(place.Rect, place.Width);
+        FollowBehind();
+    });
 
     private protected void FollowBehind()
     {
@@ -95,6 +105,7 @@ public abstract class GlassWindow : Window
     private void OnClosed(object? sender, EventArgs e)
     {
         _source?.RemoveHook(OnMessage);
+        _source = null;
         Glass.Behind = null;
         _behind?.Dispose();
         _behind = null;
